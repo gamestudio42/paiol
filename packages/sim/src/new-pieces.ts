@@ -33,6 +33,8 @@ export const NEW_PIECES = {
   'coffee-row': { kind: 'charm', width: 2.6, depth: 0.9 },
   grapevine: { kind: 'yard', width: 4, depth: 3, styles: 2 },
   passionfruit: { kind: 'charm', width: 2.8, depth: 0.5 },
+  'chayote-vine': { kind: 'yard', width: 3.4, depth: 2.4 },
+  'pumpkin-vine': { kind: 'charm', width: 2.8, depth: 2.4 },
   pineapple: { kind: 'charm', width: 2.2, depth: 1.4 },
   nursery: { kind: 'charm', width: 2, depth: 1.1 },
   // Garden.

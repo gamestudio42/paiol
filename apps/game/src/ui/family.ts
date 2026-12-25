@@ -28,7 +28,7 @@ const pieceFor = (wish: WishId): PieceType | null => (wish in HOW ? null : wish 
 /** What stands for the wish in a small picture. */
 export const pictureFor = (wish: WishId): string => pieceFor(wish) ?? (wish === 'full-paiol' ? 'paiol' : wish === 'plentiful-table' ? 'table' : 'pottery');
 
-const FEMININE: readonly string[] = ['house', 'porch', 'outdoor-kitchen', 'garden', 'mango-tree', 'field', 'orange-tree', 'banana', 'fence', 'bonfire', 'chapel', 'privy', 'sweet-kitchen', 'dairy', 'carpentry', 'big-tree', 'spout', 'pottery', 'store', 'smithy', 'shoe-shop', 'village-chapel', 'church', 'feast-bonfire', 'yard-table', 'yard-hammock', 'town-house', 'school', 'bakery', 'apothecary', 'market-stall', 'hand-pump'];
+const FEMININE: readonly string[] = ['house', 'porch', 'outdoor-kitchen', 'garden', 'mango-tree', 'field', 'orange-tree', 'banana', 'fence', 'bonfire', 'chapel', 'privy', 'sweet-kitchen', 'dairy', 'carpentry', 'big-tree', 'spout', 'pottery', 'store', 'smithy', 'shoe-shop', 'village-chapel', 'church', 'feast-bonfire', 'yard-table', 'yard-hammock', 'town-house', 'school', 'bakery', 'apothecary', 'market-stall', 'hand-pump', 'pumpkin-vine'];
 const PLURAL: readonly string[] = ['flowers', 'food-stall', 'sweet-stall', 'stumps'];
 function placeName(type: PieceType, onWay: boolean): string {
   if (type === 'house' || type === 'room') return onWay ? 'voltando para casa' : 'em casa';

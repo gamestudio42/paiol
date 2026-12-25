@@ -14,11 +14,12 @@ export const clamp = (v: number, min = 0, max = 1): number => Math.min(max, Math
 /** Each new field starts one crop ahead, so there is always corn somewhere for the paiol. */
 export function newField(id: PieceId, area: number, others = 0): Field {
   const [a, b, c] = DEFAULT_PLAN;
-  const plans: readonly Plan[] = [DEFAULT_PLAN, [b, c, a], [c, a, b]];
+  // The first three share the staples; the next ones bring what else a farm grows.
+  const plans: readonly Plan[] = [DEFAULT_PLAN, [b, c, a], [c, a, b], ['cane', 'peanut', 'rest'], ['pumpkin', 'corn', 'beans'], ['peanut', 'cane', 'rest']];
   return {
     id,
     area,
-    plan: plans[others % 3]!,
+    plan: plans[others % plans.length]!,
     turn: 0,
     stage: 'idle',
     done: 0,
@@ -168,7 +169,7 @@ function finish(field: FieldDraft): void {
   }
 }
 
-/** Pulls ripe cassava. Returns how much came out. */
+/** Takes some of a crop that waits in the ground. Returns how much came out. */
 export function pull(field: FieldDraft, wanted: number): number {
   const left = field.yield * (1 - field.done);
   const taken = Math.min(left, wanted);
@@ -212,7 +213,7 @@ export function fieldLook(field: Field): FieldLook {
   return {
     richness: soil,
     height: crop ? growth * (0.55 + 0.45 * soil) : 0,
-    gold: crop && crop !== 'cassava' ? clamp((growth - 0.75) / 0.25) : 0,
+    gold: crop && !CROPS[crop].waits ? clamp((growth - 0.75) / 0.25) : 0,
     dug: stage === 'dig' ? done : stage === 'idle' || stage === 'manure' ? 0 : 1,
     standing,
     weeds,

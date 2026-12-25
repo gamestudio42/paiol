@@ -26,6 +26,9 @@ import {
   hasGood,
   coinsAfter,
   ideaOf,
+  GARDEN_PLANTS,
+  gardenLook,
+  ripeInGarden,
   routineOf,
   SECONDS_PER_MONTH,
   skiesOf,
@@ -162,6 +165,39 @@ test('cassava waits in the ground, and leaves in time for the next crop', () => 
   assert.ok((stockOf(dry.year).cassava ?? 0) <= 4);
   const later = live(dry.year, farm, 5);
   assert.equal(later.year.fields.p2?.crop, 'corn');
+});
+
+test('peanut, cane and pumpkin grow in the same field the others do', () => {
+  const farm = farmWith(field);
+  for (const crop of ['peanut', 'pumpkin'] as const) {
+    const { events } = live(plan(createYear(), farm, [crop, 'rest', 'rest']), farm, 9);
+    const [picked] = only(events, 'harvested');
+    assert.equal(picked?.crop, crop);
+    assert.ok(picked!.amount > 40, crop);
+  }
+  const wide = farmWith({ ...field, area: 160 });
+  const dry = live(plan(createYear(), wide, ['cane', 'corn', 'rest']), wide, 10);
+  assert.equal(dry.year.fields.p2?.stage, 'waiting');
+  assert.ok((stockOf(dry.year).cane ?? 0) <= 4);
+  assert.equal(live(dry.year, wide, 5).year.fields.p2?.crop, 'corn');
+});
+
+test('the garden goes round: always something ripe, and every plant sprouts, ripens and leaves the bed', () => {
+  for (let when = 0; when < 12; when += 0.1) assert.ok(ripeInGarden(when).length >= 2, `${when}`);
+  for (const name of GARDEN_PLANTS) {
+    const sizes = Array.from({ length: 240 }, (_, i) => gardenLook(name, i / 20).size);
+    assert.ok(Math.min(...sizes) < 0.05 && Math.max(...sizes) === 1, name);
+    assert.ok(Array.from({ length: 240 }, (_, i) => gardenLook(name, i / 20).ripe).some((ripe) => ripe === 1), name);
+  }
+});
+
+test('a year kept before the new plants goes on as it was', () => {
+  const farm = farmWith(field);
+  const kept = JSON.parse(JSON.stringify(live(plan(createYear(), farm, ['corn', 'beans', 'cassava']), farm, 5).year)) as Year;
+  const changed = plan(kept, farm, ['corn', 'pumpkin', 'cane']);
+  const next = live(changed, farm, 10);
+  assert.equal(kept.fields.p2?.crop, 'corn');
+  assert.equal(next.year.fields.p2?.crop, 'pumpkin');
 });
 
 test('the plan turns every October and repeats after three years', () => {

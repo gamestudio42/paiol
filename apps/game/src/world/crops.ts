@@ -14,10 +14,13 @@ const ROW = 0.9;
 const leaves = plantMaterial(0.07);
 const soil = new THREE.MeshLambertMaterial({ vertexColors: true });
 
-/** Metres between plants, and how far to the sides of the row they stand. */
-const SOWN: Record<Crop, { gap: number; sides: readonly number[] }> = {
+/** Metres between plants, how far to the sides of the row they stand, and which rows are planted. */
+const SOWN: Record<Crop, { gap: number; sides: readonly number[]; every?: number }> = {
   corn: { gap: 0.52, sides: [0] },
   beans: { gap: 0.44, sides: [-0.2, 0.2] },
+  peanut: { gap: 0.42, sides: [-0.2, 0.2] },
+  cane: { gap: 1, sides: [0] },
+  pumpkin: { gap: 2, sides: [0], every: 2 },
   cassava: { gap: 0.92, sides: [0] },
 };
 
@@ -37,17 +40,105 @@ function cassavaPlant(): THREE.BufferGeometry {
   return plant.geometry();
 }
 
+/** A low spread of round leaves with yellow flowers in the middle. */
+function peanutPlant(): THREE.BufferGeometry {
+  const low = [[0, 0.1, 0, 0.2, 0.7], [0.14, 0.07, 0.07, 0.13, 0.7], [-0.12, 0.08, -0.08, 0.13, 0.7], [0.02, 0.07, -0.16, 0.12, 0.7]] as const;
+  return new Plant(44).core(low, 0, '#4a7a34', 0.85, 0.6, 0.8).leaves(low, 250, 0.1, ['#76a840', '#86b94c', '#669a3a'], 0, 0.3)
+    .fruit([[0.1, 0.23, 0.05], [-0.08, 0.24, -0.04], [0.02, 0.22, 0.13], [-0.14, 0.18, 0.08]], 0.03, ['#f4c22f', '#f7d24e'], 0.8).geometry();
+}
+
+/** A clump of tall purple stalks, each with its pale knots and a head of long leaves. */
+function canePlant(): THREE.BufferGeometry {
+  const plant = new Plant(45);
+  const purple = ['#8a3a66', '#9c4a74', '#74305a'];
+  for (let i = 0; i < 7; i++) {
+    const a = i * 2.4;
+    const [x, z] = [Math.cos(a) * 0.16, Math.sin(a) * 0.16];
+    const h = 2.05 + ((i * 5) % 4) * 0.14;
+    const at = (t: number): [number, number, number] => [x * (1 + t * 0.9), h * t, z * (1 + t * 0.9)];
+    for (let k = 0; k < 6; k++) {
+      plant.limb(k ? at(k / 6) : [x, -0.1, z], at((k + 0.88) / 6), 0.052, 0.05, 5, purple[(i + k) % 3]!, 4);
+      plant.limb(at((k + 0.88) / 6), at((k + 1) / 6), 0.058, 0.056, 5, '#d9b3a6', 4);
+    }
+    const [tx, , tz] = at(1);
+    plant.fronds(4, h, 0.72, 0.045, 0.95, 0.85, ['#8fb84a', '#7ba83f', '#a3c65a'], tx, tz);
+  }
+  return plant.geometry();
+}
+
+/** One broad leaf of five lobes held up by its stem, as pumpkins have. */
+function broadLeaf(plant: Plant, x: number, y: number, z: number, heading: number, r: number, color: string): void {
+  plant.limb([x, 0.02, z], [x, y, z], 0.014, 0.012, 3, '#8fae5a', 2);
+  const heart = new THREE.Vector3(x, y - r * 0.08, z);
+  const rim = Array.from({ length: 11 }, (_, i) => {
+    const a = heading + (i / 10 - 0.5) * 5.6;
+    const long = r * (i % 2 ? 0.82 : 1.04) * (1 - Math.abs(i / 10 - 0.5) * 0.3);
+    return new THREE.Vector3(x + Math.cos(a) * long, y + (i % 2 ? 0.05 : -0.05) * r, z + Math.sin(a) * long);
+  });
+  for (let i = 0; i < 10; i++) {
+    const a = heading + ((i + 0.5) / 10 - 0.5) * 5.6;
+    plant.triangle(heart, rim[i + 1]!, rim[i]!, new THREE.Vector3(Math.cos(a) * 0.35, 1, Math.sin(a) * 0.35).normalize(), color, i % 2 ? 0.92 : 1.06, 1, () => 0.35);
+  }
+}
+
+/** Where the runners of a pumpkin plant go over the ground, from the root to `t` = 1. */
+const RUNNERS = [0.35, 1.75, 3.2, 4.65, 5.6] as const;
+const runner = (i: number, t: number): [number, number] => {
+  const a = RUNNERS[i]! + Math.sin(t * 4 + i) * 0.32;
+  const r = t * (1.15 + (i % 3) * 0.16);
+  return [Math.cos(a) * r, Math.sin(a) * r];
+};
+
+function pumpkinVine(): THREE.BufferGeometry {
+  const plant = new Plant(46);
+  const greens = ['#5c9b3a', '#6dab43', '#4f8a34', '#78b34e'];
+  RUNNERS.forEach((_, i) => {
+    for (let k = 0; k < 7; k++) {
+      const [x0, z0] = runner(i, k / 7);
+      const [x1, z1] = runner(i, (k + 1) / 7);
+      plant.limb([x0, 0.04, z0], [x1, 0.04, z1], 0.022, 0.02, 4, '#8fae5a', 2);
+      const side = k % 2 ? 1 : -1;
+      const heading = Math.atan2(z1 - z0, x1 - x0) + side * 1.2;
+      broadLeaf(plant, x1 + Math.cos(heading) * 0.14, 0.2 + ((k * 3 + i) % 4) * 0.045, z1 + Math.sin(heading) * 0.14, heading, 0.225 - k * 0.01, greens[(i + k) % 4]!);
+      if (k % 3 === 1) plant.fronds(5, 0.17, 0.12, 0.05, 0.16, 0.04, ['#f7b92c', '#f9c94a'], x1 - Math.cos(heading) * 0.1, z1 - Math.sin(heading) * 0.1);
+    }
+  });
+  return plant.geometry();
+}
+
+/** A ribbed `moranga`, a long-necked `menina` and a green striped one, resting on the ground. */
+function pumpkins(): THREE.BufferGeometry {
+  const plant = new Plant(48);
+  const ribbed = (x: number, z: number, r: number, colors: readonly string[]): void => {
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * Math.PI * 2;
+      plant.core([[x + Math.cos(a) * r * 0.5, r * 0.62, z + Math.sin(a) * r * 0.5, r * 0.6, 1.05]], 1, colors[i % colors.length]!, 1, 9, 1);
+    }
+    plant.limb([x, r * 1.1, z], [x + r * 0.15, r * 1.55, z], r * 0.13, r * 0.09, 5, '#8a9a4a', 9);
+  };
+  const [ax, az] = runner(0, 0.62);
+  ribbed(ax, az, 0.34, ['#e8842a', '#dd7526']);
+  const [bx, bz] = runner(2, 0.72);
+  ribbed(bx, bz, 0.28, ['#6f8f4a', '#c9b45a']);
+  // The neck lies on the ground and the belly ends it.
+  const [cx, cz] = runner(3, 0.6);
+  plant.core([[cx, 0.25, cz, 0.28, 0.95]], 1, '#e0a45a', 1, 9, 1).limb([cx, 0.24, cz], [cx + 0.55, 0.2, cz + 0.2], 0.17, 0.13, 8, '#d99a4e', 9);
+  plant.core([[cx + 0.55, 0.2, cz + 0.2, 0.137, 1]], 0, '#c9944c', 1, 9, 1);
+  return plant.geometry();
+}
+
 const weed = (): THREE.BufferGeometry => new Plant(47).fronds(6, 0, 0.26, 0.03, 0.42, 0.2, ['#8fb24a', '#7ca03f', '#a5bd58']).fruit([[0.06, 0.34, 0.03]], 0.028, ['#f2d24a'], 1).geometry();
 
-const made = new Map<Crop | 'weed' | 'mound', THREE.BufferGeometry>();
-function shape(name: Crop | 'weed' | 'mound'): THREE.BufferGeometry {
+type Shape = Crop | 'pumpkins' | 'weed' | 'mound';
+const made = new Map<Shape, THREE.BufferGeometry>();
+function shape(name: Shape): THREE.BufferGeometry {
   let g = made.get(name);
   if (!g) {
     if (name === 'mound') {
       const b = new Builder(createRng(3));
       b.add(new THREE.CylinderGeometry(0.3, 0.3, 1, 7).rotateZ(Math.PI / 2).scale(1, 0.55, 1), '#ffffff', 0.03);
       g = b.geometry();
-    } else g = { corn: cornStalk, beans: beanPlant, cassava: cassavaPlant, weed }[name]();
+    } else g = { corn: cornStalk, beans: beanPlant, peanut: peanutPlant, cane: canePlant, pumpkin: pumpkinVine, pumpkins, cassava: cassavaPlant, weed }[name]();
     made.set(name, g);
   }
   return g;
@@ -76,6 +167,8 @@ interface Spot { x: number; z: number; turn: number; size: number; tone: number 
 export interface Growing {
   crop: Crop | null;
   height: number;
+  /** From the first small fruit to ripe, 0 to 1. */
+  fruit: number;
   gold: number;
   richness: number;
   dug: number;
@@ -91,11 +184,11 @@ export function growingOf(field: Field): Growing {
   const { height, gold, richness, dug, standing, weeds } = fieldLook(field);
   const picking = field.stage === 'harvest' || field.stage === 'waiting';
   const resting = field.stage === 'idle' && field.plan[field.turn] === 'rest';
-  return { crop: field.crop, height, gold, richness, dug, sown: picking ? field.sown : standing, picked: picking ? field.sown - standing : 0, weeds: resting ? 0.9 : weeds };
+  return { crop: field.crop, height, fruit: field.crop ? clamp((field.growth - 0.55) / 0.45, 0, 1) : 0, gold, richness, dug, sown: picking ? field.sown : standing, picked: picking ? field.sown - standing : 0, weeds: resting ? 0.9 : weeds };
 }
 
-const NOTHING: Growing = { crop: null, height: 0, gold: 0, richness: 1, dug: 0, sown: 0, picked: 0, weeds: 0 };
-const SLOW = ['height', 'gold', 'richness', 'dug', 'sown', 'picked', 'weeds'] as const;
+const NOTHING: Growing = { crop: null, height: 0, fruit: 0, gold: 0, richness: 1, dug: 0, sown: 0, picked: 0, weeds: 0 };
+const SLOW = ['height', 'fruit', 'gold', 'richness', 'dug', 'sown', 'picked', 'weeds'] as const;
 
 /** The plants and furrows of one field, growing and being picked row by row. */
 export class FieldView {
@@ -106,6 +199,8 @@ export class FieldView {
   private readonly wild: Spot[] = [];
   private spots: Spot[] = [];
   private plants: THREE.InstancedMesh | null = null;
+  /** What lies on the ground beside the plants: only pumpkins have it. */
+  private lying: THREE.InstancedMesh | null = null;
   private goal: Growing = NOTHING;
   private shown: Growing = { ...NOTHING };
   private drawn: Growing | null = null;
@@ -139,19 +234,23 @@ export class FieldView {
   }
 
   private plant(crop: Crop | null): void {
-    this.plants?.removeFromParent();
-    this.plants?.dispose();
-    this.plants = null;
+    for (const mesh of [this.plants, this.lying]) {
+      mesh?.removeFromParent();
+      mesh?.dispose();
+    }
+    this.plants = this.lying = null;
     this.spots = [];
     if (!crop) return;
     const R = createRng(31);
-    const { gap, sides } = SOWN[crop];
-    for (const { z, from, to } of this.rows) {
+    const { gap, sides, every = 1 } = SOWN[crop];
+    for (const [k, { z, from, to }] of this.rows.entries()) {
+      if (k % every) continue;
       for (let x = from + 0.1; x < to; x += gap) {
         for (const side of sides) this.spots.push({ x: x + (R() - 0.5) * 0.14, z: z + side + (R() - 0.5) * 0.1, turn: R() * 6.28, size: 0.84 + R() * 0.32, tone: 0.88 + R() * 0.24 });
       }
     }
     this.plants = this.mesh(shape(crop), leaves, this.spots.length);
+    if (crop === 'pumpkin') this.lying = this.mesh(shape('pumpkins'), leaves, this.spots.length);
   }
 
   aim(goal: Growing, atOnce = false): void {
@@ -174,7 +273,7 @@ export class FieldView {
   }
 
   private draw(): void {
-    const { shown, rows, spots, plants } = this;
+    const { shown, rows, spots, plants, lying } = this;
     const put = (mesh: THREE.InstancedMesh, i: number, s: { x: number; z: number; turn: number }, lift: number, wide: number, high: number, along = wide): void => {
       M.compose(P.set(s.x, this.ground(s.x, s.z) + lift, s.z), Q.setFromAxisAngle(UP, s.turn), S.set(along, high, wide));
       mesh.setMatrixAt(i, M);
@@ -202,13 +301,15 @@ export class FieldView {
         const here = at < shown.sown;
         const stub = here && at < shown.picked;
         // Picked corn leaves its stubble; the rest comes out whole.
-        const [w, h] = !here ? [0, 0] : stub ? (this.goal.crop === 'corn' ? [0.35, 0.1] : [0, 0]) : [wide, size];
+        const [w, h] = !here ? [0, 0] : stub ? (this.goal.crop === 'corn' ? [0.35, 0.1] : this.goal.crop === 'cane' ? [0.6, 0.06] : [0, 0]) : [wide, size];
         put(plants, i, s, 0.12, w * s.size, h * s.size);
-        const gold = stub ? 1 : clamp(shown.gold * 1.25 - (s.tone - 0.88), 0, 1);
+        if (lying) put(lying, i, s, 0.1, here && !stub ? shown.fruit * s.size : 0, here && !stub ? shown.fruit * s.size : 0);
+        const gold = stub ? 1 : clamp(shown.gold * 1.25 - (s.tone - 0.88), 0, 1) * (lying ? 0.35 : 1);
         C.setRGB(lerp(lerp(1.3, 1, shown.richness), 2.05, gold), lerp(1, 0.9, gold), lerp(lerp(0.75, 1, shown.richness), 1.5, gold)).multiplyScalar(s.tone);
         plants.setColorAt(i, C);
       });
       done(plants, shown.sown > 0.001);
+      if (lying) done(lying, shown.sown > 0.001 && shown.fruit > 0.01);
     }
 
     this.wild.forEach((s, i) => {
@@ -224,6 +325,7 @@ export class FieldView {
   dispose(): void {
     this.group.removeFromParent();
     this.plants?.dispose();
+    this.lying?.dispose();
     this.mounds.dispose();
     this.weeds.dispose();
   }

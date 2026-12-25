@@ -32,17 +32,19 @@ export interface Farm {
   readonly all?: readonly Placed[];
 }
 
-export type Crop = 'corn' | 'beans' | 'cassava';
+export type Crop = 'corn' | 'beans' | 'peanut' | 'cane' | 'pumpkin' | 'cassava';
+/** What grows in the beds of a garden. On the table it is all `greens`. */
+export type GardenPlant = 'lettuce' | 'kale' | 'carrot' | 'eggplant' | 'tomato' | 'cherry-tomato' | 'oregano' | 'coriander';
 /** What a field does in one year of the plan. */
 export type Turn = Crop | 'rest';
 export type Plan = readonly [Turn, Turn, Turn];
 
 /** Made by hand from what the farm gives, and kept for the lean months. */
 export type MadeFood = 'flour' | 'sausage' | 'jerky' | 'cheese' | 'sweets' | 'coffee' | 'meat';
-export type Food = Crop | 'greens' | 'mango' | 'orange' | 'banana' | 'milk' | 'eggs' | MadeFood;
+export type Food = Crop | 'greens' | 'chayote' | 'mango' | 'orange' | 'banana' | 'milk' | 'eggs' | MadeFood;
 
 /**
- * `dug` waits for the planting month. `waiting` is ripe cassava, pulled as the family wants it.
+ * `dug` waits for the planting month. `waiting` is ripe cassava or cane, taken as the family wants it.
  * In `manure`, `dig`, `sow`, `harvest` and `waiting`, `done` says how far it is.
  */
 export type Stage = 'idle' | 'manure' | 'dig' | 'dug' | 'sow' | 'growing' | 'waiting' | 'harvest';

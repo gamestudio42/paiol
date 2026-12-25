@@ -372,18 +372,6 @@ export function cornStalk(): THREE.BufferGeometry {
   return stalk.geometry();
 }
 
-/** Lettuce, cabbage, carrots, tomatoes on canes and pumpkins: one plant of each and the gap it asks for. */
-export function gardenCrops(): readonly (readonly [THREE.BufferGeometry, number])[] {
-  const rosette = (colors: readonly string[], leaves: number, length: number, width: number, rise: number): Plant => new Plant(leaves).fronds(leaves, 0.02, length, width, rise, length * 0.9, colors);
-  return [
-    [rosette(['#a5d24d', '#b9df5e'], 9, 0.24, 0.11, 0.3).geometry(), 0.42],
-    [rosette(['#6fae7a', '#83be86'], 8, 0.3, 0.14, 0.3).core([[0, 0.17, 0, 0.16, 0.9]], 1, '#a9d48c', 1, 9).geometry(), 0.52],
-    [rosette(['#5fa53a', '#73b545'], 10, 0.2, 0.035, 0.5).geometry(), 0.26],
-    [new Plant(8).limb([0, 0, 0], [0, 1.25, 0], 0.02, 0.018, 4, '#c49a66').fronds(5, 0.3, 0.34, 0.11, 0.35, 0.4, ['#4f9238']).fronds(5, 0.7, 0.3, 0.1, 0.35, 0.35, ['#5a9d3d']).fruit([[0.16, 0.5, 0.08], [-0.14, 0.62, 0.1], [0.05, 0.8, -0.16], [-0.1, 0.42, -0.14]], 0.075, ['#e0402c', '#e85a30'], 2).geometry(), 0.55],
-    [rosette(['#5c9b3a', '#6dab43'], 7, 0.5, 0.17, 0.4).fruit([[0.35, 0.14, 0.2]], 0.19, ['#ee8d28'], 3).geometry(), 0.85],
-  ];
-}
-
 function grassTuft(count: number, w: number): THREE.BufferGeometry {
   const R = createRng(50);
   // One tuft: a few bent blades, dark at the foot and light at the tip.

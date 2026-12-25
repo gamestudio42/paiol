@@ -132,7 +132,7 @@ export const SHELVES: readonly Shelf<PieceType>[] = [
     { title: 'Para os bichos', items: ['trough', 'salt-lick', 'beehives', 'nests', 'doghouse'] },
   ] },
   { name: 'Plantio', rows: [
-    { title: 'Roça e horta', items: ['field', 'garden', 'herb-bed', 'coffee-row', 'pineapple', 'nursery', 'scarecrow', 'compost'] },
+    { title: 'Roça e horta', items: ['field', 'garden', 'chayote-vine', 'pumpkin-vine', 'herb-bed', 'coffee-row', 'pineapple', 'nursery', 'scarecrow', 'compost'] },
     { title: 'Pomar', items: ['mango-tree', 'orange-tree', 'banana', 'papaya', 'jabuticaba', 'guava', 'lemon', 'tangerine', 'acerola', 'mulberry', 'pitanga', 'cashew', 'avocado', 'pomegranate', 'fig', 'peach', 'persimmon', 'jackfruit', 'grapevine', 'passionfruit'] },
     { title: 'Jardim', items: ['flowers', 'ipe', 'glory-tree', 'silk-floss', 'flamboyant', 'palm', 'bamboo', 'roses', 'hydrangea', 'bougainvillea', 'sunflowers', 'tall-flowers', 'flower-ring', 'sword-plants', 'flower-tins', 'wheel-planter', 'fern'] },
   ] },

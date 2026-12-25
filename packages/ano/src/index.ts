@@ -1,6 +1,7 @@
 export type * from './types';
 export { dateOf, lightAt, monthOf, seasonOf, SIGHTS, treeLook, type CalendarDate } from './calendar';
 export { DEFAULT_PLAN, fieldLook, yieldOf, type FieldLook } from './field';
+export { GARDEN_PLANTS, gardenLook, ripeInGarden, type GardenLook } from './garden';
 export { CHURCH_PARTS, churchFrom, feastMonth, parishOf, partNow, raisedOf } from './church';
 export { craftLook, idleReason, type Idle } from './crafts';
 export { clearingsFor, hasTrade, householdsOf, isShared, isSpecialty, NEWCOMERS, TRADES, yearFor, type Household } from './families';

@@ -4,7 +4,7 @@ import { feastAt } from './feasts';
 import { WORKSHOPS } from './families';
 import { fittingOf } from './shoes';
 import { craftsAtWork } from './crafts';
-import { CRAFT_TURN, GOOD_TOOLS, VILLAGE, WORK } from './numbers';
+import { CRAFT_TURN, CROPS, GOOD_TOOLS, VILLAGE, WORK } from './numbers';
 import type { Assignment, Farm, Field, Month, PieceId, Task, Tool, Who, Year } from './types';
 
 export type FieldTask = keyof typeof WORK;
@@ -118,7 +118,7 @@ export function dayRoutine(year: Year, farm: Farm): Assignment[] {
     const { field, task } = job!;
     const paiol = first(farm, 'paiol');
     // One picks, the other carries it home, and the paiol fills in front of the player.
-    if (task === 'harvest' && field.crop !== 'cassava' && who === 'father' && paiol) {
+    if (task === 'harvest' && !CROPS[field.crop!].waits && who === 'father' && paiol) {
       return { who, task: 'store', tool: TOOLS.store, at: paiol };
     }
     const tool = task === 'harvest' && field.crop === 'cassava' ? 'mattock' : TOOLS[task];

@@ -459,6 +459,97 @@ const passionfruit: Piece = {
   } }],
 };
 
+/** Leaves hang over a flat frame of poles, and the pale green fruit hangs under it. */
+const chayoteVine: Piece = {
+  name: 'Chuchuzeiro', group: 'orchard', kind: 'yard', width: 3.4, depth: 2.4,
+  year: { flowers: [10, 11], bears: [12, 1, 2, 3, 4, 5, 6], bare: [8] },
+  parts: (look) => {
+    const [w, d, h] = [3, 2, 1.95];
+    return [{ draw: (b) => {
+      for (const x of [-w / 2, w / 2]) for (const z of [-d / 2, d / 2]) b.beam([x, -0.2, z], [x + (b.rng() - 0.5) * 0.08, h, z], 0.06, OLD_WOOD[0], 6);
+      for (const z of [-d / 2, d / 2]) b.beam([-w / 2 - 0.2, h, z], [w / 2 + 0.2, h + 0.03, z], 0.045, OLD_WOOD[1], 5);
+      for (let i = 0; i < 9; i++) b.beam([-w / 2 + (w / 8) * i, h + 0.06, -d / 2 - 0.2], [-w / 2 + (w / 8) * i, h + 0.06, d / 2 + 0.2], 0.026, STRAW[i % 3]!, 4);
+    } }, { grow: (p) => {
+      const R = dice(look.seed + 71);
+      const stem = '#86a04f';
+      const roots = [[-w / 2 + 0.1, d / 2 - 0.05], [w / 2 - 0.1, -d / 2 + 0.05], [w / 2 - 0.12, d / 2 - 0.05]] as const;
+      for (const [x, z] of roots) {
+        for (let k = 0; k < 7; k++) {
+          const at = (n: number): Vec3 => [x + Math.cos(n * 1.5) * 0.08, (h * n) / 7, z + Math.sin(n * 1.5) * 0.08];
+          p.limb(at(k), at(k + 1), 0.022, 0.018, 4, stem, 4);
+        }
+        if (look.season === 'bare') p.limb([x, h + 0.08, z], [x * 0.2, h + 0.1, z * 0.3], 0.018, 0.008, 4, stem, 4);
+        else for (let k = 0; k < 9; k++) hand(p, [x + (R() - 0.5) * 0.3, 0.3 + k * 0.19, z + (R() - 0.5) * 0.3], R() * TAU, 0.17 + R() * 0.05, ['#7db84a', '#6ba840', '#93c85c'][k % 3]!, 5, 0.45);
+      }
+      if (look.season === 'bare') return;
+      for (let i = 0; i < 210; i++) {
+        // Some runners fall over the edge.
+        const edge = i % 3 === 0;
+        const long = i % 6 === 0;
+        const x = edge && long ? Math.sign(R() - 0.5) * (w / 2 + 0.24) : (R() - 0.5) * (w + 0.5);
+        const z = edge && !long ? Math.sign(R() - 0.5) * (d / 2 + 0.24) : (R() - 0.5) * (d + 0.5);
+        hand(p, [x, h + 0.14 + R() * 0.2 - (edge ? R() * 0.75 : 0), z], R() * TAU, 0.23 + R() * 0.08, ['#7db84a', '#6ba840', '#93c85c', '#5c9838'][i % 4]!, 5, 0.32);
+      }
+      if (look.season === 'leaves') return;
+      for (let i = 0; i < 20; i++) {
+        const rim = i % 2 === 0;
+        const x = rim ? -w / 2 + (i / 19) * w : -w / 2 + 0.2 + R() * (w - 0.4);
+        const z = rim ? (i % 4 ? -1 : 1) * (d / 2 + 0.3) : (R() - 0.5) * (d - 0.3);
+        const y = h - 0.12 - R() * 0.3;
+        if (look.season === 'flowers') { blossom(p, [x, y + 0.2, z], 0.06, '#f1efc0', '#dfe08a', 5, 5); continue; }
+        p.limb([x, h + 0.05, z], [x, y + 0.12, z], 0.01, 0.01, 3, stem, 5);
+        // A pear with its wrinkles.
+        berry(p, 0.115, ['#b9d977', '#a9cf68', '#c8e28c'][i % 3]!, [x, y - 0.02, z], 5, [1, 1.12, 1], 1);
+        berry(p, 0.09, ['#b9d977', '#a9cf68', '#c8e28c'][i % 3]!, [x, y + 0.065, z], 5, [0.92, 1.15, 0.92], 1);
+      }
+    } }];
+  },
+  spots: [{ x: 0, z: 1.7, turn: Math.PI, chore: 'reach' }],
+};
+
+/** Runs over the ground wherever it is left, with the pumpkins of Brazil: `moranga`, the necked `menina` and the striped one. */
+const pumpkinVine: Piece = {
+  name: 'Aboboreira', group: 'orchard', kind: 'charm', width: 2.8, depth: 2.4,
+  year: { flowers: [11, 12, 1], bears: [2, 3, 4, 5, 6], bare: [8, 9] },
+  parts: (look) => [{ grow: (p) => {
+    const R = dice(look.seed + 83);
+    const bare = look.season === 'bare';
+    const ends: Vec3[] = [];
+    for (let i = 0; i < 7; i++) {
+      const start = (i / 7) * TAU + R() * 0.5;
+      let at: Vec3 = [0, 0.05, 0];
+      for (let k = 1; k <= 8; k++) {
+        const a = start + Math.sin(k * 0.8 + i) * 0.35;
+        const r = (k / 8) * (bare ? 0.55 : 1);
+        const to: Vec3 = [Math.cos(a) * r * 1.5, 0.05, Math.sin(a) * r * 1.25];
+        p.limb(at, to, 0.026, 0.02, 4, bare ? '#b39a5c' : '#8fae5a', 2);
+        at = to;
+        if (bare ? k > 3 : k === 8) { if (bare) hand(p, [to[0], 0.14, to[2]], a, 0.14, '#9bbd58', 5, 0.3); continue; }
+        const side = a + (k % 2 ? 1.3 : -1.3);
+        const y = 0.22 + ((k * 3 + i) % 4) * 0.05;
+        const [x, z] = [to[0] + Math.cos(side) * 0.15, to[2] + Math.sin(side) * 0.15];
+        p.limb([to[0], 0.05, to[2]], [x, y, z], 0.014, 0.012, 3, '#8fae5a', 2);
+        hand(p, [x, y, z], side, 0.3 - k * 0.012, ['#5c9b3a', '#6dab43', '#4f8a34', '#78b34e'][(i + k) % 4]!, 7, 0.16);
+        if (look.season === 'flowers' && k % 2) blossom(p, [to[0] - Math.cos(side) * 0.1, 0.26, to[2] - Math.sin(side) * 0.1], 0.12, '#f7b92c', '#e89a1c', 5, 2);
+        if (k === 5) ends.push(to);
+      }
+    }
+    if (look.season !== 'fruit') return;
+    ends.slice(0, 6).forEach(([x, , z], i) => {
+      if (i % 3 === 1) {
+        berry(p, 0.23, '#e0a45a', [x, 0.2, z], 9, [1, 0.95, 1], 1);
+        p.limb([x, 0.19, z], [x + 0.44, 0.13, z + 0.14], 0.14, 0.11, 8, '#d99a4e', 9);
+        berry(p, 0.115, '#c9944c', [x + 0.44, 0.13, z + 0.14], 9, [1, 1, 1], 1);
+        return;
+      }
+      const r = i % 3 ? 0.23 : 0.29;
+      const colors = i % 3 ? ['#6f8f4a', '#c9b45a'] : ['#e8842a', '#dd7526'];
+      for (let k = 0; k < 8; k++) berry(p, r * 0.6, colors[k % 2]!, [x + Math.cos((k / 8) * TAU) * r * 0.5, r * 0.64, z + Math.sin((k / 8) * TAU) * r * 0.5], 9, [1, 1.08, 1], 1);
+      p.limb([x, r * 1.15, z], [x + r * 0.16, r * 1.6, z], r * 0.13, r * 0.09, 5, '#8a9a4a', 9);
+    });
+  } }],
+};
+
 const pineapple: Piece = {
   name: 'Abacaxi', group: 'orchard', kind: 'charm', width: 2.2, depth: 1.4,
   year: { flowers: [8, 9], bears: [11, 12, 1] },
@@ -499,5 +590,5 @@ const nursery: Piece = {
 
 export const ORCHARD = {
   banana, papaya, jabuticaba, guava, lemon, tangerine, acerola, mulberry, pitanga, cashew, avocado, pomegranate, fig, peach, persimmon, jackfruit,
-  'coffee-row': coffee, grapevine, passionfruit, pineapple, nursery,
+  'coffee-row': coffee, grapevine, passionfruit, 'chayote-vine': chayoteVine, 'pumpkin-vine': pumpkinVine, pineapple, nursery,
 } as const satisfies Record<string, Piece>;

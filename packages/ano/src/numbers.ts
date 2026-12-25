@@ -1,4 +1,4 @@
-import type { Crop, Food, Good, MadeFood, Month, Patron } from './types';
+import type { Crop, Food, GardenPlant, Good, MadeFood, Month, Patron } from './types';
 
 /** Every number to tune by playing lives here. Portions are what one person eats in a day. */
 
@@ -36,6 +36,11 @@ export const CROPS: Readonly<Record<Crop, CropDefinition>> = {
     gives: 3.5,
     soil: 0.12,
   },
+  // Fixes the soil like beans do, and is dug up in the middle of the rains.
+  peanut: { plant: [10, 11], harvest: [2, 3, 4], growsFor: 110, gives: 3.2, soil: 0.1 },
+  // The purple cane of the back yards, cut a little at a time through the dry months.
+  cane: { plant: [10, 11], harvest: [5, 6, 7, 8, 9, 10, 11], growsFor: 200, gives: 5, soil: -0.2, waits: true },
+  pumpkin: { plant: [10, 11, 12], harvest: [3, 4, 5], growsFor: 105, gives: 5, soil: -0.1 },
   cassava: {
     plant: [10, 11],
     harvest: [5, 6, 7, 8, 9, 10, 11],
@@ -44,6 +49,25 @@ export const CROPS: Readonly<Record<Crop, CropDefinition>> = {
     soil: -0.15,
     waits: true,
   },
+};
+
+export interface GardenCycle {
+  /** When it is sown, each time in the year. */
+  readonly sow: readonly Month[];
+  /** Months from seed to ripe, and months it is picked before the bed is cleared. */
+  readonly grows: number;
+  readonly lasts: number;
+}
+/** The garden goes round all year, and there is always something ripe. In the order the beds are filled. */
+export const GARDEN: Readonly<Record<GardenPlant, GardenCycle>> = {
+  lettuce: { sow: [2, 5, 8, 11], grows: 1.5, lasts: 1 },
+  kale: { sow: [2], grows: 2.5, lasts: 9 },
+  carrot: { sow: [3, 8, 12], grows: 2.4, lasts: 1 },
+  tomato: { sow: [3, 9], grows: 2.6, lasts: 3 },
+  eggplant: { sow: [9], grows: 2.8, lasts: 5.5 },
+  'cherry-tomato': { sow: [8], grows: 2.4, lasts: 6.5 },
+  oregano: { sow: [8], grows: 2, lasts: 9.6 },
+  coriander: { sow: [1, 4, 7, 10], grows: 1.3, lasts: 1.2 },
 };
 
 export const SOIL = {
@@ -71,8 +95,13 @@ export const GOOD_TOOLS = 1.5;
 export const LIFE: Readonly<Record<Food, { house: number; paiol?: number; raised?: number }>> = {
   corn: { house: 4, paiol: 10, raised: 18 },
   beans: { house: 4, paiol: 10, raised: 18 },
+  peanut: { house: 5, paiol: 10, raised: 18 },
+  // Whole pumpkins keep for months on a shelf.
+  pumpkin: { house: 5, paiol: 7, raised: 9 },
+  cane: { house: 0.5 },
   cassava: { house: 0.5 },
   greens: { house: 1 },
+  chayote: { house: 1 },
   mango: { house: 1 },
   orange: { house: 1 },
   banana: { house: 1 },
@@ -110,6 +139,8 @@ export interface TreeDefinition {
 export const TREES: Readonly<Record<string, TreeDefinition>> = {
   'mango-tree': { fruit: 'mango', flowers: [7, 8], bears: [11, 12, 1], perDay: 1 },
   'orange-tree': { fruit: 'orange', flowers: [9, 10], bears: [5, 6, 7, 8], perDay: 0.7 },
+  'chayote-vine': { fruit: 'chayote', flowers: [10, 11], bears: [12, 1, 2, 3, 4, 5, 6], perDay: 0.7 },
+  'pumpkin-vine': { fruit: 'pumpkin', flowers: [11, 12, 1], bears: [2, 3, 4, 5, 6], perDay: 0.4 },
   banana: {
     fruit: 'banana',
     flowers: [],
@@ -150,7 +181,7 @@ export const CRAFTS: Readonly<Record<string, CraftDefinition>> = {
   'jerky-rack': { makes: 'jerky', leaves: 0, perDay: 20, gives: 1, shelf: 90, needs: ['pasture'], months: [4, 8], days: [18, 21] },
   monjolo: { makes: 'flour', from: ['corn', 'cassava'], leaves: 20, perDay: 3, gives: 1.15, shelf: 45, alone: true },
   dairy: { makes: 'cheese', from: ['milk'], leaves: 0.4, perDay: 6, gives: 1, shelf: 60, needs: ['pasture'] },
-  'sweet-kitchen': { makes: 'sweets', from: ['mango', 'orange', 'banana'], leaves: 2, perDay: 6, gives: 1.1, shelf: 70 },
+  'sweet-kitchen': { makes: 'sweets', from: ['mango', 'orange', 'banana', 'pumpkin', 'peanut', 'cane'], leaves: 2, perDay: 6, gives: 1.1, shelf: 70 },
   // Coffee is picked ripe from the bushes at the edge of the woods and dried in the sun.
   'coffee-yard': { makes: 'coffee', leaves: 0, perDay: 4, gives: 1, shelf: 80, months: [5, 6, 7, 8, 9] },
   // The butcher shares out what the families raise. Only the counter is ever shown.
@@ -265,8 +296,8 @@ export const SHOES = {
   fame: [6, 9],
 } as const;
 
-/** Days of cassava pulled at a time. */
-export const CASSAVA_BASKET = 4;
+/** Days of cassava or cane taken at a time. */
+export const FIELD_BASKET = 4;
 
 export const TABLE = {
   good: { kinds: 3, share: 0.6 },

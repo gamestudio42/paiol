@@ -140,11 +140,18 @@ três anos. Depois o plano se repete.
 | --- | --- | --- | --- |
 | Milho | outubro a dezembro | março a maio | cansa |
 | Feijão | outubro e novembro; fevereiro e março | janeiro e fevereiro; maio e junho | recupera |
+| Amendoim | outubro e novembro | fevereiro a abril | recupera |
+| Cana roxa | outubro e novembro | de maio a novembro, aos poucos | cansa |
+| Abóbora | outubro a dezembro | março a maio | cansa um pouco |
 | Mandioca | outubro e novembro | de maio a novembro, aos poucos | cansa um pouco |
 | Descanso | | | recupera mais |
 
 Repetir a mesma cultura rende menos. Trocar milho por feijão, ou deixar a terra descansar, traz a força de volta. O chiqueiro
 transforma sobras em adubo, e o adubo volta para a roça cansada.
+
+A **horta** tem alface, couve, cenoura, tomate grande, tomate cereja, berinjela, orégano e coentro. Cada um brota, cresce, fica no ponto
+e sai do canteiro na sua época, e sempre há alguma coisa para colher. O **chuchuzeiro** sobe na latada e dá chuchu de dezembro a junho; a
+**aboboreira** se espalha pelo chão, em qualquer canto do terreiro, e dá abóbora de fevereiro a junho.
 
 ## Comida e despensa
 
@@ -152,18 +159,18 @@ A família come um pouco de cada coisa, sempre o mais velho primeiro. Quanto mai
 **boa** ou **farta**. Se faltar, os vizinhos e a mata completam o prato. Ninguém passa fome.
 
 - **Direto do terreiro:** verdura da horta, ovos do galinheiro, leite do pasto e fruta das árvores, cada uma no seu tempo.
-- **Paiol:** milho e feijão duram uns dez meses nele, contra quatro dentro de casa.
+- **Paiol:** milho, feijão e amendoim duram uns dez meses nele, contra quatro ou cinco dentro de casa. Abóbora inteira dura sete.
 
 | Construção | Faz | Precisa de | Quando |
 | --- | --- | --- | --- |
 | Monjolo | Farinha | milho ou mandioca sobrando | o ano todo, sozinho |
 | Queijaria | Queijo | pasto | o ano todo |
-| Casa do tacho | Doces | fruta sobrando | o ano todo |
+| Casa do tacho | Doces | fruta, abóbora, amendoim ou cana sobrando | o ano todo |
 | Café | Café | nada | maio a setembro |
 | Defumador | Linguiça e toucinho | chiqueiro | maio e julho |
 | Varal de carne | Carne de sol | pasto | abril e agosto |
 
-Na **Despensa** dá para ver o que há guardado e por que uma construção está parada.
+Na **Despensa** cada coisa guardada tem o seu desenho. Lá também aparece o que está no ponto na horta e por que uma construção está parada.
 
 ## Pedidos da família
 

@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { changesBetween, groupOf, hasInside, poseOf, toWorld } from '@paiol/sim';
 import type { PieceId, PlacedPiece, Point, Pose, World } from '@paiol/sim';
+import { monthOf, SECONDS_PER_MONTH } from '@paiol/ano';
 import type { Year } from '@paiol/ano';
 import { moveFood } from '@paiol/pecas-comida';
 import { moveFeast } from '@paiol/pecas-festa';
@@ -8,6 +9,7 @@ import { isNewPiece, moveNewPiece } from '@paiol/pecas-novas';
 import { AT_ITS_BEST, hasWindows, isFeastPiece, isFoodPiece } from '../year/stores';
 import type { Stores, StoresOf } from '../year/stores';
 import { FieldView, growingOf } from './crops';
+import { tendGarden } from './garden';
 import { Dust } from './dust';
 import { height } from './land';
 import { HomeView } from './interior';
@@ -109,6 +111,8 @@ export class Property {
   private turn = 0;
   private readonly fields = new Map<PieceId, FieldView>();
   private storesOf: StoresOf = () => AT_ITS_BEST;
+  /** Months since the first of January, for the gardens. */
+  private when: number | null = null;
   /** What is in the hands of the player keeps its look until it is let go. */
   private held = false;
   private time = 0;
@@ -187,6 +191,7 @@ export class Property {
 
   /** Lets the plants follow the fields of the year. */
   grow(year: Year, atOnce = false): void {
+    this.when = monthOf(year.months) - 1 + year.seconds / SECONDS_PER_MONTH;
     for (const [id, view] of this.fields) {
       const field = year.fields[id];
       if (field) view.aim(growingOf(field), atOnce);
@@ -319,6 +324,7 @@ export class Property {
     }
     for (const [id, shown] of this.shown) {
       const { view, glide, pose } = shown;
+      if (shown.piece.type === 'garden' && this.when !== null) tendGarden(view.body, this.when);
       if (isFoodPiece(shown.piece.type)) moveFood(view.body, this.time + (Number(id.slice(1)) || 0) * 1.7);
       if (isNewPiece(shown.piece.type)) moveNewPiece(view.body, this.time + (Number(id.slice(1)) || 0) * 1.7);
       if (isFeastPiece(shown.piece.type)) moveFeast(view.body, this.time, this.mood);

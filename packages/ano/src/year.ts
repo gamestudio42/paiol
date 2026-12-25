@@ -5,7 +5,8 @@ import { DAYLIGHT, farmYearOf, monthOf } from './calendar';
 import { feastAt, nextTurn } from './feasts';
 import { growField, newField, pull, startStage, turnYear, workField, type FieldDraft } from './field';
 import {
-  CASSAVA_BASKET,
+  CROPS,
+  FIELD_BASKET,
   CHURCH,
   CRAFTS,
   DAYS_PER_MONTH,
@@ -32,6 +33,7 @@ import {
   type LotDraft,
 } from './store';
 import type {
+  Crop,
   Family,
   Farm,
   Field,
@@ -104,7 +106,7 @@ export function createYear(family: Family = FIRST_FAMILY, seed = 1): Year {
   return { ...year, wishes: newWishes(year, { pieces: [] }) };
 }
 
-const TURNS: readonly Turn[] = ['corn', 'beans', 'cassava', 'rest'];
+const TURNS: readonly Turn[] = [...(Object.keys(CROPS) as Crop[]), 'rest'];
 
 /** Applies a choice of the player. What is already in the ground stays until its harvest. */
 export function applyToYear(year: Year, command: YearCommand): YearResult {
@@ -393,13 +395,16 @@ function noticeFull(draft: Draft, farm: Farm, events: YearEvent[]): void {
   });
 }
 
+const WAITING = (Object.keys(CROPS) as Crop[]).filter((crop) => CROPS[crop].waits);
+
 /** When the farm falls short, neighbours and the woods fill the plate: a simpler table, no hunger. */
 function haveMeals(draft: Draft, fields: readonly FieldDraft[]): void {
   const wanted = draft.family.people.length;
-  if (amountOf(draft.lots, 'cassava') < 1) {
-    const ripe = fields.find((field) => field.stage === 'waiting');
-    // Pulled cassava lives only in the house, so no farm is needed to place it.
-    if (ripe) store(draft.lots, { pieces: [] }, 'cassava', pull(ripe, CASSAVA_BASKET));
+  for (const crop of WAITING) {
+    if (amountOf(draft.lots, crop) >= 1) continue;
+    const ripe = fields.find((field) => field.stage === 'waiting' && field.crop === crop);
+    // What waits in the ground lives only in the house once taken, so no farm is needed to place it.
+    if (ripe) store(draft.lots, { pieces: [] }, crop, pull(ripe, FIELD_BASKET));
   }
   const { eaten, kinds } = eat(draft.lots, wanted);
   const { meals } = draft;

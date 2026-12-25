@@ -30,6 +30,8 @@ as costas ficam em -z, como em `THINGS`.
 | `coffee-row` | Pé de café | 2,6 × 0,9 | – | set, out | mai, jun, jul | – |
 | `grapevine` | Parreira | 4 × 3 | Uva preta, Uva verde | set, out | dez, jan, fev | jun, jul, ago |
 | `passionfruit` | Maracujá | 2,8 × 0,5 | – | out, nov, dez | jan, fev, mar, abr, mai, jun | – |
+| `chayote-vine` | Chuchuzeiro | 3,4 × 2,4 | – | out, nov | dez, jan, fev, mar, abr, mai, jun | ago |
+| `pumpkin-vine` | Aboboreira | 2,8 × 2,4 | – | nov, dez, jan | fev, mar, abr, mai, jun | ago, set |
 | `pineapple` | Abacaxi | 2,2 × 1,4 | – | ago, set | nov, dez, jan | – |
 | `nursery` | Mudas | 2 × 1,1 | – | – | – | – |
 
