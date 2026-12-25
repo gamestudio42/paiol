@@ -1,7 +1,8 @@
 import * as THREE from 'three';
-import { aimMove, aimPlace, aimResize, apply, drawArea, drawLine, footprintOf, groupOf, hasInside, PIECES, poseOf, pullableSides, sizeOf, socketsOf, toWorld, TURN_STEP } from '@paiol/sim';
+import { aimMove, aimPlace, aimResize, apply, drawArea, drawLine, footprintOf, frameOf, groupOf, hasInside, PIECES, poseOf, pullableSides, sizeOf, socketsOf, toWorld, TURN_STEP } from '@paiol/sim';
 import type { Outside, Aim, Command, PieceId, PieceType, PlacedPiece, Point, Pose, Side, World } from '@paiol/sim';
 import type { Sounds } from '../audio/sounds';
+import { read, write } from '../core/keep';
 import type { OrbitCamera } from '../render/orbit';
 import { height } from '../world/land';
 import { lookOf, outlineOf } from '../world/looks';
@@ -22,6 +23,9 @@ const PATIENCE = 0.25;
 const CURIOUS = 0.8;
 const STEADY = 4;
 
+const DREW = 'paiol.drew.1';
+const gestureOf = (type: PieceType): 'plot' | 'line' => (PIECES[type].line ? 'line' : 'plot');
+
 interface Carry { id: PieceId; rotation: number; grab: { x: number; y: number; z: number }; /** Follows the button held down, or sticks until a click. */ held: boolean; /** Turning in place by the ring, instead of moving. */ spin?: { from: number; base: number } }
 
 /** A side being pulled. `from` is where the pointer took hold of the ground. */
@@ -39,6 +43,8 @@ export interface HandsView {
   /** Something is in the hand, and it can be turned there. */
   held: boolean;
   turns: boolean;
+  /** The hand is about to draw on the ground, and the player has never done it. */
+  draws: 'plot' | 'line' | null;
   hint: string;
   wrong: boolean;
 }
@@ -66,6 +72,8 @@ export class Hands {
   private aim: Aim | null = null;
   private press: { x: number; y: number; on: { id: PieceId; point: THREE.Vector3 } | null; moved: boolean } | null = null;
   private drawing: Point[] | null = null;
+  /** What the player already drew with their own hand. */
+  private readonly drew: { plot?: boolean; line?: boolean } = (read(DREW) as { plot?: boolean; line?: boolean } | null) ?? {};
   private dirty = true;
   private message = '';
   private messageFor = 0;
@@ -175,7 +183,8 @@ export class Hands {
     const piece = this.selected ? world.pieces[this.selected] : undefined;
     if (!piece) return [];
     const pose = poseOf(world, piece.id);
-    const { width, depth } = sizeOf(piece);
+    const frame = frameOf(piece);
+    const { width, depth } = frame;
     const gap = this.grip * 1.25;
     return pullableSides(world, piece.id).map((side) => {
       const sideways = side === 'left' || side === 'right';
@@ -186,7 +195,7 @@ export class Hands {
         .map((p) => sizeOf(p).depth);
       const away = (sideways ? width : depth) / 2 + Math.max(0, ...leaning) + gap;
       const facing = FACING[side];
-      return { side, at: toWorld(pose, { x: Math.sin(facing) * away, z: Math.cos(facing) * away }), facing: pose.rotation + facing };
+      return { side, at: toWorld(pose, toWorld({ ...frame, rotation: frame.turn }, { x: Math.sin(facing) * away, z: Math.cos(facing) * away })), facing: pose.rotation + frame.turn + facing };
     });
   }
 
@@ -500,7 +509,11 @@ export class Hands {
     this.drawing = null;
     if (!moved) { this.place(again); return; }
     const problem = points.length < (line ? 2 : 3) ? ({ code: 'bad-outline' } as const) : this.session.run({ do: 'place', piece: type, style: this.style, ...(line ? drawLine(openEnds(points), PIECES[type].depth) : drawArea(points)) });
-    if (problem) { this.say(explain(problem), true); this.sounds.refuse(); } else if (!again) this.tool = null;
+    if (problem) { this.say(explain(problem), true); this.sounds.refuse(); } else {
+      const gesture = gestureOf(type);
+      if (!this.drew[gesture]) { this.drew[gesture] = true; write(DREW, this.drew); }
+      if (!again) this.tool = null;
+    }
     this.refresh();
   }
 
@@ -560,7 +573,7 @@ export class Hands {
   private trackPull(world: World, pull: Pull): string {
     this.cast();
     const p = this.ground();
-    const facing = poseOf(world, pull.id).rotation + FACING[pull.side];
+    const facing = poseOf(world, pull.id).rotation + frameOf(world.pieces[pull.id]!).turn + FACING[pull.side];
     const by = (p.x - pull.from.x) * Math.sin(facing) + (p.z - pull.from.z) * Math.cos(facing);
     const aim = aimResize(world, pull.id, pull.side, by, { magnet: !(this.freely || this.loose) });
     if (!aim || aim.command.do !== 'resize') return '';
@@ -571,6 +584,7 @@ export class Hands {
         if (pull.command) this.sounds.pull(pull.side === 'left' || pull.side === 'right' ? size.width : size.depth);
         const poses = Object.keys(tried.world.pieces).map((id) => ({ id, pose: poseOf(tried.world, id) }));
         for (const { id, pose } of poses) this.property.dress(id, lookOf(tried.world, tried.world.pieces[id]!, pose, this.property.storesFor(id)));
+        this.property.refit(tried.world.pieces[pull.id]!);
         this.property.hold(poses, false, 0);
         pull.command = command;
         pull.by = command.by;
@@ -609,6 +623,7 @@ export class Hands {
       styles: this.styles(piece),
       held: this.tool !== null || (this.carry !== null && !this.carry.held),
       turns: this.inHand !== null && PIECES[this.inHand].kind !== 'attached' && !this.carry?.held && !(this.tool && PIECES[this.tool].line),
+      draws: this.tool && PIECES[this.tool].kind === 'area' && !this.drew[gestureOf(this.tool)] ? gestureOf(this.tool) : null,
       hint: this.message || problem || this.advice(),
       wrong: this.message ? wrong : problem !== '',
     });
@@ -623,7 +638,7 @@ export class Hands {
   private advice(): string {
     if (this.pull) return this.pull.text;
     if (this.drawing) return this.tool && PIECES[this.tool].line ? `Solte para terminar ${isPath(this.tool) ? 'o caminho' : 'a cerca'}` : 'Solte para fechar o contorno';
-    if (this.tool && PIECES[this.tool].kind === 'area') return `${NAMES[this.tool]}: arraste para desenhar no chão, ou clique para um tamanho pronto`;
+    if (this.tool && PIECES[this.tool].kind === 'area') return `${NAMES[this.tool]}: arraste para desenhar, ou clique para o tamanho pronto`;
     const type = this.tool ?? (this.carry ? this.session.world.pieces[this.carry.id]?.type : undefined);
     if (type && PIECES[type].kind === 'attached') return `${NAMES[type]}: encoste em uma parede marcada`;
     if (this.carry?.spin) return 'Arraste em volta para girar';

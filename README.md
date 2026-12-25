@@ -24,7 +24,7 @@
   <a href="https://gamestudio42.github.io/paiol/"><img src="docs/screenshots/cover.jpg" alt="A farmstead seen from above: the house with a blue porch, the paiol under straw, the well, the mango tree and the family in the yard" width="800"></a>
 </p>
 
-> **Alpha 0.2.1.** The whole year, the village and the feasts are in. The balance is still being tested, and things may
+> **Alpha 0.3.0.** The whole year, the village and the feasts are in. The balance is still being tested, and things may
 > change or break.
 
 ## Manual
@@ -77,7 +77,7 @@ The Folia de Reis comes singing at the door.
 <tr>
 <td align="center" width="50%" valign="top">
 <img src="docs/screenshots/garden.jpg" alt="The kitchen garden, with rows of lettuce, aubergine, tomatoes and peppers" width="460"><br>
-Every plant in the garden sprouts, grows and has its season.
+Choose what each garden grows. Every plant has its season.
 </td>
 <td align="center" width="50%" valign="top">
 <img src="docs/screenshots/pantry.jpg" alt="The pantry open, with a small sewn picture for each food" width="460"><br>
@@ -99,12 +99,12 @@ The church has its feast, with flags and the whole village.
 ## Why Paiol
 
 - **Built by hand.** Rooms and porches lean on the walls and the roof joins by itself. Pull the arrows to stretch the
-  house, and draw fields, fences and paths on the ground.
+  house, a field or a garden, and draw fields, fences and paths on the ground.
 - **A house to live in.** More than a hundred pieces of furniture, six floors, twelve colours, and a studio corner with
   easel, embroidery and clay.
 - **A year with a rhythm.** Each month passes as one typical day, with rain, drought, mist, planting and harvest.
 - **Food with a story.** Flour from the monjolo, cheese, sweets, coffee and sausage, each in its season.
-- **Company.** Kiskadees and finches sing around the yard, and marmosets or a pair of seriemas drop by.
+- **Company.** The dog barks and the cat naps in a new place every time. Kiskadees and finches sing around the yard, and marmosets or a pair of seriemas drop by.
 - **Neighbours with a trade.** Up to eleven families may come: carpenter, potter, blacksmith, shoemaker. Each one changes
   the village.
 - **Feasts.** The Folia de Reis goes from door to door, Saint John has his bonfire, and the church has its quermesse.

@@ -164,8 +164,8 @@ export class Property {
 
   private showFields(): void {
     for (const [id, field] of this.fields) {
-      const piece = this.shown.get(id)?.piece;
-      if (piece && JSON.stringify(outlineOf(piece)) === JSON.stringify(field.outline)) continue;
+      const shown = this.shown.get(id);
+      if (shown && field.group.parent === shown.view.root && JSON.stringify(outlineOf(shown.piece)) === JSON.stringify(field.outline)) continue;
       field.dispose();
       this.fields.delete(id);
     }
@@ -188,7 +188,7 @@ export class Property {
     this.storesOf = stores;
     if (!this.world || this.held) return;
     for (const [id, { view, piece, pose }] of this.shown) {
-      if (piece.type === 'paiol' || piece.type === 'mango-tree' || piece.type === 'orange-tree' || isNewPiece(piece.type) || hasWindows(piece.type) || isFoodPiece(piece.type) || isFeastPiece(piece.type)) view.wear(lookOf(this.world, piece, pose, stores(id, piece.type)));
+      if (piece.type === 'garden' || piece.type === 'paiol' || piece.type === 'mango-tree' || piece.type === 'orange-tree' || isNewPiece(piece.type) || hasWindows(piece.type) || isFoodPiece(piece.type) || isFeastPiece(piece.type)) view.wear(lookOf(this.world, piece, pose, stores(id, piece.type)));
     }
     if (this.homes.size) this.buildHomes();
   }
@@ -278,6 +278,16 @@ export class Property {
     this.shown.get(id)?.view.wear(look);
   }
 
+  /** Lays what grows in a field over the shape it is being pulled to. */
+  refit(piece: PlacedPiece): void {
+    const old = this.fields.get(piece.id);
+    if (!old) return;
+    old.dispose();
+    const field = new FieldView(outlineOf(piece));
+    this.fields.set(piece.id, field);
+    this.shown.get(piece.id)!.view.root.add(field.group);
+  }
+
   /** Puts back whatever was being held. */
   release(): void {
     if (!this.world) return;
@@ -291,6 +301,7 @@ export class Property {
       shown.view.setWrong(false);
       shown.view.wear(lookOf(this.world, shown.piece, pose, this.storesOf(id, shown.piece.type)));
     }
+    this.showFields();
   }
 
   /** The piece under a ray and where the ray meets it. */

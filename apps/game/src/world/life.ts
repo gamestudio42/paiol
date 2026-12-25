@@ -4,7 +4,7 @@ import type { PieceId, Point, World } from '@paiol/sim';
 import { createRng } from '../core/random';
 import { Builder } from './builder';
 import { Herd } from './herd';
-import { Beast, Bird, lookOf, Person } from '@paiol/gente-bichos';
+import { Bird, lookOf, Person } from '@paiol/gente-bichos';
 import type { Feet } from '@paiol/gente-bichos';
 import type { Farm, Standing, Year } from '@paiol/ano';
 import { householdsOf, isShod, lightAt, yearFor } from '@paiol/ano';
@@ -14,7 +14,6 @@ import type { Chore, Post, Who } from './household';
 import { height } from './land';
 import { isFeastPiece } from '../year/stores';
 import { DARK_WOOD, WOOD } from './palette';
-import { outlineDistance } from './wear';
 import { haltOf } from './troop';
 import type { Halt } from './troop';
 import { WalkMap } from './walk';
@@ -293,48 +292,6 @@ interface Crew {
 
 const peopleOf = (name: string, home: Household, order: number): Villager[] => home.family.people.map((who, i) => new Villager(who, name, PACES[who], order * 1.3 + i * 0.7));
 
-/** A dog or a cat of one house. It sleeps, sits, and every now and then goes to see something else. */
-class Pet {
-  readonly beast: Beast;
-  private x: number;
-  private z: number;
-  private way: Point[] = [];
-  private wait = 4 + Math.random() * 30;
-  private rests: 'sleep' | 'sit' | 'stand' = 'sleep';
-
-  constructor(readonly house: PieceId, kind: 'dog' | 'cat', coat: number, at: Point) {
-    this.beast = new Beast(kind, { coat }, coat);
-    ({ x: this.x, z: this.z } = at);
-    this.beast.root.rotation.y = Math.random() * 6.28;
-  }
-
-  update(t: number, dt: number, walk: WalkMap, spots: readonly Point[], night: boolean): void {
-    const { beast } = this;
-    const { root } = beast;
-    const pace = beast.kind === 'dog' ? 1.1 : 0.7;
-    const next = this.way[0];
-    if (next) {
-      const [dx, dz] = [next.x - this.x, next.z - this.z];
-      const far = Math.hypot(dx, dz);
-      const step = Math.min(far, pace * dt);
-      if (far > 0.05) {
-        const want = Math.atan2(dx, dz);
-        root.rotation.y += Math.atan2(Math.sin(want - root.rotation.y), Math.cos(want - root.rotation.y)) * Math.min(1, dt * 6);
-        this.x += (dx / far) * step;
-        this.z += (dz / far) * step;
-      }
-      if (far <= step + 0.02) this.way.shift();
-    } else if ((this.wait -= dt) <= 0) {
-      this.wait = 15 + Math.random() * 40;
-      this.rests = night ? 'sleep' : (['sleep', 'sit', 'stand', 'sleep'] as const)[Math.floor(Math.random() * 4)]!;
-      const to = spots[Math.floor(Math.random() * spots.length)];
-      if (to && !night) this.way = walk.path({ x: this.x, z: this.z }, { x: to.x + Math.random() * 0.8, z: to.z + Math.random() * 0.8 }) ?? [];
-    }
-    root.position.set(this.x, height(this.x, this.z), this.z);
-    beast.pose(this.way.length ? 'walk' : this.rests, t, pace);
-  }
-}
-
 /** What someone is up to, and where. The troop and the woodpile are places too, not pieces. */
 export interface Doing { who: Who; chore: Chore | null; piece: PieceId | null; onWay: boolean }
 
@@ -360,7 +317,7 @@ const HENS = 9;
 const FEW_HENS = 5;
 const MOST_CHIMNEYS = 16;
 
-/** Everyone who lives here: the family, the hens, the dog and the smoke. */
+/** Everyone who lives here: the family, the hens and the smoke. */
 export function createLife(): Life {
   const group = new THREE.Group();
   const herd = new Herd();
@@ -390,10 +347,6 @@ export function createLife(): Life {
     group.add(bird.root);
     return { bird, coop, x, z, goalX: x, goalZ: z, wait: rng() * 3, phase: rng() * 6 };
   };
-
-  // A dog in the sun near the door, a cat, and those of the neighbours.
-  let pets: Pet[] = [];
-  const haunts = new Map<PieceId, readonly Point[]>();
 
   // Smoke: small puffs that grow and shrink away.
   const PUFFS = 9;
@@ -520,31 +473,6 @@ export function createLife(): Life {
         }
         for (const hen of flock) ({ x: hen.goalX, z: hen.goalZ } = scratch(coop));
       }
-
-      const houses = Object.values(world.pieces).filter((p) => p.type === 'house');
-      haunts.clear();
-      for (const house of houses) {
-        const pose = poseOf(world, house.id);
-        const door = wayIn(world, house)!;
-        const spots = [[4.6, 5.8], [-3, 6], [3, 7.4], [-5, 5], [5.4, 2]].map(([x, z]) => toWorld(pose, { x: x!, z: z! }));
-        const free = spots.filter((p) => walk!.isFree(p) && outlineDistance([door, door], p.x, p.z) > 1.4);
-        haunts.set(house.id, free.length ? free : [door]);
-      }
-      pets = pets.filter((pet) => {
-        if (haunts.has(pet.house)) return true;
-        pet.beast.dispose();
-        return false;
-      });
-      houses.forEach(({ id }, k) => {
-        if (pets.some((pet) => pet.house === id)) return;
-        // The first house has both; the others, one or the other.
-        for (const kind of k ? [k % 2 ? 'cat' as const : 'dog' as const] : ['dog' as const, 'cat' as const]) {
-          const spots = haunts.get(id)!;
-          const pet = new Pet(id, kind, k, spots[(kind === 'cat' ? 1 : 0) % spots.length]!);
-          group.add(pet.beast.root);
-          pets.push(pet);
-        }
-      });
     },
     work(year, farm, called = [], steam = null) {
       extra = steam;
@@ -604,7 +532,6 @@ export function createLife(): Life {
         swing.position.set(swingAt.x, swingAt.y + 3.75, swingAt.z);
         swing.rotation.set(Math.sin(time * 1.75) * (riding ? 0.42 : 0.05), swingAt.turn, 0, 'YXZ');
       }
-      for (const pet of pets) pet.update(time, dt, walk, haunts.get(pet.house) ?? [], night);
       for (const hen of hens) {
         const { root } = hen.bird;
         // They go up to roost at dusk and come out with the sun.

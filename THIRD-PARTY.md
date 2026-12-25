@@ -68,6 +68,7 @@ recorded by Brian Wood: https://github.com/sfzinstruments/karoryfer.black-and-gr
 | galinhas | [Chickens waiting to be fed](https://freesound.org/s/724216/) | nickmaysoundmusic |
 | boi | [Cow moo #8](https://freesound.org/s/513565/) | spurioustransients |
 | cachorro | [Dogs Barking in Distance](https://freesound.org/s/581478/) | rvandemark |
+| latido-1 a 4 | [Dog bark](https://freesound.org/s/449490/) | rodrigocswm |
 | carro-de-boi | [Carro de Boi + Golpes Cafe](https://freesound.org/s/36139/) | plotzki |
 | cascos | [clatter of hooves 2](https://freesound.org/s/571312/) | maciejadach |
 | machado | [Axe chopping wood](https://freesound.org/s/753925/) | xkeril |

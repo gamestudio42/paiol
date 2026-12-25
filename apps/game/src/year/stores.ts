@@ -1,5 +1,5 @@
-import { craftLook, feastMonth, hasGood, householdsOf, monthOf, paiolLook, raisedOf, standingOf, stockOf, treeLook } from '@paiol/ano';
-import type { Farm, Jar, Year } from '@paiol/ano';
+import { craftLook, feastMonth, hasGood, householdsOf, monthOf, paiolLook, plantsOf, raisedOf, standingOf, stockOf, treeLook } from '@paiol/ano';
+import type { Farm, GardenPlant, Jar, Year } from '@paiol/ano';
 import { FOOD_PIECES } from '@paiol/pecas-comida';
 import type { FoodPieceType } from '@paiol/pecas-comida';
 import { FEAST_PIECES } from '@paiol/pecas-festa';
@@ -25,8 +25,10 @@ export interface Stores {
   raised: number;
   /** Month of the year, 1 to 12; null shows every plant at its best. */
   month: number | null;
+  /** What grows in a garden; null is a bit of everything. */
+  beds: readonly GardenPlant[] | null;
 }
-export const AT_ITS_BEST: Stores = { fill: 0.68, old: 0, tree: 'fruit', blooms: false, curtains: false, lamp: false, treats: [], raised: 6, month: null };
+export const AT_ITS_BEST: Stores = { fill: 0.68, old: 0, tree: 'fruit', blooms: false, curtains: false, lamp: false, treats: [], raised: 6, month: null, beds: null };
 /** What may stand on a window sill. */
 export type Treat = Jar | 'cheese' | 'butter';
 export type StoresOf = (id: PieceId, type: PieceType) => Stores;
@@ -67,6 +69,7 @@ export function storesOf(year: Year, farm: Farm): StoresOf {
       // The first ears already show.
       return { ...AT_ITS_BEST, fill: look && look.amount > 1 ? Math.max(0.1, step(look.fill, 10)) : 0, old: look ? step(look.old, 4) : 0 };
     }
+    if (type === 'garden') return { ...AT_ITS_BEST, beds: plantsOf(year, id) };
     if (isFoodPiece(type)) return { ...AT_ITS_BEST, fill: craftLook(year, farm, type) };
     // Everything is out for the feasts of the month: Christmas and Reis, São João, the patron.
     if (isFeastPiece(type)) return { ...AT_ITS_BEST, fill: festive ? 1 : ORDINARY[type] ?? 0.25, raised: raisedOf(year) };

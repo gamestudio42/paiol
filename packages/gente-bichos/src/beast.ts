@@ -4,10 +4,11 @@ import type { Gear } from './beast-body';
 import { Clay } from './clay';
 import { COATS } from './coats';
 import type { BeastKind, Coat } from './coats';
-import { living, skeletonOf } from './rig';
+import { curled } from './curl';
+import { hide, living, skeletonOf } from './rig';
 import { stuff } from './tools';
 
-export type BeastGesture = 'stand' | 'walk' | 'graze' | 'lie' | 'sleep' | 'sit' | 'drink';
+export type BeastGesture = 'stand' | 'walk' | 'graze' | 'lie' | 'sleep' | 'sit' | 'drink' | 'stretch' | 'leap';
 
 const shapes = new Map<string, THREE.BufferGeometry>();
 function shapeOf(kind: BeastKind, coat: Coat, young: boolean, gear: readonly Gear[], plain: boolean): THREE.BufferGeometry {
@@ -15,6 +16,13 @@ function shapeOf(kind: BeastKind, coat: Coat, young: boolean, gear: readonly Gea
   let shape = shapes.get(key);
   if (!shape) shapes.set(key, (shape = buildBeast(kind, coat, young, gear, plain)));
   return shape;
+}
+
+const balls = new Map<string, THREE.BufferGeometry>();
+function ballOf(coat: Coat): THREE.BufferGeometry {
+  let ball = balls.get(coat.name);
+  if (!ball) balls.set(coat.name, (ball = curled(shapeOf('cat', coat, false, [], false))));
+  return ball;
 }
 
 export interface BeastOptions {
@@ -43,6 +51,11 @@ export class Beast {
   private last: number | null = null;
   private stride: number;
   private distant = false;
+  /** A cat in a ball, from its first sleep on, and for how many seconds it has slept. */
+  private ball: THREE.Mesh | null = null;
+  private slept = 0;
+  /** From 0 to 1 while it barks: the head goes up and the chest pushes, over any gesture. */
+  voice = 0;
 
   /** `mood` tells animals apart in time, so that a herd does not chew in step. */
   constructor(readonly kind: BeastKind, { coat = 0, young = false, gear = [], size }: BeastOptions = {}, readonly mood = 0) {
@@ -157,9 +170,30 @@ export class Beast {
         goal[16] = -0.7 + lift * 0.4;
         break;
       }
+      case 'stretch': {
+        // Hands forward and rump up, then back to its feet.
+        goal[1] = 0.42;
+        goal[0]! -= f.hip * 0.22;
+        for (const k of [0, 1]) { goal[8 + k * 2] = -1.25; goal[9 + k * 2] = 0.1; }
+        for (const k of [2, 3]) { goal[8 + k * 2] = -0.38; goal[9 + k * 2] = 0; }
+        goal[3] = -0.55;
+        goal[5] = -0.15;
+        goal[4] = goal[6] = 0;
+        goal[16] = 0.7;
+        break;
+      }
+      case 'leap': {
+        goal[1] = -0.3;
+        for (const k of [0, 1]) { goal[8 + k * 2] = -0.95; goal[9 + k * 2] = 0.35; }
+        for (const k of [2, 3]) { goal[8 + k * 2] = 0.8; goal[9 + k * 2] = 0.25; }
+        goal[4] = goal[6] = 0;
+        goal[3] = 0.1;
+        goal[16] = 0.35;
+        break;
+      }
       default:
     }
-    const ease = jump ? 1 : 1 - Math.exp(-dt * (gesture === 'walk' ? 11 : 4));
+    const ease = jump ? 1 : 1 - Math.exp(-dt * (gesture === 'walk' ? 11 : gesture === 'leap' ? 14 : 4));
     for (let i = 0; i < N; i++) now[i]! += (goal[i]! - now[i]!) * (i > 7 && i < 16 && gesture === 'walk' && !jump ? 1 - Math.exp(-dt * 20) : ease);
     const { bones } = this;
     const [y, pitch, roll, neckX, neckY, headX, headY] = now;
@@ -167,6 +201,14 @@ export class Beast {
     bones[0]!.rotation.set(pitch!, 0, roll!);
     bones[LIMB.neck]!.rotation.set(neckX!, neckY!, 0, 'YXZ');
     bones[LIMB.head]!.rotation.set(headX!, headY!, 0, 'YXZ');
+    if (kind === 'cat') this.curl(gesture === 'sleep', jump ? 1 : dt, m);
+    if (this.voice) {
+      const v = this.voice;
+      bones[0]!.position.y += v * 0.05 * f.hip;
+      bones[0]!.rotation.x -= v * 0.07;
+      bones[LIMB.neck]!.rotation.x -= v * 0.3;
+      bones[LIMB.head]!.rotation.x -= v * 0.42;
+    }
     // The neck stretches a little to reach the grass.
     const reach = 1 + 0.24 * Math.min(1, max(0, neckX! / f.graze[0])) * (f.graze[0] > 1.6 ? 1 : 0);
     bones[LIMB.head]!.position.set(0, (f.head[0] - f.neck[0]) * reach, (f.head[1] - f.neck[1]) * reach);
@@ -176,6 +218,22 @@ export class Beast {
     }
     bones[LIMB.tail]!.rotation.set(now[16]!, now[17]!, now[17]! * 0.6);
     bones[LIMB.tuft]!.rotation.set(0, now[18]! * 0.5, now[18]!);
+  }
+
+  /** Lies down first, and then closes into a ball that breathes slowly. */
+  private curl(asleep: boolean, dt: number, m: number): void {
+    this.slept = asleep ? this.slept + dt : 0;
+    const round = this.slept > 0.7;
+    if (round && !this.ball) {
+      this.ball = new THREE.Mesh(ballOf(this.coat), hide);
+      this.ball.castShadow = this.ball.receiveShadow = true;
+      this.root.add(this.ball);
+    }
+    if (!this.ball) return;
+    this.ball.visible = round;
+    this.body.visible = !round;
+    const close = Math.min(1, (this.slept - 0.7) * 4);
+    this.ball.scale.set(1.12 - 0.12 * close, 1 + sin(m * 1.3) * 0.035, 1.25 - 0.25 * close);
   }
 }
 

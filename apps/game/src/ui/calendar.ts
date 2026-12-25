@@ -1,5 +1,5 @@
-import { CHURCH_PARTS, clearingsFor, coinsAfter, CRAFTS, CROPS, dateOf, GARDEN_PLANTS, ripeInGarden, SECONDS_PER_MONTH, dealsOf, feastMonth, ideaOf, idleReason, isShod, LEATHER, leatherIdle, monthOf, NEWCOMERS, parishOf, partNow, PATRONS, raisedOf, seasonOf, stockOf, traderMonths, TRADER, TRADES, weatherOf } from '@paiol/ano';
-import type { Barter, ChurchPart, Crop, Farm, Field, Food, GardenPlant, Good, Jar, MadeFood, Month, Patron, Plan, Seller, Standing, Turn, Ware, WishId, Year, YearEvent } from '@paiol/ano';
+import { CHURCH_PARTS, clearingsFor, coinsAfter, CRAFTS, CROPS, dateOf, GARDEN_PLANTS, gardenLook, pickedStock, pickingMonths, plantsOf, SECONDS_PER_MONTH, dealsOf, feastMonth, ideaOf, idleReason, isShod, LEATHER, leatherIdle, monthOf, NEWCOMERS, parishOf, partNow, PATRONS, raisedOf, seasonOf, stockOf, traderMonths, TRADER, TRADES, weatherOf } from '@paiol/ano';
+import type { Barter, ChurchPart, Crop, Farm, Field, Food, GardenPlant, Good, Jar, MadeFood, Month, Patron, Picked, Plan, Seller, Standing, Turn, Ware, WishId, Year, YearEvent } from '@paiol/ano';
 import { CLEARINGS } from '../world/clearings';
 import { NAMES } from '../build/words';
 import { TRADE_NAMES } from '../year/newcomers';
@@ -163,6 +163,8 @@ export interface CalendarActions {
   setSpeed(speed: Speed): void;
   chooseLight(view: { hour?: Hour; sky?: SkyChoice }): void;
   plan(field: string, plan: Plan): void;
+  /** Chooses what a garden grows. */
+  sow(garden: string, plants: readonly GardenPlant[]): void;
   /** Says yes to a family. */
   welcome(name: string): void;
   /** Picks up the house of the family that is waiting. */
@@ -187,8 +189,10 @@ export interface CalendarCard {
   tell(text: string): void;
   /** Clearings that are already open, by id. */
   showClearings(open: readonly string[]): void;
-  /** Opens the plan of a field; null closes it. */
+  /** The field whose plan the panel shows; null closes it. */
   showField(id: string | null): void;
+  /** The garden that the panel is about; null closes it. */
+  showGarden(id: string | null): void;
   /** Opens the counter of the store, if someone keeps it. */
   showStore(): void;
   /** Opens the card of the church. */
@@ -217,12 +221,16 @@ export function createCalendar(root: HTMLElement, panels: Panels, actions: Calen
     ${panel('woods', 'k-des wide', 'Clareiras na mata', `<div class="map" role="img" aria-label="Mapa costurado da vila e das clareiras">${CLEARINGS.map((c) => `<i class="open ${c.id}" data-open="${c.id}" hidden></i>`).join('')}${[...CLEARINGS.map((c) => c.id), 'largo'].map((id) => `<button class="pk ${id}" data-ground="${id}" aria-pressed="false"></button>`).join('')}</div>
       <div class="lin tall"><span><b id="ground-name"></b><br><span id="ground-text"></span></span><button class="pi" id="ground-go"></button></div>`)}
     ${panel('wishes', 'k-ped', 'A família queria', '<ul id="wishes"></ul>')}
-    ${panel('stock', 'k-des', 'Despensa', '<dl class="kept" id="stock-list"></dl><p class="soft" id="stock-unit">em porções</p><p class="ripe" id="ripe" hidden></p><div id="kept-box"><h3>No baú da vila</h3><dl class="kept" id="kept"></dl></div><div id="crafts-box"><h3>Quem está produzindo</h3><dl id="crafts"></dl></div>')}
+    ${panel('stock', 'k-des', 'Despensa', '<dl class="kept" id="stock-list"></dl><div id="garden-box"><h3>Da horta e do mato</h3><dl class="kept" id="picked"></dl></div><p class="soft" id="stock-unit"></p><div id="kept-box"><h3>No baú da vila</h3><dl class="kept" id="kept"></dl></div><div id="crafts-box"><h3>Quem está produzindo</h3><dl id="crafts"></dl></div>')}
     ${panel('village', 'k-viz', 'Vizinhos', '<div id="village-list"></div><div id="offers"></div>')}
     ${panel('plan', 'k-des', 'O que plantar', `<p id="plan-now"></p>
       ${[0, 1, 2].map((i) => `<p class="year"><b>${i + 1}º ano</b> <span data-this="${i}">este ano</span></p><div class="crops" data-turn="${i}">${Object.entries(TURNS).map(([id, name], k) => `<button class="pl" data-crop="${id}" aria-pressed="false"><i style="--at:${k}"></i>${name}</button>`).join('')}</div>`).join('')}
       <div class="lin"><b id="crop-name"></b><span class="key"><i class="p"></i>planta <i class="c"></i>colhe</span></div><div class="months">${FARM_YEAR.map((m) => `<span data-month="${m}" title="${MONTHS[m]}">${MONTHS[m][0]}</span>`).join('')}</div>
       <p class="soft" id="plan-hint"></p>`)}
+    ${panel('beds', 'k-des', 'O que plantar na horta', `<button class="li mixed" id="mixed" aria-pressed="false"><span><strong>De tudo um pouco</strong><small>As dez plantas, divididas pelos canteiros</small></span></button>
+      <p class="year">Ou escolha as suas</p><div class="greens" id="greens"></div>
+      <div class="lin"><b>O ano desta horta</b><span class="key"><i class="c"></i>colhe</span></div><div class="months">${FARM_YEAR.map((m) => `<span data-picks="${m}" title="${MONTHS[m]}">${MONTHS[m][0]}</span>`).join('')}</div>
+      <p class="soft" id="beds-hint"></p>`)}
     ${panel('works', 'k-viz', 'Igreja', `<div id="works-list"><div class="photo" id="photo" role="img"></div><div class="lin"><b id="part-name"></b><span id="part-state"></span></div><div class="parts">${CHURCH_PARTS.map((p, i) => `<button class="pt" data-part="${i}" style="--at:${i}" title="${PARTS[p][0]}" aria-label="${PARTS[p][0]}"></button>`).join('')}</div><p class="soft" id="works-hint"></p></div>
       <h3>Padroeiro</h3><div class="choices">${Object.entries(SAINTS).map(([id, name]) => `<button class="choice" data-saint="${id}" aria-pressed="false">${name}</button>`).join('')}</div><p class="soft" id="saint-hint"></p>`)}
     <div class="trade" id="trade-box" data-panel="trade" aria-label="Trocas" hidden>
@@ -234,6 +242,7 @@ export function createCalendar(root: HTMLElement, panels: Panels, actions: Calen
   const all = (selector: string): HTMLButtonElement[] => [...root.querySelectorAll<HTMLButtonElement>(selector)];
   const put = (id: string, text: string): void => { const at = get(id); if (at.textContent !== text) at.textContent = text; };
   let field: string | null = null;
+  let garden: string | null = null;
   let now: Year | null = null;
   let lands: Farm = { pieces: [] };
   let drawn = '';
@@ -253,6 +262,42 @@ export function createCalendar(root: HTMLElement, panels: Panels, actions: Calen
       });
     }
   }
+  /** What the open garden has of its own: nothing while it grows a bit of everything. */
+  const chosenIn = (year: Year, id: string): readonly GardenPlant[] => year.beds[id] ?? [];
+  for (const plant of GARDEN_PLANTS) {
+    const button = Object.assign(document.createElement('button'), { className: 'pl' });
+    button.dataset.plant = plant;
+    button.append(pictureOf(plant), GREENS[plant], document.createElement('small'));
+    button.addEventListener('click', () => {
+      button.blur();
+      if (!garden || !now) return;
+      const had = chosenIn(now, garden);
+      actions.sow(garden, had.includes(plant) ? had.filter((p) => p !== plant) : [...had, plant]);
+    });
+    get('greens').append(button);
+  }
+  get('mixed').addEventListener('click', () => { get('mixed').blur(); if (garden) actions.sow(garden, []); });
+  /** What the garden grows, how each plant is now and the months with something to pick. */
+  const showBeds = (year: Year, farm: Farm): void => {
+    if (!garden || !farm.pieces.some((p) => p.id === garden)) { panels.close('beds'); return; }
+    const own = chosenIn(year, garden);
+    const plants = plantsOf(year, garden);
+    const when = monthOf(year.months) - 1 + year.seconds / SECONDS_PER_MONTH;
+    get('mixed').setAttribute('aria-pressed', String(!own.length));
+    for (const button of all('[data-plant]')) {
+      const plant = button.dataset.plant as GardenPlant;
+      const { size, ripe } = gardenLook(plant, when);
+      button.setAttribute('aria-pressed', String(own.includes(plant)));
+      button.querySelector('small')!.textContent = ripe >= 1 ? 'no ponto' : size > 0 ? 'crescendo' : 'fora da época';
+    }
+    const picks = pickingMonths(plants);
+    for (const at of all('[data-picks]')) {
+      const m = Number(at.dataset.picks) as Month;
+      at.className = `${picks.includes(m) ? 'c' : ''}${m === monthOf(year.months) ? ' now' : ''}`.trim();
+    }
+    const without = FARM_YEAR.filter((m) => !picks.includes(m));
+    put('beds-hint', without.length ? `Sem nada para colher em ${list(without)}. Mais plantas enchem o ano.` : 'Sempre tem alguma coisa para colher.');
+  };
   get('church-go').addEventListener('click', () => { panels.open('works'); actions.lookAtChurch(); });
   let works = '';
   let built = -1;
@@ -500,7 +545,7 @@ export function createCalendar(root: HTMLElement, panels: Panels, actions: Calen
       const date = dateOf(year);
       showHoop(year, state);
       get('hour').style.left = `${(date.through * 100).toFixed(1)}%`;
-      const key = JSON.stringify([year.months, year.days, state, field, year.wishes, year.families, year.goods, year.shoes, farm.pieces.length, field && year.fields[field]]);
+      const key = JSON.stringify([year.months, year.days, state, field, year.wishes, year.families, year.goods, year.shoes, farm.pieces.length, field && year.fields[field], garden, garden && year.beds[garden]]);
       if (key === drawn) return;
       drawn = key;
       put('month', MONTHS[date.month]);
@@ -518,12 +563,21 @@ export function createCalendar(root: HTMLElement, panels: Panels, actions: Calen
       const wanted = [...year.wishes.slice(0, starting.length ? 3 : 4).map(wishName), ...starting.slice(0, 2).map((f) => `${wishName(f.wishes[0]!)} para os ${f.name}`)];
       get('wishes').replaceChildren(...(wanted.length ? wanted : [nextIdea(year, farm)]).map((text) => make('li', text, 'li')));
       get('village-list').replaceChildren(...(settled.length ? settled.map((f) => line(f.name, `${TRADE_NAMES[f.trade][0]}${STANDINGS[f.standing]}${isShod(year, f.name) ? ', calçados' : ''}${f.wishes.length ? `. Queria ${inText(wishName(f.wishes[0]!))}` : ''}`)) : [make('p', 'Ainda não há vizinhos. Com três meses de mesa boa, alguém pede para vir.')]));
-      const stock = Object.entries(stockOf(year)).filter(([, amount]) => amount >= 0.5) as [Food, number][];
+      // Greens and peppers show one by one. Only what was kept before they were told apart is still together.
+      const picked = pickedStock(year);
+      const total = stockOf(year);
+      for (const { food, plant, amount } of year.lots) if (plant) total[food]! -= amount;
+      // What goes from the yard straight to the table never piles up, but it is there.
+      const eaten = [...new Set([...year.meals.kinds, ...(year.days < 3 ? year.lastMeals?.kinds ?? [] : [])])];
+      const stock = (Object.keys(FOODS) as Food[]).filter((food) => (total[food] ?? 0) >= 0.5 || (food !== 'greens' && eaten.includes(food)));
       const place = (food: Food): number => PICTURED.indexOf(food);
-      get('stock-list').replaceChildren(...stock.sort(([a], [b]) => place(a) - place(b)).map(([food, amount]) => keptThing(food, FOODS[food], Math.round(amount).toLocaleString('pt-BR'))));
-      const ripe = farm.pieces.some((p) => p.type === 'garden') ? ripeInGarden(date.month - 1 + year.seconds / SECONDS_PER_MONTH) : [];
-      get('ripe').hidden = !ripe.length;
-      get('ripe').replaceChildren(Object.assign(document.createElement('span'), { textContent: 'No ponto na horta' }), ...GARDEN_PLANTS.filter((plant) => ripe.includes(plant)).map((plant) => Object.assign(pictureOf(plant), { title: GREENS[plant] })));
+      const amountText = (amount = 0): string => (amount >= 0.5 ? Math.round(amount).toLocaleString('pt-BR') : 'na mesa');
+      get('stock-list').replaceChildren(...stock.sort((a, b) => place(a) - place(b)).map((food) => keptThing(food, FOODS[food], amountText(total[food]))));
+      const when = date.month - 1 + year.seconds / SECONDS_PER_MONTH;
+      const growing = new Set(farm.pieces.flatMap((p) => (p.type === 'garden' ? plantsOf(year, p.id) : [])).filter((plant) => gardenLook(plant, when).ripe >= 1));
+      const fresh = ([...GARDEN_PLANTS, 'cumari'] as const).filter((plant) => (picked[plant] ?? 0) >= 0.5 || (plant !== 'cumari' && growing.has(plant)));
+      get('garden-box').hidden = !fresh.length;
+      get('picked').replaceChildren(...fresh.map((plant) => keptThing(plant, plant === 'cumari' ? 'Cumari' : GREENS[plant], amountText(picked[plant]))));
       const { coins, salt, leather, coconut } = year.goods;
       const { pairs } = year.shoes;
       const inBox = [
@@ -534,7 +588,7 @@ export function createCalendar(root: HTMLElement, panels: Panels, actions: Calen
         ...(pairs >= 1 ? [keptThing('shoes', `${pairs < 2 ? 'par' : 'pares'} de sapatos`, String(Math.floor(pairs)))] : []),
       ];
       get('kept-box').hidden = !inBox.length;
-      put('stock-unit', stock.length ? 'em porções' : 'Ainda vazia. A primeira comida vem da horta e da roça.');
+      put('stock-unit', stock.length || fresh.length ? 'Em porções. “Na mesa” é o que vai fresco para a panela.' : 'Ainda vazia. A primeira comida vem da horta e da roça.');
       get('kept').replaceChildren(...inBox);
       const crafts = [...new Set(farm.pieces.map((p) => p.type))].filter((type) => type in CRAFTS || type === 'tannery' || type === 'shoe-shop');
       get('crafts-box').hidden = !crafts.length;
@@ -542,6 +596,7 @@ export function createCalendar(root: HTMLElement, panels: Panels, actions: Calen
         Object.assign(document.createElement('dt'), { textContent: (NAMES as Record<string, string>)[type] }),
         Object.assign(document.createElement('dd'), { textContent: type in CRAFTS ? quietOf(type, year, farm) ?? '' : leatherOf(type, year, farm) }),
       ]));
+      showBeds(year, farm);
       const land = field ? year.fields[field] : undefined;
       if (!land) { panels.close('plan'); return; }
       const what = land.crop ? TURNS[land.crop] : TURNS[land.plan[land.turn]];
@@ -574,11 +629,15 @@ export function createCalendar(root: HTMLElement, panels: Panels, actions: Calen
       get('told').replaceChildren(...told.map((news) => make('li', news, 'li')));
       showPill();
     },
+    showGarden(id) {
+      garden = id;
+      drawn = '';
+      if (!id) panels.close('beds');
+    },
     showField(id) {
       field = id;
       drawn = '';
-      if (id) panels.open('plan');
-      else panels.close('plan');
+      if (!id) panels.close('plan');
     },
   };
 }

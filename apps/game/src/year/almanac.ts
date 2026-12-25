@@ -1,5 +1,5 @@
 import { applyToYear, areaOf, churchFrom, createYear, dateOf, pass, SECONDS_PER_MONTH, weatherOf } from '@paiol/ano';
-import type { Barter, CalendarDate, Farm, Patron, Plan, Year, YearEvent } from '@paiol/ano';
+import type { Barter, CalendarDate, Farm, GardenPlant, Patron, Plan, Year, YearEvent } from '@paiol/ano';
 import { footprintOf, homeOf, poseOf } from '@paiol/sim';
 import type { World } from '@paiol/sim';
 import type { Site } from '../build/session';
@@ -136,6 +136,13 @@ export class Almanac {
   /** What the player wants planted. */
   plan(field: string, plan: Plan): void {
     const done = applyToYear(this.year, { do: 'plan', field, plan });
+    if (done.ok) this.place.year = done.year;
+    this.save();
+  }
+
+  /** What the player wants in a garden. */
+  sow(garden: string, plants: readonly GardenPlant[]): void {
+    const done = applyToYear(this.year, { do: 'beds', garden, plants });
     if (done.ok) this.place.year = done.year;
     this.save();
   }

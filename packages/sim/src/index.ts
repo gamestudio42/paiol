@@ -1,7 +1,7 @@
 export * from './types';
 export type { NewPieceType, NewThingType } from './new-pieces';
 export { PALETTE, PIECES, suits } from './pieces';
-export { createWorld, footprintOf, groupOf, poseOf, sizeOf, socketOf, socketsOf } from './world';
+export { createWorld, footprintOf, frameOf, groupOf, poseOf, sizeOf, socketOf, socketsOf, squareUp } from './world';
 export {
   aimPartition,
   aimThing,

@@ -28,6 +28,8 @@ import {
   type ProblemCode,
   type Spot,
   type World,
+  frameOf,
+  squareUp,
 } from '../src/index';
 
 const HOUSE = 'p1';
@@ -457,4 +459,31 @@ test('a hedge takes more ground than a fence along the same line', () => {
   };
   assert.ok(Math.abs(deep('fence') - 0.3) < 1e-9);
   assert.ok(Math.abs(deep('hedge') - 0.7) < 1e-9);
+});
+
+test('a plot drawn askew stands square in its own space, and its sides can be pulled', () => {
+  const c = Math.SQRT1_2;
+  const diamond = [[-4, -3], [4, -3], [4, 3], [-4, 3]].map(([x, z]) => ({ x: 10 + (x! + z!) * c, z: 10 + (z! - x!) * c }));
+  const world = must(start(), { do: 'place', piece: 'garden', ...drawArea(diamond) });
+  const { spot, outline } = world.pieces.p2!;
+  assert.ok(spot.on === 'ground' && Math.abs(Math.sin(2 * (spot.rotation - Math.PI / 4))) < 1e-6);
+  assert.ok(outline!.every((p) => Math.abs(Math.abs(p.x) - 4) < 1e-6 && Math.abs(Math.abs(p.z) - 3) < 1e-6), 'the long side runs along x');
+  footprintOf(world, 'p2').forEach((p) => assert.ok(diamond.some((q) => Math.hypot(p.x - q.x, p.z - q.z) < 1e-6), 'on the same ground'));
+  assert.equal(squareUp(world.pieces.p2!), world.pieces.p2);
+  const wider = must(world, { do: 'resize', id: 'p2', side: 'right', by: 2 });
+  const { width, depth } = frameOf(wider.pieces.p2!);
+  assert.ok(Math.abs(width - 10) < 1e-6 && Math.abs(depth - 6) < 1e-6);
+  const kept = footprintOf(wider, 'p2').filter((p) => diamond.some((q) => Math.hypot(p.x - q.x, p.z - q.z) < 1e-6));
+  assert.equal(kept.length, 2, 'the other side stays');
+  refuses(world, { do: 'resize', id: 'p2', side: 'right', by: -7 }, 'bad-size');
+});
+
+test('a free shape stretches whole, and fences keep their line', () => {
+  const shape = [{ x: 6, z: 8 }, { x: 10, z: 6 }, { x: 14, z: 9 }, { x: 13, z: 13 }, { x: 8, z: 14 }];
+  const world = must(start(), { do: 'place', piece: 'pasture', ...drawArea(shape) });
+  const wide = must(world, { do: 'resize', id: 'p2', side: 'left', by: 3 });
+  assert.equal(wide.pieces.p2!.outline!.length, 5);
+  assert.ok(Math.abs(frameOf(wide.pieces.p2!).width * frameOf(wide.pieces.p2!).depth) > frameOf(world.pieces.p2!).width * frameOf(world.pieces.p2!).depth);
+  const fenced = must(start(), { do: 'place', piece: 'fence', ...drawLine([{ x: 6, z: 8 }, { x: 10, z: 12 }]) });
+  assert.equal(pullableSides(fenced, 'p2').length, 0);
 });

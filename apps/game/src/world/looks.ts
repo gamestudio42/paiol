@@ -16,6 +16,7 @@ import { Plant } from './plants';
 import { buildPlot } from './crops';
 import { basket, buildBarn, buildBench, buildCart, buildCoop, buildHouse, buildKitchen, buildOven, buildPorch, buildRoom, buildWell, dressKey, FLOOR, HOUSE, ROOM } from './buildings';
 import type { Cover, Dress, Faces, Span } from './buildings';
+import { GARDEN_PLANTS } from '@paiol/ano';
 import { buildGarden, gardenGate } from './garden';
 import { ownerAt } from './owners';
 import { figTree, mangoTree } from './greenery';
@@ -156,7 +157,7 @@ function seasonIn(type: NewPieceType, month: number | null): Season {
 }
 
 /** `piece` may be one that is only being tried out, not yet in the world. */
-export function lookOf(world: World, piece: PlacedPiece, pose: Pose, { fill, old, tree, blooms, curtains, lamp, treats, raised, month }: Stores = AT_ITS_BEST): Look {
+export function lookOf(world: World, piece: PlacedPiece, pose: Pose, { fill, old, tree, blooms, curtains, lamp, treats, raised, month, beds }: Stores = AT_ITS_BEST): Look {
   const { type, spot } = piece;
   if (isFoodPiece(type)) return { key: foodKey(type, fill), build: () => buildFood(type, kit, fill) };
   if (isFeastPiece(type)) return { key: feastKey(type, fill, raised), build: () => buildFeast(type, kit, fill, raised) };
@@ -215,7 +216,7 @@ export function lookOf(world: World, piece: PlacedPiece, pose: Pose, { fill, old
       const outline = outlineOf(piece);
       const { side } = gateOf(world, piece, pose);
       const reach = leanOnFence(outline, pose);
-      return { key: `garden ${side} ${JSON.stringify(outline)} ${keyOf(reach)}`, build: () => buildGarden(outline, side, reach.outline, reach.open) };
+      return { key: `garden ${side} ${beds?.length === GARDEN_PLANTS.length ? '' : beds ?? ''} ${JSON.stringify(outline)} ${keyOf(reach)}`, build: () => buildGarden(outline, side, reach.outline, reach.open, beds ?? GARDEN_PLANTS) };
     }
     case 'paiol': {
       // The footprint also holds the ladder and what leans on the front.

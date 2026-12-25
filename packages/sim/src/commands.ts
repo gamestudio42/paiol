@@ -1,4 +1,4 @@
-import { isSimple, normalizeAngle, polygonsOverlap, signedArea, toWorld } from './geometry';
+import { isSimple, normalizeAngle, polygonsOverlap, rectangle, signedArea, toLocal, toWorld } from './geometry';
 import { hasInside, homeOf, isGoodHome, isStyle, stretchHome } from './home';
 import { PIECES, suits } from './pieces';
 import type {
@@ -16,12 +16,14 @@ import type {
 } from './types';
 import {
   footprintOf,
+  frameOf,
   freeStretch,
   groupOf,
   slideLimit,
   sizeOf,
   socketOf,
   socketsOf,
+  squareUp,
   withPiece,
 } from './world';
 
@@ -104,6 +106,7 @@ function place(
     const home = { ...homeOf(next, id), outside };
     next = { ...next, pieces: { ...next.pieces, [id]: { ...next.pieces[id]!, home } } };
   }
+  next = { ...next, pieces: { ...next.pieces, [id]: squareUp(next.pieces[id]!) } };
   if (style) next = { ...next, pieces: { ...next.pieces, [id]: { ...next.pieces[id]!, style } } };
   return settle(next, [id]);
 }
@@ -165,6 +168,7 @@ function resize(world: World, id: PieceId, side: Side, by: number): Result {
     return fail('bad-size');
   }
   if (!by) return { ok: true, world };
+  if (PIECES[piece.type].kind === 'area') return stretchArea(world, piece, side, by);
   const old = sizeOf(piece);
   const size = sideways
     ? { width: old.width + by, depth: old.depth }
@@ -223,6 +227,28 @@ function resize(world: World, id: PieceId, side: Side, by: number): Result {
   }
   const touched = [...new Set([...groupOf(after, id), ...porches])];
   return settle(after, touched, true);
+}
+
+/** Pulls a side of a drawn area: the whole shape stretches with it, and the opposite side stays. */
+function stretchArea(world: World, piece: PlacedPiece, side: Side, by: number): Result {
+  const { spot } = piece;
+  if (spot.on !== 'ground') return fail('needs-ground');
+  const { x, z, turn, width, depth } = frameOf(piece);
+  const along = side === 'left' || side === 'right' ? 'width' : 'depth';
+  const { min, max } = PIECES[piece.type].resize!;
+  const old = along === 'width' ? width : depth;
+  const now = old + by;
+  if (now < Math.min(old, min[along]) - SLACK || now > Math.max(old, max[along]) + SLACK) return fail('bad-size');
+  const frame = { x, z, rotation: turn };
+  const outward = side === 'right' || side === 'front' ? 1 : -1;
+  const pull = (v: number): number => outward * ((outward * v + old / 2) * (now / old) - old / 2);
+  const shape = (piece.outline ?? rectangle(width, depth)).map((p) => {
+    const at = toLocal(frame, p);
+    return toWorld(frame, along === 'width' ? { x: pull(at.x), z: at.z } : { x: at.x, z: pull(at.z) });
+  });
+  if (!isGoodOutline(shape)) return fail('bad-size');
+  const next = squareUp({ ...piece, outline: shape });
+  return settle({ ...world, pieces: { ...world.pieces, [piece.id]: next } }, [piece.id]);
 }
 
 /** Takes down the piece with everything leaning on it. */

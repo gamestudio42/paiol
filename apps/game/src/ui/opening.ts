@@ -21,10 +21,11 @@ export interface Opening { show(where: { site: Site; date: string; untouched: bo
 export function createOpening(root: HTMLElement, actions: OpeningActions): Opening {
   root.insertAdjacentHTML('beforeend', `<section id="opening" aria-label="Abertura" hidden>
     <h1><img src="${logo}" alt="Paiol"></h1><p class="ribbon">${SUBTITLE}</p>
+    <div class="newer" id="newer" role="status" hidden><span><b>Chegou uma versão nova!</b> Seu terreno continua como está.</span><button class="pi big" id="newer-go">Usar a versão nova</button></div>
     <div class="p9"><button class="pi big" id="go-on"></button><button class="pi lt" id="other-site"></button><button class="pi lt" id="over"></button><button class="pi lt" id="spare" hidden>Voltar ao anterior</button><button class="pi lt" data-opens="image">Ajustes</button><button class="pi lt" id="install" hidden></button><p class="soft" id="offline" role="status"></p></div>
     <section class="pop elsewhere" id="sure" role="alertdialog" aria-labelledby="sure-title" hidden><div class="in"><h2 id="sure-title"></h2><p id="sure-text"></p><button class="pi" id="sure-no">Voltar</button> <button class="pi lt" id="sure-yes"></button></div></section>
     <p class="gift" id="gift">${DEDICATION}</p>
-  </section>`);
+  </section><button class="hd newer-pill" id="newer-pill" title="O terreno fica guardado como está" hidden><i class="bo"></i>Versão nova: clique para usar</button>`);
   const get = (id: string): HTMLElement => root.querySelector<HTMLElement>(`#${id}`)!;
   let other: Site = 'corner';
   const on = (id: string, act: () => void): void => get(id).addEventListener('click', () => { get(id).blur(); act(); });
@@ -35,9 +36,13 @@ export function createOpening(root: HTMLElement, actions: OpeningActions): Openi
   on('sure-yes', () => { get('sure').hidden = true; actions.startOver(); });
   on('spare', actions.bringBack);
   on('install', actions.install);
+  on('newer-go', actions.install);
+  on('newer-pill', actions.install);
   return {
     showGift: (on) => { get('gift').hidden = !on; },
-    showInstall({ offer, note }) {
+    showInstall({ offer, newer, note }) {
+      get('newer').hidden = get('newer-pill').hidden = !newer;
+      get('go-on').classList.toggle('lt', newer);
       get('install').hidden = !offer;
       get('install').textContent = offer;
       get('offline').textContent = note;

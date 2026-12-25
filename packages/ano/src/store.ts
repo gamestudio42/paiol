@@ -1,5 +1,5 @@
 import { DAYS_PER_MONTH, LIFE, LOOKS_OLD, PAIOL_PER_AREA, TRADER } from './numbers';
-import type { Farm, Food, Lot, Mutable, PieceId, Placed, Year } from './types';
+import type { Farm, Food, Lot, Mutable, Picked, PieceId, Placed, Year } from './types';
 
 export type LotDraft = Mutable<Lot>;
 
@@ -21,7 +21,7 @@ export function amountOf(lots: readonly Lot[], food?: Food, at?: Lot['at']): num
 function pile(lots: LotDraft[], lot: Lot): void {
   if (lot.amount < CRUMB) return;
   const like = lots.find(
-    (l) => l.food === lot.food && l.at === lot.at && Math.abs(l.used - lot.used) <= SAME_AGE,
+    (l) => l.food === lot.food && l.plant === lot.plant && l.at === lot.at && Math.abs(l.used - lot.used) <= SAME_AGE,
   );
   if (!like) {
     lots.push({ ...lot });
@@ -33,18 +33,18 @@ function pile(lots: LotDraft[], lot: Lot): void {
 }
 
 /** Puts food in the best place with room. The house always has room. */
-export function store(lots: LotDraft[], farm: Farm, food: Food, amount: number, used = 0): void {
+export function store(lots: LotDraft[], farm: Farm, food: Food, amount: number, used = 0, plant?: Picked): void {
   let left = amount;
   if (LIFE[food].paiol !== undefined) {
     const best = paiols(farm).sort((a, b) => Number(b.raised ?? false) - Number(a.raised ?? false));
     for (const paiol of best) {
       const fits = Math.min(left, capacityOf(paiol) - amountOf(lots, undefined, paiol.id));
       if (fits <= CRUMB) continue;
-      pile(lots, { food, amount: fits, used, at: paiol.id });
+      pile(lots, { food, amount: fits, used, at: paiol.id, ...(plant ? { plant } : {}) });
       left -= fits;
     }
   }
-  pile(lots, { food, amount: left, used, at: 'house' });
+  pile(lots, { food, amount: left, used, at: 'house', ...(plant ? { plant } : {}) });
 }
 
 /** A paiol came, went or changed size: the family carries things over, and nothing is lost. */
@@ -65,7 +65,7 @@ export function rearrange(lots: LotDraft[], farm: Farm): void {
     lot.amount = stays;
   }
   sweep(lots);
-  for (const lot of homeless) store(lots, farm, lot.food, lot.amount, lot.used);
+  for (const lot of homeless) store(lots, farm, lot.food, lot.amount, lot.used, lot.plant);
 }
 
 function sweep(lots: LotDraft[]): void {
@@ -163,5 +163,12 @@ export function paiolLook(year: Year, farm: Farm, id: PieceId): PaiolLook | null
 export function stockOf(year: Year): Partial<Record<Food, number>> {
   const stock: Partial<Record<Food, number>> = {};
   for (const { food, amount } of year.lots) stock[food] = (stock[food] ?? 0) + amount;
+  return stock;
+}
+
+/** Portions of each kind of greens and pepper. What was kept before they were told apart is not here. */
+export function pickedStock(year: Year): Partial<Record<Picked, number>> {
+  const stock: Partial<Record<Picked, number>> = {};
+  for (const { plant, amount } of year.lots) if (plant) stock[plant] = (stock[plant] ?? 0) + amount;
   return stock;
 }

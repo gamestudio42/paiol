@@ -8,6 +8,17 @@ Como o número anda:
 - **beta**: todo o conteúdo dentro, só polimento;
 - **1.0**: o lançamento.
 
+## Alfa 0.3.0 (25 de dezembro de 2026)
+
+O seu terreno continua valendo.
+
+- **A horta do seu jeito.** Clique na horta e em **O que plantar**: um pouco de tudo, ou só o que você quiser. Cada horta pode ser diferente.
+- **Horta, roça e pasto esticam.** Puxe as setas claras, e o que já está plantado continua lá. Canteiros e fileiras seguem o lado mais comprido.
+- **Despensa separada.** Cada verdura, legume, erva e pimenta aparece com a sua quantidade.
+- **Gato e cachorro.** O cachorro passeia, late e dorme perto da porta. O gato escolhe um lugar para cada soneca.
+- **Mãozinha que ensina.** Ela mostra como desenhar no chão, até você desenhar pela primeira vez.
+- **Aviso de versão nova.** Agora aparece bem grande na tela inicial, e também durante o jogo.
+
 ## Alfa 0.2.1 (25 de dezembro de 2026)
 
 O seu terreno continua valendo.

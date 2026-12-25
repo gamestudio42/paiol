@@ -15,7 +15,7 @@ const BEDS = {
 } as const;
 type Bed = keyof typeof BEDS;
 
-const VOICES = ['galo-1', 'galo-2', 'galinhas', 'boi', 'carro-de-boi', 'trovao', 'cachorro', 'machado', 'bigorna', 'cascos', 'sino', 'quero-quero', 'pomba', 'bem-te-vi-1', 'bem-te-vi-2', 'canario-1', 'canario-2', 'canario-3', 'canario-4', 'seriema-1', 'seriema-2', 'sagui-1', 'sagui-2', 'sagui-3', 'sagui-4', 'sagui-5', 'sagui-6', 'sagui-7'] as const;
+const VOICES = ['galo-1', 'galo-2', 'galinhas', 'boi', 'carro-de-boi', 'trovao', 'cachorro', 'latido-1', 'latido-2', 'latido-3', 'latido-4', 'machado', 'bigorna', 'cascos', 'sino', 'quero-quero', 'pomba', 'bem-te-vi-1', 'bem-te-vi-2', 'canario-1', 'canario-2', 'canario-3', 'canario-4', 'seriema-1', 'seriema-2', 'sagui-1', 'sagui-2', 'sagui-3', 'sagui-4', 'sagui-5', 'sagui-6', 'sagui-7'] as const;
 export type Voice = (typeof VOICES)[number];
 
 const clamp = (x: number): number => Math.max(0, Math.min(1, x));
@@ -49,6 +49,7 @@ const CALLS: readonly { voices: readonly Voice[]; every: number; volume: number;
   { voices: ['quero-quero'], every: 75, volume: 0.13, far: 3200, when: (m) => m.rain < 0.3 },
   { voices: ['galinhas'], every: 34, volume: 0.4, far: 4500, when: (m) => !!m.hens && m.night < 0.3 && m.rain < 0.3 },
   { voices: ['boi'], every: 48, volume: 0.32, far: 1300, when: (m) => !!m.cattle && m.night < 0.6 },
+  // Far away, in the dark. The dogs of the houses bark by themselves.
   { voices: ['cachorro'], every: 60, volume: 0.25, far: 1600, when: (m) => m.homes > 0 && m.night > 0.4 },
   { voices: ['machado'], every: 14, volume: 0.24, far: 2200, when: (m) => !!m.carpentry && m.night < 0.2 && m.rain < 0.3 },
   { voices: ['bigorna'], every: 11, volume: 0.12, far: 3500, when: (m) => !!m.smithy && m.night < 0.2 },

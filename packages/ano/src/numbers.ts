@@ -139,8 +139,8 @@ export const SUPPLIES: Readonly<Partial<Record<Food, number>>> = { corn: 160, be
 export const GARDEN_PER_AREA = 0.05;
 export const MILK_PER_AREA = 0.0125;
 export const EGGS_PER_COOP = 1;
-/** Peppers from a garden while they bear, and what is picked from the wild cumari of the wayside. */
-export const PEPPERS = { garden: 0.15, wild: 0.06, months: [1, 2, 3, 4, 5, 6] as readonly Month[] } as const;
+/** Peppers from a garden while they bear, how many times that when it grows little else, and what is picked from the wild cumari of the wayside. */
+export const PEPPERS = { garden: 0.15, most: 3, wild: 0.06, months: [1, 2, 3, 4, 5, 6] as readonly Month[] } as const;
 
 export interface TreeDefinition {
   readonly fruit: Food;

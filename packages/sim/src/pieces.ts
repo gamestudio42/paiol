@@ -50,6 +50,9 @@ function shop(type: PieceType, width: number, depth: number): PieceDefinition {
   };
 }
 
+/** How far an area can be pulled. One drawn beyond these keeps its size and only comes back towards them. */
+const plot = (least: number): NonNullable<PieceDefinition['resize']> => ({ min: { width: least, depth: least }, max: { width: 40, depth: 40 } });
+
 /** Whether a part of this type may lean on that wall. */
 export const suits = (type: PieceType, socket: Socket): boolean => {
   const { forShops, keepsDoor } = PIECES[type];
@@ -104,15 +107,15 @@ export const PIECES: Readonly<Record<PieceType, PieceDefinition>> = {
   coop: { type: 'coop', kind: 'yard', width: 3, depth: 3.2 },
   well: { type: 'well', kind: 'yard', width: 2.2, depth: 1.8 },
   oven: { type: 'oven', kind: 'yard', width: 2.8, depth: 2.8 },
-  garden: { type: 'garden', kind: 'area', width: 5, depth: 4 },
+  garden: { type: 'garden', kind: 'area', width: 5, depth: 4, resize: plot(2.5) },
   bench: { type: 'bench', kind: 'charm', width: 1.8, depth: 0.5 },
   clothesline: { type: 'clothesline', kind: 'charm', width: 6.4, depth: 0.6 },
   cart: { type: 'cart', kind: 'charm', width: 2, depth: 5.1 },
   shed: { type: 'shed', kind: 'yard', width: 4.4, depth: 3.4 },
   pigsty: { type: 'pigsty', kind: 'yard', width: 4.6, depth: 4 },
-  pasture: { type: 'pasture', kind: 'area', width: 10, depth: 8 },
+  pasture: { type: 'pasture', kind: 'area', width: 10, depth: 8, resize: plot(4) },
   dovecote: { type: 'dovecote', kind: 'charm', width: 1, depth: 1 },
-  field: { type: 'field', kind: 'area', width: 8, depth: 6 },
+  field: { type: 'field', kind: 'area', width: 8, depth: 6, resize: plot(3) },
   flowers: { type: 'flowers', kind: 'charm', width: 1.8, depth: 0.9 },
   fence: { type: 'fence', kind: 'area', width: 4, depth: 0.3, line: true },
   bonfire: { type: 'bonfire', kind: 'charm', width: 1.6, depth: 1.6 },

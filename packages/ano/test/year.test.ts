@@ -27,6 +27,8 @@ import {
   coinsAfter,
   ideaOf,
   GARDEN_PLANTS,
+  pickedStock,
+  pickingMonths,
   gardenLook,
   ripeInGarden,
   routineOf,
@@ -862,4 +864,46 @@ test('the cow is milked early and the eggs are gathered, each with its own tool'
     ({ year } = pass(year, farm, SECONDS_PER_MONTH / 30));
   }
   assert.ok([...seen].some((s) => s.endsWith('milk pail')) && seen.has('child gather eggs'), [...seen].join());
+});
+
+const patch = piece('p9', 'garden', 60);
+const after = (year: Year, farm: Farm, days: number): Year => pass(year, farm, (days * SECONDS_PER_MONTH) / 30).year;
+
+test('a garden grows what the player chose, and a bit of everything without a choice', () => {
+  const farm = farmWith(patch);
+  const mixed = pickedStock(after(createYear(), farm, 25));
+  assert.ok((mixed.kale ?? 0) > 0 && (mixed.oregano ?? 0) > 0);
+  const chosen = applyToYear(createYear(), { do: 'beds', garden: 'p9', plants: ['kale', 'lettuce'] });
+  assert.ok(chosen.ok);
+  const year = after(chosen.year, farm, 25);
+  assert.deepEqual(Object.keys(pickedStock(year)).filter((plant) => plant !== 'kale' && plant !== 'lettuce'), []);
+  assert.ok((pickedStock(year).kale ?? 0) > 0);
+  const back = applyToYear(chosen.year, { do: 'beds', garden: 'p9', plants: [] });
+  assert.ok(back.ok && Object.keys(back.year.beds).length === 0);
+  assert.equal(applyToYear(chosen.year, { do: 'beds', garden: 'p9', plants: ['cactus' as 'kale'] }).ok, false);
+});
+
+test('a bit of everything has greens every day of the year', () => {
+  for (let day = 0; day < 360; day++) assert.ok(ripeInGarden(day / 30).some((plant) => plant !== 'chili' && plant !== 'goat-pepper'), `day ${day}`);
+  assert.equal(pickingMonths(GARDEN_PLANTS).length, 12);
+  assert.ok(pickingMonths(['tomato']).length < 12);
+});
+
+test('greens kept from before they were told apart stay on the shelf', () => {
+  const old: Year = { ...createYear(), lots: [{ food: 'greens', amount: 40, used: 0.1, at: 'house' }, { food: 'pepper', amount: 3, used: 0, at: 'house' }] };
+  const year = after(old, farmWith(patch), 1);
+  const told = Object.values(pickedStock(year)).reduce((a, b) => a + b, 0);
+  const stock = stockOf(year);
+  assert.ok(stock.greens! + stock.pepper! - told > 35);
+});
+
+test('a field that is stretched keeps what grows there, and another one starts afresh', () => {
+  const grown = after(createYear(), farmWith(field), 75);
+  const { stage, crop, growth } = grown.fields.p2!;
+  assert.ok(crop && growth > 0);
+  const wide = pass(grown, farmWith(piece('p2', 'field', 80)), 0).year.fields.p2!;
+  assert.deepEqual([wide.area, wide.stage, wide.crop, wide.growth], [80, stage, crop, growth]);
+  const without = pass(grown, farmWith(), 0).year;
+  assert.equal(pass(without, farmWith(field), 0).year.fields.p2!.growth, growth, 'undone and done again');
+  assert.equal(pass(without, farmWith(piece('p2', 'field', 20)), 0).year.fields.p2!.crop, null, 'another land with the same name');
 });

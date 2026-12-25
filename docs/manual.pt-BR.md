@@ -14,7 +14,7 @@ Não tem dinheiro para gastar nas peças, prazo nem fim de jogo. Dá para jogar 
 - [O ano na roça](#o-ano-na-roça)
 - [Roça e terra](#roça-e-terra)
 - [Comida e despensa](#comida-e-despensa)
-- [Bichos que visitam a vila](#bichos-que-visitam-a-vila)
+- [Bichos da casa e da mata](#bichos-da-casa-e-da-mata)
 - [Pedidos da família](#pedidos-da-família)
 - [Vizinhos, ofícios e clareiras](#vizinhos-ofícios-e-clareiras)
 - [Tropeiro e venda](#tropeiro-e-venda)
@@ -28,8 +28,8 @@ Não tem dinheiro para gastar nas peças, prazo nem fim de jogo. Dá para jogar 
 2. Espere aparecer **Pronto para jogar sem internet**, na tela inicial.
 3. Clique em **Instalar no computador** e confirme. Se o botão não aparecer, use o ícone de instalar na barra de endereço.
 
-O Paiol ganha um ícone próprio, abre em uma janela só dele e funciona sem internet. Quando sai uma versão nova, o botão passa a
-ser **Usar a versão nova**, e o terreno continua como estava.
+O Paiol ganha um ícone próprio, abre em uma janela só dele e funciona sem internet. Quando sai uma versão nova, um aviso
+grande aparece na tela inicial, e também no alto da tela durante o jogo. Clique em **Usar a versão nova**: o terreno continua como estava.
 
 ## Os primeiros minutos
 
@@ -91,8 +91,9 @@ São cerca de 160 peças, em oito grupos: Casa, Bichos, Plantio, Comida, Ofício
 
 - **Encostar.** Quarto, varanda e cozinha encostam nas paredes marcadas, e o telhado se emenda sozinho. Se a casa sai do lugar, o que
   está encostado vai junto.
-- **Esticar.** Clique na casa, no quarto ou no paiol e puxe as setas claras.
-- **Desenhar.** Roça, horta, pasto, cercas e caminhos se desenham no chão, arrastando.
+- **Esticar.** Clique na casa, no quarto, no paiol, na horta, na roça ou no pasto e puxe as setas claras. O que já está plantado continua lá.
+- **Desenhar.** Roça, horta, pasto, cercas e caminhos se desenham no chão: segure o botão do mouse e arraste. Uma mãozinha mostra como, até você
+  desenhar pela primeira vez. Um clique só coloca o tamanho pronto. Os canteiros e as fileiras seguem o lado mais comprido.
 - **Alinhar.** O ímã alinha a peça com as construções vizinhas. Desligue em **Ímã ligado**, ou segure `Alt`.
 - **Pintar.** Clique na casa e depois em **Pintar**, para escolher a cor das paredes e das portas, e palha ou telha.
 - **Errou?** **Desfazer** volta atrás. A primeira casa não se desmonta, porque tem gente morando.
@@ -135,7 +136,7 @@ As **águas** são os meses de chuva; a **seca** é fria e tem neblina de manhã
 
 ![A roça de milho no ponto, ao lado da casa](screenshots/harvest.jpg)
 
-A família prepara a terra, planta, capina e colhe. Você escolhe o plano: clique na roça e diga o que vai nela em cada um dos próximos
+A família prepara a terra, planta, capina e colhe. Você escolhe o plano: clique na roça, depois em **O que plantar**, e diga o que vai nela em cada um dos próximos
 três anos. Depois o plano se repete.
 
 | Cultura | Planta | Colhe | Efeito na terra |
@@ -154,7 +155,12 @@ transforma sobras em adubo, e o adubo volta para a roça cansada.
 ![A horta, com canteiros de alface, berinjela, tomate e pimenta](screenshots/garden.jpg)
 
 A **horta** tem alface, couve, cenoura, tomate grande, tomate cereja, berinjela, orégano, coentro, dedo-de-moça e pimenta-de-cheiro. Cada um brota, cresce, fica no ponto
-e sai do canteiro na sua época, e sempre há alguma coisa para colher. O **chuchuzeiro** sobe na latada e dá chuchu de dezembro a junho; a
+e sai do canteiro na sua época, e sempre há alguma coisa para colher.
+
+Para escolher, clique na horta e em **O que plantar**. **De tudo um pouco** divide as dez plantas pelos canteiros. Ou marque só as que você quer:
+o painel mostra como está cada uma e em que meses aquela horta dá colheita. Cada horta pode ser diferente.
+
+O **chuchuzeiro** sobe na latada e dá chuchu de dezembro a junho; a
 **aboboreira** se espalha pelo chão, em qualquer canto do terreiro, e dá abóbora de fevereiro a junho.
 
 A **pimenta-cumari** ninguém planta: ela nasce sozinha em moitas perto da mata e fica carregada de janeiro a junho.
@@ -186,9 +192,13 @@ No fim de fevereiro, com milho verde na roça, os vizinhos se juntam para a **pa
 
 ![A despensa aberta, com um desenho costurado para cada comida](screenshots/pantry.jpg)
 
-Na **Despensa** cada coisa guardada tem o seu desenho. Lá também aparece o que está no ponto na horta e por que uma construção está parada.
+Na **Despensa** cada coisa guardada tem o seu desenho e a sua quantidade, e cada verdura, legume, erva e pimenta aparece separada. **Na mesa** é o que
+vai fresco para a panela e não chega a sobrar. Lá também aparece por que uma construção está parada.
 
-## Bichos que visitam a vila
+## Bichos da casa e da mata
+
+O cachorro passeia, late de vez em quando e dorme perto da porta à noite. O gato escolhe um lugar diferente para cada soneca: telhado, banco, varanda
+ou sombra. Na chuva, os dois procuram abrigo.
 
 Bem-te-vis e canários moram por perto e cantam de dia. De vez em quando chega visita da mata: um bando de **miquinhos**, com filhote nas
 costas, que anda pelas árvores e pelos telhados, e um casal de **seriemas**, que passeia pelo capim. Eles não estragam nada e vão embora sozinhos.

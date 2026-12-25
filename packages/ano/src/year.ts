@@ -3,7 +3,7 @@ import { makeAtHome, makeFood, type Batch } from './crafts';
 import { hasTrade, householdsOf, improved, newOffers, NEWCOMERS, nextWish, yearFor } from './families';
 import { DAYLIGHT, farmYearOf, monthOf } from './calendar';
 import { feastAt, nextTurn } from './feasts';
-import { ripeInGarden } from './garden';
+import { GARDEN_PLANTS, pickedIn, plantsOf } from './garden';
 import { growField, newField, pull, startStage, turnYear, workField, yieldOf, type FieldDraft } from './field';
 import {
   CROPS,
@@ -14,7 +14,6 @@ import {
   DAYS_PER_MONTH,
   EGGS_PER_COOP,
   FULL_AGAIN,
-  GARDEN_PER_AREA,
   HEAP,
   MILK_PER_AREA,
   PAMONHADA,
@@ -86,6 +85,7 @@ export function createYear(family: Family = FIRST_FAMILY, seed = 1): Year {
     days: 0,
     family,
     fields: {},
+    beds: {},
     lots,
     full: [],
     feed: 0,
@@ -129,6 +129,13 @@ export function applyToYear(year: Year, command: YearCommand): YearResult {
   if (command.do === 'patron') {
     if (!isPatron(command.patron)) return { ok: false, problem: { code: 'unknown' } };
     return { ok: true, year: { ...year, church: { ...year.church, patron: command.patron } } };
+  }
+  if (command.do === 'beds') {
+    if (!command.plants.every((plant) => GARDEN_PLANTS.includes(plant))) return { ok: false, problem: { code: 'bad-plan' } };
+    const { [command.garden]: _, ...beds } = year.beds;
+    const plants = GARDEN_PLANTS.filter((plant) => command.plants.includes(plant));
+    const mixed = !plants.length || plants.length === GARDEN_PLANTS.length;
+    return { ok: true, year: { ...year, beds: mixed ? beds : { ...beds, [command.garden]: plants } } };
   }
   const field = year.fields[command.field];
   if (!field) return { ok: false, problem: { code: 'unknown' } };
@@ -204,8 +211,15 @@ const sameArea = (a: number, b: number): boolean => Math.abs(a - b) < 1e-6;
 
 const isNewField = (year: Year, piece: Farm['pieces'][number]): boolean => {
   const known = year.fields[piece.id];
-  return piece.type === 'field' && (!known || !sameArea(known.area, piece.area));
+  // After an undo an id may come back as another field, and then it is another land.
+  return piece.type === 'field' && (!known || (known.gone === true && !sameArea(known.area, piece.area)));
 };
+/** A side was pulled, or it is back in place: what grows there goes on. */
+const isOtherSize = (year: Year, piece: Farm['pieces'][number]): boolean => {
+  const known = year.fields[piece.id];
+  return piece.type === 'field' && known !== undefined && (known.gone === true || !sameArea(known.area, piece.area));
+};
+const takenDown = (year: Pick<Year, 'fields'>, farm: Farm): Field[] => Object.values(year.fields).filter((f) => !f.gone && !farm.pieces.some((p) => p.id === f.id));
 
 const isNewChurch = (year: Year, farm: Farm): boolean => !year.church.founded && farm.pieces.some((p) => p.type === 'church');
 
@@ -215,7 +229,8 @@ function hasNews(year: Year, farm: Farm): boolean {
     traderIsHere(year) !== (year.trader !== null) ||
     storeIsOpen(year, farm) !== (year.store !== null) ||
     isNewChurch(year, farm) ||
-    farm.pieces.some((piece) => isNewField(year, piece)) ||
+    farm.pieces.some((piece) => isNewField(year, piece) || isOtherSize(year, piece)) ||
+    takenDown(year, farm).length > 0 ||
     housesMoved(year, farm) ||
     householdsOf(year, farm).some((h) => (h.neighbour ?? year).wishes.some((wish) => isGranted(wish, year, h.farm)))
   );
@@ -261,9 +276,14 @@ function askNeighbours(draft: Draft, farm: Farm, events: YearEvent[], when: (sin
 
 /** Catches up with what the player built since the last call. */
 function notice(draft: Draft, farm: Farm, events: YearEvent[]): void {
+  for (const { id } of takenDown(draft, farm)) draft.fields[id]!.gone = true;
   for (const piece of farm.pieces) {
-    if (!isNewField(draft, piece)) continue;
-    // After an undo an id may come back as another field, and then it is another land.
+    if (!isNewField(draft, piece)) {
+      if (!isOtherSize(draft, piece)) continue;
+      const { gone: _, ...known } = draft.fields[piece.id]!;
+      draft.fields[piece.id] = { ...known, area: piece.area };
+      continue;
+    }
     const others = fieldsOf(draft, farm).filter((field) => field.id !== piece.id).length;
     const field = { ...newField(piece.id, piece.area, others) };
     draft.fields[piece.id] = field;
@@ -315,17 +335,16 @@ function liveDay(draft: Draft, given: Farm, events: YearEvent[]): void {
   rearrange(draft.lots, farm);
   workDay(draft, farm, events);
   for (const field of fields) growField(field);
-  for (const { type, area } of farm.pieces) {
+  for (const { id, type, area } of farm.pieces) {
     if (type === 'garden') {
-      store(draft.lots, farm, 'greens', area * GARDEN_PER_AREA);
-      if (hasPeppers(draft)) store(draft.lots, farm, 'pepper', PEPPERS.garden);
+      for (const { food, plant, amount } of pickedIn(plantsOf(draft, id), area, month - 1 + draft.days / DAYS_PER_MONTH)) store(draft.lots, farm, food, amount, 0, plant);
     }
     if (type === 'pasture') store(draft.lots, farm, 'milk', area * MILK_PER_AREA);
     if (type === 'coop') store(draft.lots, farm, 'eggs', EGGS_PER_COOP);
     const tree = TREES[type];
     if (tree?.bears.includes(month)) store(draft.lots, farm, tree.fruit, tree.perDay);
   }
-  if (PEPPERS.months.includes(month) && farm.pieces.some((p) => p.type === 'house')) store(draft.lots, farm, 'pepper', PEPPERS.wild);
+  if (PEPPERS.months.includes(month) && farm.pieces.some((p) => p.type === 'house')) store(draft.lots, farm, 'pepper', PEPPERS.wild, 0, 'cumari');
   noticeFull(draft, farm, events);
   craftDay(draft, farm, events);
   pamonhadaDay(draft, farm, events);
@@ -336,9 +355,6 @@ function liveDay(draft: Draft, given: Farm, events: YearEvent[]): void {
   for (const field of fields) start(draft, field, events);
   notice(draft, farm, events);
 }
-
-const hasPeppers = ({ months, days }: Pick<Year, 'months' | 'days'>): boolean =>
-  ripeInGarden(monthOf(months) - 1 + days / DAYS_PER_MONTH).some((plant) => plant === 'chili' || plant === 'goat-pepper');
 
 function workDay(draft: Draft, farm: Farm, events: YearEvent[]): void {
   const homes = householdsOf(draft, farm).map((home) => {

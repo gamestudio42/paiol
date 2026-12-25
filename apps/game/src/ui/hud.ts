@@ -9,6 +9,7 @@ import { createOpening } from './opening';
 import type { Opening, OpeningActions } from './opening';
 import { copyOf, panel, Panels, round } from './panels';
 import { createCalendar, LIGHT } from './calendar';
+import { GESTURE, gestureIn } from './gesture';
 import { HELP } from './help';
 import { VOLUME_NAMES } from '../audio/sounds';
 import type { Volume } from '../audio/sounds';
@@ -123,6 +124,7 @@ export function createHud(root: HTMLElement, actions: HudActions): Hud {
       <button class="fb main" id="main" aria-expanded="false"><span class="fx"></span><span id="main-name">Construir</span></button>
       <p class="hd note" id="note-origin" hidden></p>
       <div class="hd note" id="note-styles" role="group" aria-label="Variações" hidden><span class="choices" id="styles"></span></div>
+      ${GESTURE}
       <div class="hd" id="hold" role="group" aria-label="Peça na mão" hidden><span class="im" id="hold-picture"></span><span class="words"><b id="hold-name"></b><span id="hold-hint" role="status"></span></span>
         <button class="pi lt" id="loose" aria-pressed="true" title="Alinha com as construções vizinhas (Alt solta por um momento)">Ímã ligado</button><button class="pi lt" id="hold-turn" title="R">Girar peça</button><button class="pi" id="hold-change">Trocar peça</button><button class="cx" id="drop" aria-label="Largar a peça" title="Largar (Esc)"></button></div>
     </div>
@@ -136,7 +138,7 @@ export function createHud(root: HTMLElement, actions: HudActions): Hud {
       <h3>Luz e céu</h3><p class="soft">Muda só a imagem. A roça segue o mês.</p>${LIGHT}`)}
     ${panel('paint', 'k-pin', 'Pintar', `<div class="lin"><h3>Paredes</h3><span id="wall-name"></span></div><div class="paints">${swatches('data-wall')}</div><div class="lin"><h3>Portas e barrado</h3><span id="trim-name"></span></div><div class="paints">${swatches('data-trim')}</div><div class="lin"><h3>Telhado</h3><span class="choices"><button class="choice" data-roof="tile" aria-pressed="false">Telha</button><button class="choice" data-roof="straw" aria-pressed="false">Palha</button></span></div>`)}
     <div class="hd menu" id="menu" hidden><strong id="menu-name"></strong><span class="choices" id="own-styles"></span>
-      <button class="pi" id="enter">Entrar</button><button class="pi lt" id="lift">Mover</button><button class="rb" id="turn-left" aria-label="Girar para a esquerda" title="Girar para a esquerda"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" d="M5 5v5h5M5.500 9.500A7.500 7.500 0 1 1 4.800 14"/></svg></button><button class="rb" id="turn-right" aria-label="Girar para a direita" title="Girar para a direita"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" d="M19 5v5h-5M18.500 9.500A7.500 7.500 0 1 0 19.200 14"/></svg></button><button class="pi lt" id="next-wall" title="R">Outra parede</button><button class="pi lt" id="another">Repetir</button><button class="pi lt" id="paint" data-opens="paint" aria-expanded="false">Pintar</button><button class="pi lt" id="remove">Desmontar</button>
+      <button class="pi" id="enter">Entrar</button><button class="pi" id="to-plant" data-opens="plan" aria-expanded="false">O que plantar</button><button class="pi lt" id="lift">Mover</button><button class="rb" id="turn-left" aria-label="Girar para a esquerda" title="Girar para a esquerda"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" d="M5 5v5h5M5.500 9.500A7.500 7.500 0 1 1 4.800 14"/></svg></button><button class="rb" id="turn-right" aria-label="Girar para a direita" title="Girar para a direita"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" d="M19 5v5h-5M18.500 9.500A7.500 7.500 0 1 0 19.200 14"/></svg></button><button class="pi lt" id="next-wall" title="R">Outra parede</button><button class="pi lt" id="another">Repetir</button><button class="pi lt" id="paint" data-opens="paint" aria-expanded="false">Pintar</button><button class="pi lt" id="remove">Desmontar</button>
     </div>
     <div class="hd menu" id="thing-menu" hidden><strong id="thing-name"></strong><span class="choices" id="thing-styles"></span>
       <button class="pi lt" id="turn-thing" title="R">Girar</button><button class="pi lt" id="remove-thing">Tirar</button>
@@ -224,6 +226,7 @@ export function createHud(root: HTMLElement, actions: HudActions): Hud {
     return edge && edge.left > window.innerWidth / 2 ? edge.left - bar.offsetWidth / 2 - 12 : Infinity;
   };
   const toggleLoose = (loose: boolean): void => { get('loose').setAttribute('aria-pressed', String(!loose)); get('loose').textContent = loose ? 'Ímã solto' : 'Ímã ligado'; };
+  const showGesture = gestureIn(root);
   let offered = '';
   let holding = false;
   /** The bar of what is in the hand, and the variations of what is chosen on the ground. */
@@ -290,8 +293,9 @@ export function createHud(root: HTMLElement, actions: HudActions): Hud {
       get('look-clearings').textContent = open.length > 1 ? 'Ver as clareiras' : 'Ver a clareira';
       calendar.showClearings(open);
     },
-    showHands({ tool, holding: type, selected, styles, held, turns, hint, wrong }) {
+    showHands({ tool, holding: type, selected, styles, held, turns, draws, hint, wrong }) {
       if (inside) return;
+      showGesture(draws);
       showHold(styles, held && type ? { picture: type, name: NAMES[type] } : null, turns);
       for (const button of yard.buttons) button.setAttribute('aria-pressed', String(button.dataset.type === tool));
       chosen = selected !== null;
@@ -301,12 +305,15 @@ export function createHud(root: HTMLElement, actions: HudActions): Hud {
         get('next-wall').hidden = !selected.attached;
         get('remove').hidden = selected.permanent;
         get('another').hidden = !selected.repeats;
+        get('to-plant').hidden = selected.type !== 'field' && selected.type !== 'garden';
+        get('to-plant').dataset.opens = selected.type === 'garden' ? 'beds' : 'plan';
         get('enter').hidden = get('paint').hidden = !selected.home;
       }
       if ((selected?.id ?? '') !== lastChosen) {
         lastChosen = selected?.id ?? '';
         panels.close('paint');
         calendar.showField(selected?.type === 'field' ? selected.id : null);
+        calendar.showGarden(selected?.type === 'garden' ? selected.id : null);
         if (selected?.type === 'store') calendar.showStore();
         if (selected?.type === 'church' || selected?.type === 'village-chapel') calendar.showChurch();
       }

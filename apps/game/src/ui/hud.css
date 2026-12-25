@@ -117,7 +117,7 @@ button.li:hover { color: var(--chita); }
 .fx { width: 132px; height: 132px; background: var(--img-build) 0 0 / 132px; filter: drop-shadow(0 8px 9px rgb(58 12 28 / 0.45)); transition: transform 0.15s; }
 .main:hover .fx { transform: scale(1.04); }
 .middle { position: absolute; left: 50%; width: max-content; bottom: 18px; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 10px; z-index: 1; }
-[data-open]:not([data-open='']) #hint, .tray .main, .bargain .main, .tray #hold, .tray #note-styles, .tray #note-origin { visibility: hidden; }
+[data-open]:not([data-open='']) #hint, .tray .main, .bargain .main, .tray #hold, .tray #note-styles, .tray #note-origin, .tray #gesture { visibility: hidden; }
 .hint { padding: 9px 18px; border-radius: 20px; background: rgb(74 18 38 / 0.88); color: #fffcf8; font-size: 15px; font-weight: 500; white-space: nowrap; }
 .hint:empty { display: none; }
 .hint.wrong { background: var(--terra); }
@@ -184,9 +184,6 @@ button.li:hover { color: var(--chita); }
 .kept dd { order: 1; font-weight: 700; font-size: 17px; color: var(--t); font-variant-numeric: tabular-nums; }
 /* One stitched picture of each thing: seven to a row, seven rows. */
 .th { display: block; flex: none; width: 56px; height: 56px; background: var(--img-foods) calc(var(--at) * 100% / 6) calc(var(--row) * 100% / 6) / 700% 700%; }
-.ripe { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; margin-top: 10px; font-size: 15px; font-weight: 500; }
-.ripe span { width: 100%; }
-.ripe .th { width: 38px; height: 38px; }
 .deal .th { width: 46px; height: 46px; }
 .amounts { display: grid; grid-template-columns: 1fr auto; row-gap: 7px; }
 .amounts dt { padding-right: 8px; }
@@ -259,6 +256,26 @@ button.li:hover { color: var(--chita); }
 /* With a piece in hand the signs only watch. */
 .holding .sign { opacity: 0.35; pointer-events: none; }
 
+/* The little hand that shows how to draw on the ground. */
+.gesture { gap: 16px; padding: 10px 20px 10px 10px; }
+.gesture svg { flex: none; border-radius: 12px; }
+.gesture .words { display: flex; flex-direction: column; gap: 4px; width: 250px; white-space: normal; font-size: 14.5px; font-weight: 500; line-height: 1.3; }
+.gesture .words b { font-size: 18px; }
+.gesture[data-draws='plot'] .fence, .gesture[data-draws='line'] .plot { display: none; }
+.gesture .grows { transform-origin: 40px 24px; animation: gesture-grows 3.6s infinite; }
+.gesture .planted { animation: gesture-rows 3.6s infinite; }
+.gesture .hand { transform: translate(156px, 86px); animation: gesture-hand 3.6s infinite; }
+.gesture .press { animation: gesture-press 3.6s infinite; }
+.gesture .fence { stroke-dasharray: 100; animation: gesture-fence 3.6s infinite; }
+.gesture[data-draws='line'] .hand { transform: translate(156px, 28px); animation-name: gesture-follow; }
+@keyframes gesture-grows { 0%, 18% { transform: scale(0); } 58%, 100% { transform: scale(1); } }
+@keyframes gesture-rows { 0%, 64% { opacity: 0; } 72%, 100% { opacity: 1; } }
+@keyframes gesture-hand { 0% { transform: translate(18px, 60px); } 14%, 18% { transform: translate(40px, 24px); } 58%, 100% { transform: translate(156px, 86px); } }
+@keyframes gesture-press { 0%, 13%, 65%, 100% { opacity: 0; } 17%, 61% { opacity: 1; } }
+@keyframes gesture-fence { 0%, 18% { stroke-dashoffset: 100; } 31% { stroke-dashoffset: 67.4; } 58%, 100% { stroke-dashoffset: 0; } }
+@keyframes gesture-follow { 0% { transform: translate(18px, 60px); } 14%, 18% { transform: translate(40px, 84px); } 31% { transform: translate(40px, 28px); } 58%, 100% { transform: translate(156px, 28px); } }
+@media (prefers-reduced-motion: reduce) { .gesture * { animation: none !important; } .gesture .fence { stroke-dashoffset: 0; } }
+
 /* What to plant, the paints, the church and the map of the woods. */
 #plan-box { width: 566px; }
 .year { font-size: 15px; margin-top: 8px; }
@@ -268,6 +285,15 @@ button.li:hover { color: var(--chita); }
 .pl i { display: block; width: 58px; height: 58px; margin: 0 auto; background: var(--img-crops) calc(var(--at) * -58px) 0 / 406px 58px; }
 .pl:hover { background: #eef6ee; }
 .pl[aria-pressed='true'] { box-shadow: inset 0 0 0 2.5px var(--folha); background: #e8f3ea; }
+.pl .th { width: 58px; height: 58px; background: var(--img-foods) calc(var(--at) * 100% / 6) calc(var(--row) * 100% / 6) / 700% 700%; }
+.pl small { display: block; font-size: 12px; font-weight: 500; color: var(--soft); }
+#beds-box { width: 566px; }
+.greens { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+.greens .pl { width: auto; height: 102px; }
+.mixed.li { padding: 8px 14px; border-radius: 14px; text-align: left; }
+.mixed.li::after { display: none; }
+.mixed:hover { background: #eef6ee; }
+.mixed[aria-pressed='true'] { box-shadow: inset 0 0 0 2.5px var(--folha); background: #e8f3ea; }
 .key { display: flex; align-items: center; gap: 6px; font-size: 15px; }
 .key i { width: 14px; height: 14px; border-radius: 4px; margin-left: 6px; }
 .months { display: flex; gap: 4px; }
@@ -323,6 +349,11 @@ button.li:hover { color: var(--chita); }
 #opening { position: absolute; inset: 0; pointer-events: auto; background: var(--img-scene) center / cover; display: flex; flex-direction: column; align-items: center; }
 #opening h1 { margin-top: 9vh; line-height: 0; }
 #opening img { width: min(740px, 82vw, 86vh); }
+#opening .newer { display: flex; align-items: center; gap: 20px; margin: 2px 0 14px; padding: 12px 14px 12px 24px; border-radius: 22px; background: #fffcf8; color: var(--ink); font-size: 17px; outline: 2.5px dashed var(--chita); outline-offset: -7px; box-shadow: 0 0 0 4px var(--milho), 0 8px 18px rgb(58 12 28 / 0.4); animation: newer 2.4s ease-in-out infinite; }
+#opening .newer b { display: block; font-size: 21px; color: var(--chita); }
+.newer-pill { position: absolute; top: 24px; left: 50%; transform: translateX(-50%); font-weight: 700; }
+@keyframes newer { 50% { transform: scale(1.025); } }
+@media (prefers-reduced-motion: reduce) { #opening .newer { animation: none; } }
 #opening .gift { position: absolute; bottom: 14px; padding: 8px 22px; border: 2px dashed #3b5b96; border-radius: 14px; background: #fffdf8; color: #4a0f2b; font-size: 17px; text-align: center; box-shadow: 0 3px 8px #0004; }
 #opening .gift span { margin-left: 6px; color: #b81f5a; font-weight: 600; }
 .ribbon { width: 380px; height: 56px; margin-top: -6px; padding-bottom: 10px; background: var(--img-ribbon) 0 0 / 380px; display: grid; place-items: center; font: 600 21px/1 'Sansita Swashed', serif; color: #fffafb; filter: drop-shadow(0 4px 5px rgb(58 12 28 / 0.4)); }

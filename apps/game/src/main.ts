@@ -291,6 +291,7 @@ const hud = createHud(document.querySelector<HTMLElement>('#hud')!, {
   setSpeed: (speed) => { almanac.speed = speed; },
   chooseLight: (view) => almanac.choose(view),
   plan: (field, plan) => { almanac.plan(field, plan); sounds.snap(); },
+  sow: (garden, plants) => { almanac.sow(garden, plants); sounds.snap(); },
   undo: () => session.undo(),
   redo: () => session.redo(),
   startOver: () => { sounds.wake(); startOver(); showOpening(false); },
@@ -371,7 +372,7 @@ hands.onEnter = enter;
 indoors.onView = (view) => hud.showIndoors(view);
 /** How loud and from which side something of the place is heard: less from far, and nothing from a hundred metres. */
 const ear = new THREE.Vector3();
-place.birds.onSing = place.visitors.onSing = (voice, volume, at) => {
+place.birds.onSing = place.visitors.onSing = place.pets.onSing = (voice, volume, at) => {
   const near = clamp(1 - orbit.camera.position.distanceTo(at) / 95, 0, 1);
   score.sing(voice, volume, near, clamp(ear.copy(at).project(orbit.camera).x, -1, 1) * 0.7);
 };

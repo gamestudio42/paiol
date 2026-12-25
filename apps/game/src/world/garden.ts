@@ -38,7 +38,7 @@ export function bedsOf(outline: readonly Point[]): Bed[] {
   for (let i = 0; i < rows; i++) {
     const z = rows === 1 ? (low + high) / 2 : low + ((high - low) * i) / (rows - 1);
     const free = [-0.5, 0, 0.5].map((dz) => crossings(outline, z + dz)).reduce(common);
-    for (const [a, b] of free) if (b - a > 1.7) beds.push({ z, from: a + 0.5, to: b - 0.5 });
+    for (const [a, b] of free) if (b - a > 1.5) beds.push({ z, from: a + 0.5, to: b - 0.5 });
   }
   return beds;
 }
@@ -118,8 +118,8 @@ export function plantNear(body: THREE.Object3D, at: THREE.Vector3): { plant: Gar
   return best;
 }
 
-/** The garden inside any outline: beds, plants, a low picket fence that closes itself and a gate at side `gate`. The sides in `open` are closed by another fence, up to `reach`. */
-export function buildGarden(outline: readonly Point[], gate: number, reach: readonly Point[] = outline, open: readonly number[] = []): THREE.Object3D[] {
+/** The garden inside any outline: beds, plants, a low picket fence that closes itself and a gate at side `gate`. The sides in `open` are closed by another fence, up to `reach`. `chosen` is what grows there. */
+export function buildGarden(outline: readonly Point[], gate: number, reach: readonly Point[] = outline, open: readonly number[] = [], chosen: readonly GardenPlant[] = GARDEN_PLANTS): THREE.Object3D[] {
   const b = new Builder(createRng(2025));
   const R = createRng(41);
   reach.forEach((from, side) => {
@@ -146,14 +146,14 @@ export function buildGarden(outline: readonly Point[], gate: number, reach: read
   const sown = new Map<GardenPlant, Bedded[]>();
   const rows = [...new Set(beds.map((bed) => bed.z))];
   // Every plant of the garden gets a place, as long as the beds are long enough to share.
-  const share = Math.min(3, Math.max(1, Math.ceil(GARDEN_PLANTS.length / Math.max(1, beds.length))));
+  const share = Math.min(3, Math.max(1, Math.ceil(chosen.length / Math.max(1, beds.length))));
   let next = 0;
   for (const { z, from, to } of beds) {
     const length = to - from;
     b.add(new THREE.CylinderGeometry(0.42, 0.62, length, 6, Math.max(2, Math.round(length))).rotateZ(Math.PI / 2).scale(1, 0.38, 0.95).translate((from + to) / 2, 0.03, z), rows.indexOf(z) % 2 ? '#7c4429' : '#85492c', 0.05);
     const parts = Math.max(1, Math.min(share, Math.floor(length / 1.2)));
     for (let part = 0; part < parts; part++) {
-      const plant = GARDEN_PLANTS[next++ % GARDEN_PLANTS.length]!;
+      const plant = chosen[next++ % chosen.length]!;
       const { gap, lines } = gardenKind(plant);
       const [start, end] = [from + (length * part) / parts + 0.2, from + (length * (part + 1)) / parts - 0.12];
       const list = sown.get(plant) ?? [];

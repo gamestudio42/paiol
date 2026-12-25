@@ -1,7 +1,7 @@
 export type * from './types';
 export { dateOf, lightAt, monthOf, seasonOf, SIGHTS, treeLook, type CalendarDate } from './calendar';
 export { DEFAULT_PLAN, fieldLook, yieldOf, type FieldLook } from './field';
-export { GARDEN_PLANTS, gardenLook, ripeInGarden, type GardenLook } from './garden';
+export { GARDEN_PLANTS, gardenLook, pickingMonths, plantsOf, ripeInGarden, type GardenLook } from './garden';
 export { CHURCH_PARTS, churchFrom, feastMonth, parishOf, partNow, raisedOf } from './church';
 export { craftLook, idleReason, type Idle } from './crafts';
 export { clearingsFor, hasTrade, householdsOf, isShared, isSpecialty, NEWCOMERS, TRADES, yearFor, type Household } from './families';
@@ -10,7 +10,7 @@ export { CRAFTS, CROPS, DAYS_PER_MONTH, LIFE, LEATHER, LIGHT, PAMONHADA, PATRONS
 export { allShod, isShod, leatherIdle } from './shoes';
 export { routineOf } from './routine';
 export { pamonhadaAt, type Pamonhada } from './pamonhada';
-export { paiolLook, stockOf, type PaiolLook } from './store';
+export { paiolLook, pickedStock, stockOf, type PaiolLook } from './store';
 export { skiesOf, weatherOf, type Sky, type Weather } from './weather';
 export { standingOf } from './standing';
 export { coinsAfter, dealsOf, hasGood, traderMonths, type Deals } from './trader';

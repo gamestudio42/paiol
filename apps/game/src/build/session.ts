@@ -1,4 +1,4 @@
-import { createHistory, execute, poseOf, redo, undo } from '@paiol/sim';
+import { createHistory, execute, poseOf, redo, squareUp, undo } from '@paiol/sim';
 import type { Command, History, Problem, World } from '@paiol/sim';
 import type { Year } from '@paiol/ano';
 import { forget, read, write } from '../core/keep';
@@ -166,8 +166,10 @@ function load(key: string, pick: (kept: unknown) => World | null = (kept) => kep
     const ids = Object.keys(world.pieces);
     // Throws when a piece leans on something that is not there.
     for (const id of ids) if (!Number.isFinite(poseOf(world, id).x)) return null;
+    // Plots drawn askew used to have their rows across. The ground they take is the same.
+    const pieces = Object.fromEntries(ids.map((id) => [id, squareUp(world.pieces[id]!)]));
     // Places from before the largo gain it.
-    return ids.length && Number.isInteger(world.nextId) ? { ...world, more: [LARGO, ...clearingsOf(world).map(groundOf)] } : null;
+    return ids.length && Number.isInteger(world.nextId) ? { ...world, pieces, more: [LARGO, ...clearingsOf(world).map(groundOf)] } : null;
   } catch {
     return null;
   }

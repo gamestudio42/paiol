@@ -107,7 +107,7 @@ velha primeiro.
 - `stockOf(year)`: total de cada comida.
 - Milho e feijão vão para o paiol; o que não cabe fica na casa, com prazo menor. Desmontar o paiol leva tudo
   para a casa.
-- Horta dá verdura, galinheiro dá ovos, pasto dá leite e as árvores dão fruta no seu mês.
+- Cada horta dá o que o jogador escolheu (`beds`), ou um pouco de tudo, e cada verdura é um lote com `plant`. Horta dá verdura, galinheiro dá ovos, pasto dá leite e as árvores dão fruta no seu mês.
 - O que passa do prazo vai para o chiqueiro e vira adubo. Sem chiqueiro, vira adubo direto. O adubo volta para
   a roça cansada na hora de preparar, se houver bastante.
 - Se faltar comida, vizinhos e mata completam o prato. A mesa fica `simple`, e nada mais acontece.

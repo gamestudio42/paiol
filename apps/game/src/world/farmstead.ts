@@ -21,6 +21,7 @@ import { createLand, height, PLACE } from './land';
 import { createLife } from './life';
 import type { Life } from './life';
 import { PamonhadaPlace } from './pamonhada';
+import { Pets } from './pets';
 import { Property } from './property';
 import { Songbirds } from './songbirds';
 import { Troop } from './troop';
@@ -37,6 +38,7 @@ export interface Farmstead {
   life: Life;
   festival: Festival;
   troop: Troop;
+  pets: Pets;
   birds: Songbirds;
   visitors: Visitors;
   peppers: WildPeppers;
@@ -66,13 +68,14 @@ export function createFarmstead(): Farmstead {
   const festival = new Festival();
   const troop = new Troop();
   const pamonhada = new PamonhadaPlace();
+  const pets = new Pets((id, x, z) => property.topOf(id, x, z));
   const birds = new Songbirds(property);
   const visitors = new Visitors(greenery.group, (id, x, z) => property.topOf(id, x, z));
   const peppers = new WildPeppers();
   const wear = new Wear();
   const lamps = new Lamps();
   const land = createLand();
-  scene.add(land.mesh, b.mesh(), greenery.group, property.group, life.group, festival.group, troop.group, pamonhada.group, lamps.group, birds.group, visitors.group, peppers.group);
+  scene.add(land.mesh, b.mesh(), greenery.group, property.group, life.group, festival.group, troop.group, pamonhada.group, lamps.group, pets.group, birds.group, visitors.group, peppers.group);
   let before: World | null = null;
   // One lamp at the door and one for the fire: windows glow on their own.
   const lamp = new THREE.PointLight('#ffb45e', 0, 17, 1.6);
@@ -91,6 +94,7 @@ export function createFarmstead(): Farmstead {
     life,
     festival,
     troop,
+    pets,
     birds,
     visitors,
     peppers,
@@ -113,6 +117,7 @@ export function createFarmstead(): Farmstead {
       lamps.settle(world);
       troop.settle(walk, quiet);
       pamonhada.settle(world, walk, quiet);
+      pets.settle(world, walk, quiet);
       birds.settle(world);
       visitors.settle(world, quiet);
       peppers.settle(world);
@@ -138,7 +143,7 @@ export function createFarmstead(): Farmstead {
       life.work(year, farm, pamonhada.posts, pamonhada.steam);
       festival.follow(year);
       troop.follow(year);
-      const now = `${year.months} ${year.days} ${Math.floor(raisedOf(year) * 2)} ${year.church.patron}`;
+      const now = `${year.months} ${year.days} ${Math.floor(raisedOf(year) * 2)} ${year.church.patron} ${Object.entries(year.beds).join(' ')}`;
       if (now === stocked) return;
       stocked = now;
       property.stock(storesOf(year, farm));
@@ -167,6 +172,7 @@ export function createFarmstead(): Farmstead {
       property.update(dt, turn);
       life.open = property.isOpen;
       life.update(time, dt, haste, light.night > 0.8);
+      pets.update(time, dt, light.night > 0.8, light.wet > 0.4, property.isOpen);
       birds.update(time, dt, light.night > 0.4 || light.wet > 0.6);
       visitors.update(time, dt, light.night > 0.3 || light.wet > 0.4 || sight !== null || property.isOpen);
       wear.update(dt);

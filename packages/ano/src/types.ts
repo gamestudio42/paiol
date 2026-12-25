@@ -33,8 +33,10 @@ export interface Farm {
 }
 
 export type Crop = 'corn' | 'beans' | 'peanut' | 'cane' | 'pumpkin' | 'cassava';
-/** What grows in the beds of a garden. On the table it is all `greens`. */
+/** What grows in the beds of a garden. On the table the peppers are `pepper`, and all the rest `greens`. */
 export type GardenPlant = 'lettuce' | 'kale' | 'carrot' | 'eggplant' | 'tomato' | 'cherry-tomato' | 'oregano' | 'coriander' | 'chili' | 'goat-pepper';
+/** What was picked, when a food has several kinds. The cumari grows wild. */
+export type Picked = GardenPlant | 'cumari';
 /** What a field does in one year of the plan. */
 export type Turn = Crop | 'rest';
 export type Plan = readonly [Turn, Turn, Turn];
@@ -78,11 +80,15 @@ export interface Field {
   /** What grew this year and the year before. */
   readonly grew: Crop | null;
   readonly before: Crop | null;
+  /** The field was taken down. It is kept in case it comes back. */
+  readonly gone?: boolean;
 }
 
 /** Food of one kind and age, in one place. */
 export interface Lot {
   readonly food: Food;
+  /** Which one, for greens and peppers. Those kept from before it was told apart have none. */
+  readonly plant?: Picked;
   /** Portions: what one person eats in a day. */
   readonly amount: number;
   /** Share of its life already gone. At 1 it leaves the table. */
@@ -303,6 +309,8 @@ export interface Year {
   readonly family: Family;
   /** Also remembers fields that were taken down, in case they come back. */
   readonly fields: Readonly<Record<PieceId, Field>>;
+  /** What the player chose for each garden. One that is not here grows a bit of everything. */
+  readonly beds: Readonly<Record<PieceId, readonly GardenPlant[]>>;
   readonly lots: readonly Lot[];
   /** Paióis already announced as full. */
   readonly full: readonly PieceId[];
@@ -341,6 +349,8 @@ export interface Year {
 
 export type YearCommand =
   | { readonly do: 'plan'; readonly field: PieceId; readonly plan: Plan }
+  /** Chooses what a garden grows. All of it, or nothing, is a bit of everything. */
+  | { readonly do: 'beds'; readonly garden: PieceId; readonly plants: readonly GardenPlant[] }
   /** Says yes to one of the families that want to come. */
   | { readonly do: 'welcome'; readonly name: string }
   /** Closes a deal with the muleteer or in the store. */

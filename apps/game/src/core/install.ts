@@ -7,6 +7,8 @@ interface InstallOffer extends Event {
 /** What the first screen may show. `offer` is the words of the button, or null when there is nothing to do. */
 export interface InstallView {
   offer: string | null;
+  /** A new version is ready, and one click changes to it. */
+  newer: boolean;
   note: string;
 }
 
@@ -30,7 +32,7 @@ export function createInstall(show: (view: InstallView) => void): () => void {
   let done = installed;
   let newer = !!firstWorker && navigator.serviceWorker.controller !== firstWorker;
   let note = '';
-  const tell = (): void => show({ offer: newer ? 'Usar a versão nova' : offer && !done ? 'Instalar no computador' : null, note });
+  const tell = (): void => show({ offer: !newer && offer && !done ? 'Instalar no computador' : null, newer, note });
 
   onOffer = tell;
   window.addEventListener('appinstalled', () => { done = true; offer = null; tell(); });

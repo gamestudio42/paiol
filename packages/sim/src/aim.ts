@@ -23,7 +23,7 @@ import type {
   WallSpot,
   World,
 } from './types';
-import { freeStretch, groupOf, poseOf, poseOfPiece, sizeOf, slideLimit, socketsOf } from './world';
+import { frameOf, freeStretch, groupOf, poseOf, poseOfPiece, sizeOf, slideLimit, socketsOf } from './world';
 
 /** Distances in metres and angles in radians. First guesses, to be tuned by playing. */
 export const MAGNET = {
@@ -103,16 +103,16 @@ export function aimResize(
   const piece = world.pieces[id];
   const limits = piece && PIECES[piece.type].resize;
   if (!limits || (piece.spot.on === 'wall' && side === 'back')) return null;
-  const old = sizeOf(piece);
+  const old = frameOf(piece);
   const along = side === 'left' || side === 'right' ? 'width' : 'depth';
   const step = options.magnet === false ? 0.01 : PULL_STEP;
   const wanted = old[along] + Math.round(by / step) * step;
-  const pulled = Math.min(limits.max[along], Math.max(limits.min[along], wanted));
+  const pulled = Math.min(Math.max(old[along], limits.max[along]), Math.max(Math.min(old[along], limits.min[along]), wanted));
   const command: Command = { do: 'resize', id, side, by: pulled - old[along] };
   const result = apply(world, command);
   return {
     command,
-    size: { ...old, [along]: pulled },
+    size: { width: old.width, depth: old.depth, [along]: pulled },
     problem: result.ok ? null : result.problem,
   };
 }
