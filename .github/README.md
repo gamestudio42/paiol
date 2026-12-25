@@ -33,10 +33,6 @@ Open **[gamestudio42.github.io/paiol](https://gamestudio42.github.io/paiol/)** i
 **Instalar no computador**. The game gets its own icon and works without internet. What you build is saved
 by itself, on your computer, and stays when a new version arrives.
 
-On Windows, you can also download the installer from the
-[latest release](https://github.com/gamestudio42/paiol/releases): extract the whole zip, open **Instalar Paiol**, and
-play without internet from the start. The browser version and the installed one keep separate farmsteads.
-
 ## Develop
 
 Requires Node.js 22+ and pnpm.
