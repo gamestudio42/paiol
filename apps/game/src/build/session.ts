@@ -2,79 +2,54 @@ import { createHistory, execute, poseOf, redo, squareUp, undo } from '@paiol/sim
 import type { Command, History, Problem, World } from '@paiol/sim';
 import type { Year } from '@paiol/ano';
 import { forget, read, write } from '../core/keep';
-import { loadYear, moveYear, yearFrom, newYear, yearOn } from '../year/almanac';
+import { loadYear, yearFrom, newYear, yearOn } from '../year/almanac';
 import { clearingsOf, groundOf } from '../world/clearings';
 import { LARGO, YARD } from '../world/land';
-import { emptySite, readyCorner, withCommons } from './sites';
+import { emptySite, withCommons } from './sites';
 
-/** The place of the player and the one that came ready. Each keeps its own things and its own year. */
-export type Site = 'mine' | 'corner';
-const KEYS: Readonly<Record<Site, string>> = { mine: 'paiol.property.1', corner: 'paiol.corner.1' };
-/** What was there before starting over, whole. */
-const SPARES: Readonly<Record<Site, string>> = { mine: 'paiol.before.1', corner: 'paiol.corner-before.1' };
-const SITE = 'paiol.site.1';
+/** The game that goes on by itself. Its year is kept by the almanac. */
+const NOW = 'paiol.property.1';
 /** Places that already got what the largo starts with, so what the player removes stays removed. */
 const COMMONS = 'paiol.commons.1';
 
-interface Visit {
-  history: History;
-  year: Year;
-  /** Whole places set aside by starting over, so that can be undone too. */
-  readonly shelf: { history: History; year: Year }[];
+/** Where a whole game may be kept. `last` is the one left behind by a new game or by another one opened, kept by itself. */
+export const SLOTS = ['1', '2', '3', '4', '5', '6'] as const;
+export type Slot = (typeof SLOTS)[number] | 'last';
+const keyOf = (slot: Slot): string => (slot === 'last' ? 'paiol.before.1' : `paiol.save.${slot}`);
+
+/** A whole game: the land and its year always go together. */
+interface Saved {
+  readonly world: World;
+  readonly year: Year;
+  /** When it was kept, in milliseconds. Those from before there were saves have none. */
+  readonly at?: number;
+}
+export interface SavedGame {
+  readonly slot: Slot;
+  readonly year: Year;
+  readonly pieces: number;
+  readonly at: number | null;
 }
 
 /** What the player has built: undo, redo and a copy kept in this browser. */
 export class Session {
-  private readonly visits: Partial<Record<Site, Visit>> = {};
-  private at: Visit;
-  site: Site;
+  private history: History;
+  /** Time does not go back with undo, only with another game. */
+  year: Year;
+  /** Whole games set aside by a new one, so that can be undone too. */
+  private readonly shelf: { history: History; year: Year }[] = [];
   onChange: (world: World, how: 'step' | 'swap') => void = () => {};
 
   constructor() {
-    sortOldCopy();
-    this.site = read(SITE) === 'corner' ? 'corner' : 'mine';
-    this.at = this.open(this.site);
-  }
-
-  /** The year of this place. Time does not go back with undo, only with another place. */
-  get year(): Year {
-    return this.at.year;
-  }
-
-  set year(year: Year) {
-    this.at.year = year;
-  }
-
-  private get history(): History {
-    return this.at.history;
-  }
-
-  private get shelf(): Visit['shelf'] {
-    return this.at.shelf;
-  }
-
-  private open(site: Site): Visit {
-    const known = this.visits[site];
-    if (known) return known;
-    let kept = load(KEYS[site]);
-    const given = (read(COMMONS) as Site[] | null) ?? [];
-    if (!given.includes(site)) {
+    let kept = check(read(NOW));
+    const given = (read(COMMONS) as string[] | null) ?? [];
+    if (!given.includes('mine')) {
       const world = kept;
       if (world && !Object.keys(world.pieces).some((id) => poseOf(world, id).z > LARGO.z - LARGO.depth / 2)) kept = withCommons(world);
-      write(COMMONS, [...given, site]);
+      write(COMMONS, [...given, 'mine']);
     }
-    const visit: Visit = { history: createHistory(kept ?? freshSite(site)), year: kept ? loadYear(site, kept) ?? yearOn(kept) : newYear(), shelf: [] };
-    this.visits[site] = visit;
-    return visit;
-  }
-
-  /** Goes to the other place. The one left behind stays as it is, and its time stands still. */
-  goTo(site: Site): void {
-    if (site === this.site) return;
-    this.site = site;
-    this.at = this.open(site);
-    write(SITE, site);
-    this.accept(this.history, 'swap');
+    this.history = createHistory(kept ?? freshSite());
+    this.year = kept ? loadYear(kept) ?? yearOn(kept) : newYear();
   }
 
   get world(): World {
@@ -87,6 +62,16 @@ export class Session {
 
   get canRedo(): boolean {
     return this.history.future.length > 0;
+  }
+
+  /** Time has passed, or something was built. */
+  get started(): boolean {
+    return !this.untouched || this.year.seconds !== newYear().seconds;
+  }
+
+  /** Nothing worth keeping yet. */
+  private get untouched(): boolean {
+    return this.year.months === 0 && Object.keys(this.world.pieces).length <= Object.keys(freshSite().pieces).length;
   }
 
   run(command: Command): Problem | null {
@@ -109,59 +94,63 @@ export class Session {
     if (this.canRedo) this.accept(redo(this.history));
   }
 
-  startFrom(world: World): void {
-    this.keepSpare();
-    this.shelf.push({ history: this.history, year: this.year });
-    this.year = newYear();
-    this.accept(createHistory(world), 'swap');
+  /** The game of now is left behind, but not lost: undo brings it back, and so does its place among the saves. */
+  startOver(): void {
+    this.change(freshSite(), newYear());
   }
 
-  private keepSpare(): void {
-    write(SPARES[this.site], { world: this.world, year: this.year });
+  /** The saves that can be opened. */
+  get saves(): readonly SavedGame[] {
+    return [...SLOTS, 'last' as const].flatMap((slot) => {
+      const game = open(slot);
+      return game ? [{ slot, year: game.year, pieces: Object.keys(game.world.pieces).length, at: game.at ?? null }] : [];
+    });
   }
 
-  /** The place from before starting over is still kept. */
-  get hasSpare(): boolean {
-    return read(SPARES[this.site]) !== null;
+  /** False when there was no room for it. */
+  save(slot: Slot): boolean {
+    return write(keyOf(slot), { world: this.world, year: this.year, at: Date.now() } satisfies Saved);
   }
 
-  /** Changes places with the one from before starting over, so neither is ever lost. */
-  bringBack(): void {
-    const world = load(SPARES[this.site], (kept) => (kept as { world: World } | null)?.world ?? null);
-    if (!world) return;
-    const { year } = read(SPARES[this.site]) as { year: Year };
-    this.keepSpare();
-    this.shelf.length = 0;
-    this.year = yearFrom(year, world) ?? yearOn(world);
+  /** Opens a game that was kept. The save stays as it is. */
+  load(slot: Slot): boolean {
+    const game = open(slot);
+    if (game) this.change(game.world, game.year);
+    return !!game;
+  }
+
+  erase(slot: Slot): void {
+    forget(keyOf(slot));
+  }
+
+  private change(world: World, year: Year): void {
+    if (!this.untouched) {
+      this.save('last');
+      this.shelf.push({ history: this.history, year: this.year });
+    }
+    this.year = year;
     this.accept(createHistory(world), 'swap');
   }
 
   private accept(history: History, how: 'step' | 'swap' = 'step'): void {
-    this.at.history = history;
-    write(KEYS[this.site], history.world);
+    this.history = history;
+    write(NOW, history.world);
     this.onChange(history.world, how);
   }
 }
 
-export const freshSite = (site: Site): World => withCommons(site === 'corner' ? readyCorner() : emptySite());
+const freshSite = (): World => withCommons(emptySite());
 
-/** Both places used to share one copy. What grew from the ready corner goes to the place of the corner. */
-function sortOldCopy(): void {
-  if (read(SITE) !== null) return;
-  const kept = load(KEYS.mine);
-  const same = kept ? Object.values(readyCorner().pieces).filter((p) => { const old = kept.pieces[p.id]; return old?.type === p.type; }).length : 0;
-  const corner = same >= Object.keys(readyCorner().pieces).length * 0.75;
-  if (corner) {
-    write(KEYS.corner, kept);
-    moveYear('mine', 'corner');
-    forget(KEYS.mine);
-  }
-  write(SITE, corner ? 'corner' : 'mine');
+function open(slot: Slot): Saved | null {
+  const kept = read(keyOf(slot)) as Partial<Saved> | null;
+  const world = check(kept?.world);
+  return world ? { world, year: yearFrom(kept?.year, world) ?? yearOn(world), ...(Number.isFinite(kept?.at) ? { at: kept!.at! } : {}) } : null;
 }
 
-function load(key: string, pick: (kept: unknown) => World | null = (kept) => kept as World | null): World | null {
+/** A kept place, if it still makes sense to these rules. */
+function check(kept: unknown): World | null {
   try {
-    const world = pick(read(key));
+    const world = kept as World | null | undefined;
     if (!world || world.width !== YARD.width || world.depth !== YARD.depth) return null;
     const ids = Object.keys(world.pieces);
     // Throws when a piece leans on something that is not there.

@@ -41,7 +41,7 @@ export function createInstall(show: (view: InstallView) => void): () => void {
   const worker = navigator.serviceWorker;
   if (worker) {
     let had = !!worker.controller;
-    worker.addEventListener('controllerchange', () => { newer = had; had = true; tell(); });
+    worker.addEventListener('controllerchange', () => { newer = had; had = true; note = ''; tell(); });
     note = had ? '' : 'Guardando o jogo para abrir sem internet…';
     worker.ready.then(() => { if (note) { note = 'Pronto para jogar sem internet'; tell(); } });
     registering?.then((registration) => {
@@ -50,7 +50,18 @@ export function createInstall(show: (view: InstallView) => void): () => void {
         note = 'Ainda não dá para jogar sem internet. Abra de novo com internet';
         tell();
       });
-      window.setInterval(() => { if (!document.hidden) registration.update().catch(() => {}); }, HOUR);
+      const coming = (): void => {
+        const { installing } = registration;
+        if (!installing || !worker.controller || newer) return;
+        note = 'Uma versão nova está chegando…';
+        tell();
+        installing.addEventListener('statechange', () => { if (installing.state === 'redundant') { note = ''; tell(); } });
+      };
+      coming();
+      registration.addEventListener('updatefound', coming);
+      const look = (): void => { if (!document.hidden) registration.update().catch(() => {}); };
+      window.setInterval(look, HOUR);
+      document.addEventListener('visibilitychange', look); // Back to a game left open.
     }).catch(() => { note = ''; tell(); });
   }
   tell();

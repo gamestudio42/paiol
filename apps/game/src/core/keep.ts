@@ -25,12 +25,14 @@ export function read(key: string): unknown {
   }
 }
 
-export function write(key: string, value: unknown): void {
-  if (!isMine()) return;
+/** False when it was not kept: a private window, or no room left. */
+export function write(key: string, value: unknown): boolean {
+  if (!isMine()) return false;
   try {
     localStorage.setItem(key, JSON.stringify(value));
+    return true;
   } catch {
-    // Nothing to do without a place to keep it.
+    return false;
   }
 }
 

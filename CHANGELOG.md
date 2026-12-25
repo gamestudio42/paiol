@@ -8,6 +8,14 @@ Como o número anda:
 - **beta**: todo o conteúdo dentro, só polimento;
 - **1.0**: o lançamento.
 
+## Alfa 0.4.1 (25 de dezembro de 2026)
+
+O seu jogo continua valendo.
+
+- **Menu novo.** Continuar, Novo jogo, Salvar e Carregar. São seis lugares para salvar, e o jogo continua se guardando sozinho.
+- **Sem o Cantinho pronto.** O jogo começa sempre no seu terreno. O jogo do cantinho não aparece mais.
+- **Aviso de versão nova bem evidente.** Ele abre no meio da tela, na abertura ou durante o jogo.
+
 ## Alfa 0.4.0 (25 de dezembro de 2026)
 
 O seu terreno continua valendo, e quem já mora na vila continua igual.

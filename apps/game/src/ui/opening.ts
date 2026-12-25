@@ -1,5 +1,6 @@
-import type { Site } from '../build/session';
 import type { InstallView } from '../core/install';
+import { createSaves } from './saves';
+import type { SavesActions } from './saves';
 import logo from './cloth/logo.webp';
 
 /** Under the name of the game. Not settled yet: it changes here alone. */
@@ -8,62 +9,63 @@ const SUBTITLE = 'Sua vila na roça';
 /** The game is a gift. */
 const DEDICATION = 'Para a Kamila, artista acima de tudo. Com amor, Clovis. <span>Natal de 2026</span>';
 
-export interface OpeningActions {
+export interface OpeningActions extends SavesActions {
   goOn(): void;
-  goTo(site: Site): void;
   startOver(): void;
-  bringBack(): void;
   install(): void;
 }
-export interface Opening { show(where: { site: Site; date: string; untouched: boolean; spare: boolean } | null): void; showInstall(view: InstallView): void; /** In writing only when the film did not say it. */ showGift(on: boolean): void }
+export interface Opening { show(game: { date: string; started: boolean } | null): void; openSaves(what: 'save' | 'load'): void; showInstall(view: InstallView): void; /** In writing only when the film did not say it. */ showGift(on: boolean): void }
 
 /** The first screen. Time waits while it is up. */
 export function createOpening(root: HTMLElement, actions: OpeningActions): Opening {
   root.insertAdjacentHTML('beforeend', `<section id="opening" aria-label="Abertura" hidden>
     <h1><img src="${logo}" alt="Paiol"></h1><p class="ribbon">${SUBTITLE}</p>
     <div class="newer" id="newer" role="status" hidden><span><b>Chegou uma versão nova!</b> Seu terreno continua como está.</span><button class="pi big" id="newer-go">Usar a versão nova</button></div>
-    <div class="p9"><button class="pi big" id="go-on"></button><button class="pi lt" id="other-site"></button><button class="pi lt" id="over"></button><button class="pi lt" id="spare" hidden>Voltar ao anterior</button><button class="pi lt" data-opens="image">Ajustes</button><button class="pi lt" id="install" hidden></button><p class="soft" id="offline" role="status"></p></div>
-    <section class="pop elsewhere" id="sure" role="alertdialog" aria-labelledby="sure-title" hidden><div class="in"><h2 id="sure-title"></h2><p id="sure-text"></p><button class="pi" id="sure-no">Voltar</button> <button class="pi lt" id="sure-yes"></button></div></section>
+    <div class="p9"><button class="pi big" id="go-on"></button><button class="pi lt" id="over">Novo jogo</button><button class="pi lt" id="to-save">Salvar</button><button class="pi lt" id="to-load">Carregar</button><button class="pi lt" data-opens="image">Ajustes</button><button class="pi lt" id="install" hidden></button><p class="soft" id="offline" role="status"></p></div>
+    <section class="pop elsewhere" id="sure" role="alertdialog" aria-labelledby="sure-title" hidden><div class="in"><h2 id="sure-title">Começar um jogo novo?</h2><p>O jogo de agora fica guardado sozinho em <b>Carregar</b>. Só o último fica ali, então salve os que quiser manter.</p><button class="pi" id="sure-yes">Novo jogo</button> <button class="pi lt" id="sure-no">Voltar</button></div></section>
     <p class="gift" id="gift">${DEDICATION}</p>
-  </section><button class="hd newer-pill" id="newer-pill" title="O terreno fica guardado como está" hidden><i class="bo"></i>Versão nova: clique para usar</button>`);
+  </section><button class="hd newer-pill" id="newer-pill" title="O terreno fica guardado como está" hidden><i class="bo"></i>Usar a versão nova</button>
+  <section class="pop elsewhere newer-card" id="newer-card" role="alertdialog" aria-labelledby="newer-title" aria-describedby="newer-text" hidden><div class="in"><h2 id="newer-title">Chegou uma versão nova!</h2><p id="newer-text">O jogo fecha e abre de novo sozinho. Seu terreno continua como está.</p><button class="pi big" id="newer-now">Usar a versão nova</button> <button class="pi big lt" id="newer-later">Depois</button></div></section>`);
   const get = (id: string): HTMLElement => root.querySelector<HTMLElement>(`#${id}`)!;
-  let other: Site = 'corner';
+  const saves = createSaves(root, actions);
+  let started = false;
   const on = (id: string, act: () => void): void => get(id).addEventListener('click', () => { get(id).blur(); act(); });
   on('go-on', actions.goOn);
-  on('other-site', () => actions.goTo(other));
-  on('over', () => { get('sure').hidden = false; get('sure-no').focus(); });
+  on('over', () => { if (!started) actions.goOn(); else { get('sure').hidden = false; get('sure-no').focus(); } });
+  on('to-save', () => saves.open('save'));
+  on('to-load', () => saves.open('load'));
   on('sure-no', () => { get('sure').hidden = true; });
   on('sure-yes', () => { get('sure').hidden = true; actions.startOver(); });
-  on('spare', actions.bringBack);
   on('install', actions.install);
   on('newer-go', actions.install);
   on('newer-pill', actions.install);
+  on('newer-now', actions.install);
+  on('newer-later', () => { get('newer-card').hidden = true; });
+  let told = false;
   return {
+    openSaves: saves.open,
     showGift: (on) => { get('gift').hidden = !on; },
     showInstall({ offer, newer, note }) {
       get('newer').hidden = get('newer-pill').hidden = !newer;
+      // Once, wherever the player is. After that the notices above stay.
+      if (newer && !told) { told = true; get('newer-card').hidden = false; }
       get('go-on').classList.toggle('lt', newer);
       get('install').hidden = !offer;
       get('install').textContent = offer;
       get('offline').textContent = note;
     },
-    show(where) {
-      get('opening').hidden = !where;
+    show(game) {
+      get('opening').hidden = !game;
       get('sure').hidden = true;
-      root.classList.toggle('opened', !where);
-      if (!where) return;
-      const { site, date, untouched, spare } = where;
-      other = site === 'mine' ? 'corner' : 'mine';
-      get('go-on').textContent = untouched ? 'Começar' : `Continuar em ${date}`;
-      get('other-site').textContent = other === 'corner' ? 'Cantinho pronto' : 'Meu terreno';
-      get('over').textContent = site === 'mine' ? 'Começar do zero' : 'Deixar como veio';
-      get('over').hidden = untouched;
-      get('sure-title').textContent = site === 'mine' ? 'Começar do zero?' : 'Deixar como veio?';
-      get('sure-yes').textContent = get('over').textContent;
-      get('sure-text').textContent = spare
-        ? 'O terreno de agora fica guardado. O que já estava guardado antes dele se perde.'
-        : 'O terreno de agora fica guardado, e dá para voltar a ele aqui.';
-      get('spare').hidden = !spare;
+      get('saves').hidden = true;
+      root.classList.toggle('opened', !game);
+      if (!game) return;
+      ({ started } = game);
+      // With nothing done yet there is nothing to go on with, and the new game is the big button.
+      get('go-on').hidden = get('to-save').hidden = !started;
+      get('go-on').textContent = `Continuar em ${game.date}`;
+      get('over').classList.toggle('big', !started);
+      get('over').classList.toggle('lt', started);
     },
   };
 }

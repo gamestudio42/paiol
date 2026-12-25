@@ -24,7 +24,7 @@
   <a href="https://gamestudio42.github.io/paiol/"><img src="docs/screenshots/cover.jpg" alt="A farmstead seen from above: the house with a blue porch, the paiol under straw, the well, the mango tree and the family in the yard" width="800"></a>
 </p>
 
-> **Alpha 0.4.0.** The whole year, the village and the feasts are in. The balance is still being tested, and things may
+> **Alpha 0.4.1.** The whole year, the village and the feasts are in. The balance is still being tested, and things may
 > change or break.
 
 ## Manual
@@ -116,8 +116,8 @@ The church has its feast, with flags and the whole village.
 Open **[gamestudio42.github.io/paiol](https://gamestudio42.github.io/paiol/)** in Chrome or Edge, on a computer with a mouse.
 
 To install it, open the link above, wait for **Pronto para jogar sem internet** and press **Instalar no computador**, or use the
-install icon in the address bar. The game gets its own icon and window, and works without internet. What you build is saved by
-itself, in that browser, and stays when a new version arrives.
+install icon in the address bar. The game gets its own icon and window, and works without internet. The game is saved by
+itself, in that browser, with six places to save by hand, and stays when a new version arrives.
 
 | Action | How |
 | --- | --- |

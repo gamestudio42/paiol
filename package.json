@@ -1,7 +1,7 @@
 {
   "name": "paiol",
   "private": true,
-  "version": "0.4.0",
+  "version": "0.4.1",
   "license": "AGPL-3.0-or-later",
   "type": "module",
   "description": "Paiol: build a cozy farmstead in the countryside of São Paulo, piece by piece, until it becomes a village.",

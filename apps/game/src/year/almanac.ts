@@ -2,8 +2,7 @@ import { applyToYear, areaOf, churchFrom, createYear, dateOf, pass, peopleFrom, 
 import type { Barter, CalendarDate, Farm, GardenPlant, Patron, Plan, Year, YearEvent } from '@paiol/ano';
 import { footprintOf, homeOf, poseOf } from '@paiol/sim';
 import type { World } from '@paiol/sim';
-import type { Site } from '../build/session';
-import { forget, read, write } from '../core/keep';
+import { read, write } from '../core/keep';
 import { clearingAt, clearingsOf } from '../world/clearings';
 import { ownerOf } from '../world/owners';
 import { HOURS } from '../render/daylight';
@@ -19,7 +18,7 @@ const SKIES: Record<Exclude<SkyChoice, 'month'>, Omit<Heavens, 'hour'>> = {
   cloudy: { rain: 0, cloud: 0.75, mist: 0 },
   rain: { rain: 0.65, cloud: 0.9, mist: 0 },
 };
-const YEARS: Readonly<Record<Site, string>> = { mine: 'paiol.year.1', corner: 'paiol.corner-year.1' };
+const YEAR = 'paiol.year.1';
 const VIEW = 'paiol.sky.1';
 
 export const newYear = (): Year => createYear(undefined, 1 + Math.floor(Math.random() * 1e6));
@@ -31,7 +30,7 @@ const START = { standing: 'new', goodMonths: 0, plentyMonths: 0 } as const;
 export const yearOn = (world: World): Year => ({ ...newYear(), church: churchFrom(Object.values(world.pieces).some((p) => p.type === 'church')) });
 
 /** The year kept in this browser, if it still makes sense to these rules. */
-export const loadYear = (site: Site, world: World): Year | null => yearFrom(read(YEARS[site]), world);
+export const loadYear = (world: World): Year | null => yearFrom(read(YEAR), world);
 
 /** A kept year, with whatever it did not know yet. */
 export function yearFrom(kept: unknown, world: World): Year | null {
@@ -53,11 +52,6 @@ export function yearFrom(kept: unknown, world: World): Year | null {
   }
 }
 
-export function moveYear(from: Site, to: Site): void {
-  write(YEARS[to], read(YEARS[from]));
-  forget(YEARS[from]);
-}
-
 /** Lets the year pass over what the player built. The rules are in `@paiol/ano`; this keeps the clock. */
 export class Almanac {
   farm: Farm = { pieces: [] };
@@ -66,7 +60,7 @@ export class Almanac {
   sky: SkyChoice = 'month';
   private unsaved = 0;
 
-  constructor(private readonly place: { year: Year; readonly site: Site }) {
+  constructor(private readonly place: { year: Year }) {
     const view = read(VIEW) as { hour?: Hour; sky?: SkyChoice } | null;
     if (view?.hour && (view.hour === 'month' || view.hour in HOURS)) this.hour = view.hour;
     if (view?.sky && (view.sky === 'month' || view.sky in SKIES)) this.sky = view.sky;
@@ -152,6 +146,6 @@ export class Almanac {
 
   save(): void {
     this.unsaved = 0;
-    write(YEARS[this.place.site], this.year);
+    write(YEAR, this.year);
   }
 }

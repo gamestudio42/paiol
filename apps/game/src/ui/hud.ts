@@ -128,7 +128,7 @@ export function createHud(root: HTMLElement, actions: HudActions): Hud {
       <div class="hd" id="hold" role="group" aria-label="Peça na mão" hidden><span class="im" id="hold-picture"></span><span class="words"><b id="hold-name"></b><span id="hold-hint" role="status"></span></span>
         <button class="pi lt" id="loose" aria-pressed="true" title="Alinha com as construções vizinhas (Alt solta por um momento)">Ímã ligado</button><button class="pi lt" id="hold-turn" title="R">Girar peça</button><button class="pi" id="hold-change">Trocar peça</button><button class="cx" id="drop" aria-label="Largar a peça" title="Largar (Esc)"></button></div>
     </div>
-    ${panel('menu', 'k-men', 'Menu', `${EARS}<button class="li" data-look="yard">Ir para a casa</button><button class="li" data-look="largo">Ir para o largo</button><button class="li" data-look="clearings" id="look-clearings" title="Cada clique mostra uma" hidden>Ver as clareiras</button><button class="li" id="to-opening">Tela inicial</button><button class="li" id="to-films">Ver a abertura</button><button class="li" data-opens="help">Ajuda</button><button class="li" data-opens="image">Ajustes</button>`)}
+    ${panel('menu', 'k-men', 'Menu', `${EARS}<button class="li" data-look="yard">Ir para a casa</button><button class="li" data-look="largo">Ir para o largo</button><button class="li" data-look="clearings" id="look-clearings" title="Cada clique mostra uma" hidden>Ver as clareiras</button><button class="li" id="menu-save">Salvar</button><button class="li" id="menu-load">Carregar</button><button class="li" id="to-opening">Tela inicial</button><button class="li" id="to-films">Ver a abertura</button><button class="li" data-opens="help">Ajuda</button><button class="li" data-opens="image">Ajustes</button>`)}
     ${HELP}
     ${panel('image', 'k-men', 'Ajustes', `
       ${EARS}${choice('Qualidade', 'quality', QUALITY_NAMES)}${choice('Efeito maquete', 'miniature', { on: 'Ligado', off: 'Desligado' })}
@@ -174,6 +174,8 @@ export function createHud(root: HTMLElement, actions: HudActions): Hud {
   on('hold-turn', () => actions.turnHeld(1));
   on('drop', actions.dropHeld);
   on('to-opening', () => { panels.close(); actions.open(); });
+  on('menu-save', () => { panels.close(); opening.openSaves('save'); });
+  on('menu-load', () => { panels.close(); opening.openSaves('load'); });
   on('enter', actions.enter);
   on('leave', actions.leave);
   on('turn-thing', actions.turnThing);

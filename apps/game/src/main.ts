@@ -8,8 +8,7 @@ import { AMOUNT } from './audio/sounds';
 import { Sounds } from './audio/sounds';
 import { Hands } from './build/hands';
 import { Indoors } from './build/indoors';
-import { freshSite, Session } from './build/session';
-import type { Site } from './build/session';
+import { Session } from './build/session';
 import { emptySite, readyCorner } from './build/sites';
 import { BELLS } from '@paiol/pecas-festa';
 import { isNewPiece, isNewThing } from '@paiol/pecas-novas';
@@ -128,29 +127,11 @@ let shownLargo = false;
 let strength = 1;
 const HOME_VIEW = { x: orbit.goal.x, z: orbit.goal.z, distance: orbit.goal.distance };
 
-function startOver(): void {
-  hands.rest();
-  session.startFrom(freshSite(session.site));
-  hands.say('O terreno de antes ficou guardado. Para voltar a ele, vá em Menu, na abertura');
-}
-
-/** The other place stays as it was left. */
-function goTo(site: Site): void {
-  if (site === session.site) return;
-  hands.rest();
-  almanac.save();
-  session.goTo(site);
-  lookAtYard();
-  hands.say(site === 'mine' ? 'Aqui é o seu terreno' : 'O seu terreno fica guardado como estava');
-}
-
 /** The first screen is up, and time waits. */
 let opening = false;
 function showOpening(up: boolean): void {
   opening = up;
-  const { year, site, world, hasSpare } = session;
-  const untouched = site === 'mine' && year.months === 0 && Object.keys(world.pieces).length <= Object.keys(freshSite('mine').pieces).length;
-  hud.opening.show(up ? { site, date: dateName(year.months), untouched, spare: hasSpare } : null);
+  hud.opening.show(up ? { date: dateName(session.year.months), started: session.started } : null);
 }
 
 function lookAtYard(): void {
@@ -294,10 +275,21 @@ const hud = createHud(document.querySelector<HTMLElement>('#hud')!, {
   sow: (garden, plants) => { almanac.sow(garden, plants); sounds.snap(); },
   undo: () => session.undo(),
   redo: () => session.redo(),
-  startOver: () => { sounds.wake(); startOver(); showOpening(false); },
+  startOver: () => { sounds.wake(); hands.rest(); session.startOver(); lookAtYard(); showOpening(false); },
   install: () => install(),
-  bringBack: () => { sounds.wake(); showOpening(false); hands.rest(); session.bringBack(); hands.say('Este é o terreno de antes. O outro ficou guardado'); },
-  goTo: (site) => { sounds.wake(); goTo(site); showOpening(false); },
+  saves: () => session.saves,
+  save: (slot) => { sounds.wake(); almanac.save(); const kept = session.save(slot); if (kept) sounds.snap(); return kept; },
+  load: (slot) => {
+    if (indoors.active) leave();
+    hands.rest();
+    almanac.save();
+    if (!session.load(slot)) return;
+    sounds.wake();
+    lookAtYard();
+    showOpening(false);
+    hands.say(`Este é o jogo de ${dateName(session.year.months)}`);
+  },
+  erase: (slot) => session.erase(slot),
   look: (where) => { if (!hands.inHand) hands.rest(); if (where === 'yard') lookAtYard(); else if (where === 'largo') lookAtLargo(); else visitClearings(); },
   openClearing,
   notice: () => score.cheer(),

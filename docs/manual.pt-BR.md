@@ -29,18 +29,16 @@ Não tem dinheiro para gastar nas peças, prazo nem fim de jogo. Dá para jogar 
 3. Clique em **Instalar no computador** e confirme. Se o botão não aparecer, use o ícone de instalar na barra de endereço.
 
 O Paiol ganha um ícone próprio, abre em uma janela só dele e funciona sem internet. Quando sai uma versão nova, um aviso
-grande aparece na tela inicial, e também no alto da tela durante o jogo. Clique em **Usar a versão nova**: o terreno continua como estava.
+grande aparece no meio da tela, na abertura ou durante o jogo. Clique em **Usar a versão nova**: o terreno continua como estava.
 
 ## Os primeiros minutos
 
-1. Clique em **Começar**. A casa já está no terreno, e é outubro, época de plantar.
+1. Clique em **Novo jogo**. A casa já está no terreno, e é outubro, época de plantar.
 2. Abra **Construir**, no meio da parte de baixo da tela, e ponha uma **Roça**, em Plantio. Arraste para desenhar o contorno, ou
    clique para um tamanho pronto. A família prepara a terra e planta sozinha.
 3. Ponha um **Paiol**, em Casa. Milho e feijão duram bem mais nele do que dentro de casa.
 4. Olhe a plaquinha em cima da casa: é um pedido da família. Clique na casa para ver os outros.
 5. Clique no calendário, no canto de cima à esquerda, para acelerar ou parar o tempo.
-
-Quer ver um lugar já montado? Na tela inicial, escolha **Cantinho pronto**. O seu terreno fica guardado.
 
 ## Controles
 
@@ -80,7 +78,7 @@ A mesma lista está no jogo, em **Menu**, **Ajuda**.
 - **Pedidos**, **Despensa** e **Vizinhos**, embaixo à esquerda: o que as famílias queriam, o que há para comer e quem mora na vila.
 - **Construir**, no meio: todas as peças. Dentro da casa, ele mostra os móveis, os pisos e as cores.
 - **Desfazer** e **Refazer**, embaixo à direita.
-- **Girar** e **Menu**, em cima à direita. Com uma peça na mão, aparecem também **Perto** e **Longe**. No Menu ficam o som, os ajustes, a
+- **Girar** e **Menu**, em cima à direita. Com uma peça na mão, aparecem também **Perto** e **Longe**. No Menu ficam **Salvar** e **Carregar**, o som, os ajustes, a
   ajuda e o caminho para o largo.
 
 ## Construir
@@ -260,11 +258,14 @@ A música muda com a hora, o tempo e a festa. Chegue perto para ouvir.
 
 ## O que fica salvo
 
-O jogo salva sozinho, neste computador e neste navegador. Não há conta nem envio de dados.
+O jogo se guarda sozinho, neste computador e neste navegador. Não há conta nem envio de dados. **Continuar**, na tela inicial, volta para onde você parou.
 
-- Limpar os dados do navegador apaga o terreno.
+- **Salvar** guarda uma cópia do momento, em um de seis lugares. O botão está na tela inicial e no Menu do jogo.
+- **Carregar** abre um jogo salvo. A cópia continua salva, e dá para apagar as que você não quer mais.
+- **Novo jogo** começa outro terreno. O jogo de antes aparece em **Carregar**, guardado sozinho. Só o último fica ali: para não perder um jogo, salve.
+
+- Limpar os dados do navegador apaga todos os jogos.
 - Em outro navegador, ou em outro computador, começa um terreno novo.
-- **Começar do zero**, na tela inicial, guarda o terreno de antes, e **Voltar ao anterior** o traz de volta. Só o último fica guardado.
 
 ## Jogo lento
 
