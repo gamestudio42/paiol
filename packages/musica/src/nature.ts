@@ -15,7 +15,7 @@ const BEDS = {
 } as const;
 type Bed = keyof typeof BEDS;
 
-const VOICES = ['galo-1', 'galo-2', 'galinhas', 'boi', 'carro-de-boi', 'trovao', 'cachorro', 'machado', 'bigorna', 'cascos', 'sino', 'quero-quero', 'pomba', 'bem-te-vi-1', 'bem-te-vi-2'] as const;
+const VOICES = ['galo-1', 'galo-2', 'galinhas', 'boi', 'carro-de-boi', 'trovao', 'cachorro', 'machado', 'bigorna', 'cascos', 'sino', 'quero-quero', 'pomba', 'bem-te-vi-1', 'bem-te-vi-2', 'canario-1', 'canario-2', 'canario-3'] as const;
 export type Voice = (typeof VOICES)[number];
 
 const clamp = (x: number): number => Math.max(0, Math.min(1, x));
@@ -43,7 +43,8 @@ function bedsAt({ hour, night, rain, dry, fire = 0, water = 0 }: Moment, gust: n
 
 /** What may be heard now and then. `every` is the usual wait, in seconds. */
 const CALLS: readonly { voices: readonly Voice[]; every: number; volume: number; far: number; when: (m: Moment) => boolean }[] = [
-  { voices: ['bem-te-vi-1', 'bem-te-vi-2'], every: 26, volume: 0.3, far: 5000, when: (m) => m.night < 0.3 && m.rain < 0.3 && m.hour < 0.6 },
+  // One far in the woods. The ones in sight sing by themselves.
+  { voices: ['bem-te-vi-1', 'bem-te-vi-2'], every: 70, volume: 0.12, far: 4200, when: (m) => m.night < 0.3 && m.rain < 0.3 && m.hour < 0.6 },
   { voices: ['pomba'], every: 40, volume: 0.2, far: 1500, when: (m) => m.night < 0.3 && m.rain < 0.2 },
   { voices: ['quero-quero'], every: 75, volume: 0.13, far: 3200, when: (m) => m.rain < 0.3 },
   { voices: ['galinhas'], every: 34, volume: 0.4, far: 4500, when: (m) => !!m.hens && m.night < 0.3 && m.rain < 0.3 },

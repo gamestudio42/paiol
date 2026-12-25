@@ -1,5 +1,5 @@
 import { Musica } from '@paiol/musica';
-import type { Moment } from '@paiol/musica';
+import type { Moment, Voice } from '@paiol/musica';
 import { Ambience } from './ambience';
 import { AMOUNT } from './sounds';
 import type { Sounds, Volume } from './sounds';
@@ -45,6 +45,11 @@ export class Score {
   cheer(): void { if (this.live && this.musica && this.volumes.music !== 'off') this.musica.cheer(); else this.sounds.granted(); }
   /** One stroke of the church bell. */
   bell(volume: number): void { if (!this.musica?.nature.say('sino', 0.4 * volume)) this.sounds.bell(volume); }
+
+  /** Someone of the place sings, from some side. `near` is 1 beside the camera and 0 where it is no longer heard. */
+  sing(voice: Voice, volume: number, near: number, pan: number): void {
+    if (this.live && near > 0.02) this.musica?.nature.say(voice, volume * near ** 1.5, 2500 + near * 9000, 0, pan);
+  }
 
   private get live(): boolean { return this.sounds.context?.state === 'running'; }
 }

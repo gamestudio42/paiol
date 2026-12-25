@@ -8,6 +8,7 @@ O seu terreno continua valendo.
 
 - **Roça e horta.** Amendoim, cana roxa e abóbora na roça. Na horta, alface, couve, cenoura, berinjela, dois tomates, orégano e coentro, cada um na sua época. E chuchu na latada.
 - **Despensa com desenhos.** Cada comida guardada tem o seu, e a troca com o tropeiro também.
+- **Passarinhos.** Bem-te-vis e canários soltos pela vila, cada um com o seu canto.
 
 ## Alfa 0.1.0 (25 de dezembro de 2026)
 

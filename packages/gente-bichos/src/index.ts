@@ -21,4 +21,6 @@ export { AuctionLot } from './auction';
 export { nativityImages } from './nativity';
 export { Flock } from './flock';
 export type { Home } from './flock';
+export { Songbird } from './songbird';
+export type { Perch, SongbirdKind } from './songbird';
 export { still } from './still';

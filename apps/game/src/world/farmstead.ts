@@ -21,6 +21,7 @@ import { createLand, height, PLACE } from './land';
 import { createLife } from './life';
 import type { Life } from './life';
 import { Property } from './property';
+import { Songbirds } from './songbirds';
 import { Troop } from './troop';
 import { WalkMap } from './walk';
 import { Wear } from './wear';
@@ -33,6 +34,7 @@ export interface Farmstead {
   life: Life;
   festival: Festival;
   troop: Troop;
+  birds: Songbirds;
   /** Shows a state of the world: pieces, ground and the people who live there. */
   show(world: World, quiet?: boolean): void;
   /** Dust and all, when a part of the church is ready. */
@@ -58,10 +60,11 @@ export function createFarmstead(): Farmstead {
   const life = createLife();
   const festival = new Festival();
   const troop = new Troop();
+  const birds = new Songbirds(property);
   const wear = new Wear();
   const lamps = new Lamps();
   const land = createLand();
-  scene.add(land.mesh, b.mesh(), greenery.group, property.group, life.group, festival.group, troop.group, lamps.group);
+  scene.add(land.mesh, b.mesh(), greenery.group, property.group, life.group, festival.group, troop.group, lamps.group, birds.group);
   let before: World | null = null;
   // One lamp at the door and one for the fire: windows glow on their own.
   const lamp = new THREE.PointLight('#ffb45e', 0, 17, 1.6);
@@ -80,6 +83,7 @@ export function createFarmstead(): Farmstead {
     life,
     festival,
     troop,
+    birds,
     show(world, quiet = false) {
       const known = before;
       before = world;
@@ -98,6 +102,7 @@ export function createFarmstead(): Farmstead {
       festival.settle(world, walk);
       lamps.settle(world);
       troop.settle(walk, quiet);
+      birds.settle(world);
       const pieces = Object.values(world.pieces);
       const house = pieces.find((p) => p.type === 'house');
       if (house) {
@@ -145,6 +150,7 @@ export function createFarmstead(): Farmstead {
       property.update(dt, turn);
       life.open = property.isOpen;
       life.update(time, dt, haste, light.night > 0.8);
+      birds.update(time, dt, light.night > 0.4 || light.wet > 0.6);
       wear.update(dt);
     },
   };

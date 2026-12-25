@@ -364,6 +364,12 @@ function showWishes(): void {
 
 hands.onEnter = enter;
 indoors.onView = (view) => hud.showIndoors(view);
+/** How loud and from which side something of the place is heard: less from far, and nothing from a hundred metres. */
+const ear = new THREE.Vector3();
+place.birds.onSing = (voice, volume, at) => {
+  const near = clamp(1 - orbit.camera.position.distanceTo(at) / 95, 0, 1);
+  score.sing(voice, volume, near, clamp(ear.copy(at).project(orbit.camera).x, -1, 1) * 0.7);
+};
 place.property.onLand = (piece) => { sounds.land(piece.type); score.strum(); };
 /** Lets the view and the cards know which clearings are open. */
 function showClearings(): void {

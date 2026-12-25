@@ -47,7 +47,7 @@ THE SOFTWARE.
 
 ## Recorded sounds
 
-All under CC0 1.0 (public domain), credited as a courtesy. The strings are from *Black And Green Guitars* by Karoryfer Lecolds,
+All under CC0 1.0 (public domain), credited as a courtesy, except the canary, which is CC BY 4.0 and asks for the credit. The strings are from *Black And Green Guitars* by Karoryfer Lecolds,
 recorded by Brian Wood: https://github.com/sfzinstruments/karoryfer.black-and-green-guitars. The others are from Freesound.
 
 | File | Recording | By |
@@ -57,7 +57,8 @@ recorded by Brian Wood: https://github.com/sfzinstruments/karoryfer.black-and-gr
 | tarde | [Mineiros, Brasil: pássaros, brisa e cigarras](https://freesound.org/s/414413/) | samwd |
 | noite | [Night in the countryside in Brazil](https://freesound.org/s/777702/), Minas Gerais | felix.blume |
 | noite-seca | [Serrinha do Alambari night frogs](https://freesound.org/s/645706/) | MeliaRoger |
-| bem-te-vi-1 e 2 | [Bird.wav](https://freesound.org/s/391315/), assobio humano que imita o bem-te-vi | Forpus_Prod |
+| bem-te-vi-1 e 2 | [Bichofue](https://freesound.org/s/762877/), Cali, Colômbia | paolacruz84 |
+| canario-1, 2 e 3 | [Chinglo, jilguero y otras en la mañana de Abasto](https://freesound.org/s/791284/), Argentina, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), cut and filtered | Guillermo_de_La_Matera |
 | quero-quero | [quero-quero](https://freesound.org/s/240518/) | filipepin |
 | pomba | [Domestic Dove Coo](https://freesound.org/s/735366/) | haulaway |
 | galo-1 | [galo.wav](https://freesound.org/s/21711/), São Tomé das Letras | matiasromero |

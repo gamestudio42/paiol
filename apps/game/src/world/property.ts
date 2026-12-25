@@ -84,6 +84,10 @@ export class LookCache {
   }
 }
 
+const down = new THREE.Raycaster();
+const DOWN = new THREE.Vector3(0, -1, 0);
+const DOWN_FROM = new THREE.Vector3();
+
 interface Shown {
   view: PieceView;
   piece: PlacedPiece;
@@ -298,6 +302,14 @@ export class Property {
       if (hit && (!best || hit.distance < best.distance)) best = { id, point: hit.point, distance: hit.distance };
     }
     return best;
+  }
+
+  /** How high a piece is over a point of the ground, or null where it is not. */
+  topOf(id: PieceId, x: number, z: number): number | null {
+    const shown = this.shown.get(id);
+    if (!shown?.view.root.visible || shown.fall !== null || shown.glide) return null;
+    down.set(DOWN_FROM.set(x, 60, z), DOWN);
+    return down.intersectObject(shown.view.body, true)[0]?.point.y ?? null;
   }
 
   /** The space a piece takes where it belongs, whichever way it is turned, so what floats over it stays still. */

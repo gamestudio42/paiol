@@ -5,8 +5,8 @@ import type { Paint, Skin } from './clay';
 import { EYE } from './colors';
 import { living, skeletonOf } from './rig';
 
-export type BirdKind = 'hen' | 'rooster' | 'chick' | 'duck' | 'guinea' | 'turkey' | 'dove' | 'finch';
-export type BirdGesture = 'stand' | 'walk' | 'peck' | 'roost' | 'flap' | 'fly';
+export type BirdKind = 'hen' | 'rooster' | 'chick' | 'duck' | 'guinea' | 'turkey' | 'dove' | 'finch' | 'kiskadee';
+export type BirdGesture = 'stand' | 'walk' | 'peck' | 'roost' | 'flap' | 'fly' | 'sing';
 
 interface Feathers { readonly name: string; readonly body: string; readonly wing: string; readonly neck?: string; readonly tail?: string; readonly breast?: string; /** Bars or dots of this colour. */ readonly marks?: string; readonly beak?: string; readonly leg?: string }
 export const FEATHERS: Readonly<Record<BirdKind, readonly Feathers[]>> = {
@@ -25,6 +25,7 @@ export const FEATHERS: Readonly<Record<BirdKind, readonly Feathers[]>> = {
   turkey: [{ name: 'bronze', body: '#4a372c', wing: '#6b4c36', neck: '#a8605a', tail: '#5a4030', breast: '#5f4636', leg: '#b07a6a', beak: '#d9b98a' }],
   dove: [{ name: 'branca', body: '#fbf7f0', wing: '#f2ece2', leg: '#d9706a', beak: '#6b5a54' }, { name: 'rola', body: '#c9b2a0', wing: '#a98f7c', neck: '#b9a9b0', leg: '#c9706a', beak: '#5a4c46' }],
   finch: [{ name: 'canário-da-terra', body: '#f2c62e', wing: '#c9a02e', neck: '#f0922e', leg: '#a8846a', beak: '#8a7458' }, { name: 'joão-de-barro', body: '#b0703e', wing: '#96582c', breast: '#e6c69c', leg: '#8a6a52', beak: '#6b5644' }, { name: 'anu', body: '#2a2a33', wing: '#22222b', leg: '#33302f', beak: '#1f1d1f' }],
+  kiskadee: [{ name: 'bem-te-vi', body: '#8a6238', wing: '#7a5230', tail: '#7f5531', breast: '#f7cf1e', leg: '#2f2a28', beak: '#221e1d' }],
 };
 
 /** How big each one is next to a hen, and its shape. */
@@ -38,6 +39,7 @@ const SHAPES: Readonly<Record<BirdKind, Shape>> = {
   turkey: { size: 1.7, long: 1, neck: 1.25, leg: 1.12, fat: 1.12 },
   dove: { size: 0.62, long: 1.1, neck: 0.62, leg: 0.6, fat: 0.82 },
   finch: { size: 0.34, long: 1, neck: 0.5, leg: 0.8, fat: 0.85 },
+  kiskadee: { size: 0.52, long: 1.02, neck: 0.5, leg: 0.72, fat: 0.86 },
 };
 
 const B = { body: 0, neck: 1, legR: 2, legL: 3, wingR: 4, wingL: 5, tail: 6 } as const;
@@ -59,7 +61,9 @@ function build(kind: BirdKind, f: Feathers, plain: boolean): THREE.BufferGeometr
   const marked = (color: string): Paint => (!f.marks ? color : (_x, y, z) => ((kind === 'guinea' ? c.rng() < 0.3 : Math.abs(((y * 0.7 + z) * 22) % 1) < 0.45) ? f.marks! : color));
   const neckColor = f.neck ?? f.body;
   const breast = f.breast ?? f.body;
-  const body: Paint = f.breast ? (_x, y, z) => (z > 0.06 && y < y0 + 0.14 ? breast : f.body) : marked(f.body);
+  const tyrant = kind === 'kiskadee';
+  // Yellow all along the belly.
+  const body: Paint = tyrant ? (_x, y) => (y < y0 + 0.118 ? breast : f.body) : f.breast ? (_x, y, z) => (z > 0.06 && y < y0 + 0.14 ? breast : f.body) : marked(f.body);
   // The body is a boat: breast up front, tail high.
   c.skin(B.body, () => {
     c.tube([[y0 + 0.17, -0.2 * l, 0.03, 0.03, 0.03], [y0 + 0.125, -0.13 * l, 0.088 * w, 0.072, 0.075], [y0 + 0.095, -0.02 * l, 0.118 * w, 0.092, 0.092], [y0 + 0.1, 0.075 * l, 0.108 * w, 0.09, 0.092], [y0 + 0.125, 0.14 * l, 0.068 * w, 0.06, 0.07], [y0 + 0.15, 0.17 * l, 0.03, 0.03, 0.035]], 9, body);
@@ -68,7 +72,7 @@ function build(kind: BirdKind, f: Feathers, plain: boolean): THREE.BufferGeometr
   for (const side of [-1, 1] as const) {
     c.skin(side < 0 ? B.wingR : B.wingL, () => {
       const x = side * 0.1 * w;
-      const flying = kind === 'dove' || kind === 'finch' ? 1.25 : 1;
+      const flying = kind === 'dove' || kind === 'finch' || tyrant ? 1.25 : 1;
       c.loft([
         { at: [x * 0.98, y0 + 0.15, 0.1 * l], w: 0.012, f: 0.02, tilt: Math.PI / 2 },
         { at: [x * 1.12, y0 + 0.13, 0.03 * l], w: 0.026, f: 0.052, b: 0.06, tilt: Math.PI / 2 },
@@ -93,9 +97,9 @@ function build(kind: BirdKind, f: Feathers, plain: boolean): THREE.BufferGeometr
       // The fan.
       for (let i = 0; i < 11; i++) { const a = (i - 5) * 0.235; const p = (r: number, d: number): [number, number, number] => [Math.sin(a + d) * r, y0 + 0.13 + Math.cos(a + d) * r, back - 0.02 - r * 0.22]; c.triangles([...p(0.03, 0), ...p(0.22, -0.11), ...p(0.22, 0.11)], i % 2 ? tail : shadeOf(tail, 0.05)).triangles([...p(0.215, -0.11), ...p(0.262, -0.08), ...p(0.262, 0.08), ...p(0.215, -0.11), ...p(0.262, 0.08), ...p(0.215, 0.11)], '#d9c09a'); }
     } else {
-      const flat = kind === 'duck' || kind === 'dove' || kind === 'finch' || kind === 'guinea';
+      const flat = kind === 'duck' || kind === 'dove' || kind === 'finch' || tyrant || kind === 'guinea';
       const up = kind === 'guinea' ? -0.05 : flat ? 0.02 : 0.15;
-      const out = kind === 'dove' || kind === 'finch' ? 0.2 : flat ? 0.1 : 0.11;
+      const out = kind === 'dove' || kind === 'finch' || tyrant ? 0.2 : flat ? 0.1 : 0.11;
       for (let i = 0; i < 5; i++) { const x = (i - 2) * (flat ? 0.024 : 0.016); c.triangles([x * 0.5 - 0.014, y0 + 0.125, back + 0.02, x * 0.5 + 0.014, y0 + 0.13, back + 0.02, x * 1.5 + 0.01, y0 + 0.14 + up - Math.abs(i - 2) * 0.012, back - out, x * 0.5 - 0.014, y0 + 0.125, back + 0.02, x * 1.5 + 0.01, y0 + 0.14 + up - Math.abs(i - 2) * 0.012, back - out, x * 1.5 - 0.018, y0 + 0.13 + up - Math.abs(i - 2) * 0.012, back - out], i % 2 ? tail : shadeOf(tail, 0.05)); }
       if (!flat) c.tube([[y0 + 0.13, back + 0.03, 0.045, 0.045], [y0 + 0.2, back - 0.055, 0.022, 0.045], [y0 + 0.27, back - 0.1, 0.006, 0.03]], 5, tail);
     }
@@ -107,16 +111,24 @@ function build(kind: BirdKind, f: Feathers, plain: boolean): THREE.BufferGeometr
   const bend: Skin = (_x, y, z) => between(B.body, B.neck, smooth(-0.03, 0.06, y - ny + (z - nz) * 0.4));
   c.skin(bend, () => {
     const thin = kind === 'turkey' || kind === 'guinea' || f.name === 'pescoço pelado' ? 0.72 : kind === 'duck' ? 0.85 : 1;
-    c.tube([[ny - 0.05, nz - 0.045, 0.07 * w, 0.07, 0.07], [ny + 0.05 * s.neck, nz + 0.015, 0.05 * thin, 0.05 * thin, 0.055 * thin], [top - 0.02, fore - 0.012, 0.034 * thin, 0.035 * thin, 0.036 * thin]], 8, neckColor === f.body ? body : neckColor, { rough: kind === "rooster" ? (r: number, i: number) => (r === 1 ? (i % 2 ? 0.16 : -0.04) : 0) : undefined });
+    c.tube([[ny - 0.05, nz - 0.045, 0.07 * w, 0.07, 0.07], [ny + 0.05 * s.neck, nz + 0.015, 0.05 * thin, 0.05 * thin, 0.055 * thin], [top - 0.02, fore - 0.012, 0.034 * thin, 0.035 * thin, 0.036 * thin]], 8, tyrant ? (_x, y, z) => (z < nz - 0.012 + (y - ny) * 0.45 ? f.body : y > ny + 0.04 ? '#fbf6ea' : breast) : neckColor === f.body ? body : neckColor, { rough: kind === "rooster" ? (r: number, i: number) => (r === 1 ? (i % 2 ? 0.16 : -0.04) : 0) : undefined });
   });
   c.skin(B.neck, () => {
     const head = kind === 'turkey' ? '#c9706a' : kind === 'guinea' ? '#cfe0e6' : f.name === 'pescoço pelado' ? '#b5532c' : f.neck ?? f.body;
     const r = young ? 0.056 : 0.043;
-    c.ball(r, head, 0, top + 0.012, fore + 0.004, [0.88, 0.95, 1.08], 1, 0.04);
+    if (tyrant) {
+      // White, with a black mask over the eyes and a black cap. Between the two, the white brow that tells who it is.
+      c.ball(0.052, '#fbf6ea', 0, top + 0.012, fore, [0.92, 0.95, 1.12], 2, 0.03);
+      c.ball(0.052, '#1f1b1a', 0, top + 0.011, fore + 0.002, [0.97, 0.3, 1.17], 2, 0.02);
+      c.ball(0.044, '#1f1b1a', 0, top + 0.044, fore - 0.004, [0.86, 0.52, 1.1], 1, 0.02);
+      c.ball(0.016, '#f7cf1e', 0, top + 0.064, fore - 0.006, [0.7, 0.4, 1.7], 0, 0.02);
+    } else c.ball(r, head, 0, top + 0.012, fore + 0.004, [0.88, 0.95, 1.08], 1, 0.04);
     const beak = f.beak ?? '#efb13b';
     if (kind === 'duck') c.tube([[top + 0.012, fore + 0.03, 0.02, 0.014], [top - 0.002, fore + 0.07, 0.022, 0.007], [top - 0.004, fore + 0.105, 0.019, 0.005]], 6, beak);
+    else if (tyrant) c.add(new THREE.ConeGeometry(0.017, 0.075, 5).rotateX(Math.PI / 2 + 0.06).translate(0, top + 0.008, fore + 0.088), beak);
     else c.add(new THREE.ConeGeometry(young ? 0.013 : 0.016, young ? 0.032 : 0.048, 4).rotateX(Math.PI / 2 + 0.12).translate(0, top + 0.006, fore + r + 0.014), beak);
-    for (const side of [-1, 1]) c.ball(young ? 0.0105 : 0.0085, EYE, side * r * 0.8, top + 0.02, fore + 0.02, [0.5, 1, 1], 0, 0);
+    for (const side of [-1, 1]) if (tyrant) c.ball(0.009, '#f4ecd8', side * 0.047, top + 0.013, fore + 0.022, [0.4, 0.8, 0.8], 0, 0);
+    else c.ball(young ? 0.0105 : 0.0085, EYE, side * r * 0.8, top + 0.02, fore + 0.02, [0.5, 1, 1], 0, 0);
     const red = '#d8332a';
     if (kind === 'hen' || kind === 'rooster') {
       const g = kind === 'rooster' ? 1.75 : 1;
@@ -256,6 +268,14 @@ export class Bird {
         goal[7] = 0.85;
         goal[8] = 0.35 + sin(m * 26) * 0.6;
         quick = 30;
+        break;
+      case 'sing':
+        // Beak up, the whole body in it.
+        goal[1] = -0.22 + sin(m * 13) * 0.05;
+        goal[2] = -0.5 + sin(m * 13) * 0.14;
+        goal[4] = 0.008;
+        goal[7] = 0.1;
+        quick = 22;
         break;
       case 'fly':
         goal[0] = 0;

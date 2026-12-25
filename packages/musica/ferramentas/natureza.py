@@ -1,4 +1,4 @@
-"""Recorta e limpa as gravações CC0 do Freesound (lista em CREDITOS.md). Uso: python natureza.py <pasta com <id>.mp3> <saída>"""
+"""Recorta e limpa as gravações do Freesound (lista em CREDITOS.md). Uso: python natureza.py <pasta com <id>.mp3> <saída> [só estes nomes]"""
 import json, os, subprocess, sys
 from concurrent.futures import ThreadPoolExecutor
 import numpy as np
@@ -36,8 +36,12 @@ SHOTS = {
     'sino': (153580, 20.0, 25.0, 170, 3400, .5, .004, 1.8),
     'quero-quero': (240518, 0.0, 2.3, 700, 9000, .35, .02, .1),
     'pomba': (735366, .85, 3.5, 250, 2500, .4, .05, .3),
-    'bem-te-vi-1': (391315, 1.7, 3.2, 1200, 9000, .35, .05, .2),
-    'bem-te-vi-2': (391315, 7.4, 9.0, 1200, 9000, .35, .05, .2),
+    'bem-te-vi-1': (762877, 1.04, 2.35, 1700, 10000, .4, .02, .25),
+    # The same bird leaving the first word out, as they do.
+    'bem-te-vi-2': (762877, 1.37, 2.35, 1700, 10000, .4, .02, .25),
+    'canario-1': (791284, 4.15, 8.45, 3800, 11000, .35, .1, .25),
+    'canario-2': (791284, 11.5, 17.0, 3800, 11000, .35, .1, .3),
+    'canario-3': (791284, 28.9, 32.8, 3800, 11000, .35, .1, .25),
 }
 
 
@@ -77,5 +81,8 @@ def shot(item):
     return name, round(len(x) / SR, 4)
 
 
+only = sys.argv[3:]
+if only:
+    LOOPS, SHOTS = ({k: v for k, v in d.items() if k in only} for d in (LOOPS, SHOTS))
 with ThreadPoolExecutor(4) as pool:
     print(json.dumps({'loops': dict(pool.map(loop, LOOPS.items())), 'shots': dict(pool.map(shot, SHOTS.items()))}, indent=1))
