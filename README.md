@@ -24,7 +24,7 @@
   <a href="https://gamestudio42.github.io/paiol/"><img src="docs/screenshots/cover.jpg" alt="A farmstead seen from above: the house with a blue porch, the paiol under straw, the well, the mango tree and the family in the yard" width="800"></a>
 </p>
 
-> **Alpha 0.1.1.** The whole year, the village and the feasts are in. The balance is still being tested, and things may
+> **Alpha 0.2.0.** The whole year, the village and the feasts are in. The balance is still being tested, and things may
 > change or break.
 
 ## Manual

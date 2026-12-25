@@ -2,7 +2,13 @@
 
 Paiol, de Game Studio 42. A versão mais nova fica no topo.
 
-## Alfa 0.1.1 (25 de dezembro de 2026)
+Como o número anda:
+- **0.1.1, 0.1.2...**: correções;
+- **0.2, 0.3...**: um lote grande de novidades;
+- **beta**: todo o conteúdo dentro, só polimento;
+- **1.0**: o lançamento.
+
+## Alfa 0.2.0 (25 de dezembro de 2026)
 
 O seu terreno continua valendo.
 
