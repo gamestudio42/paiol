@@ -1,0 +1,234 @@
+# Manual do Paiol
+
+Interior de São Paulo, por volta de 1890. Uma família chega com um carro de boi, uma casa simples e um terreno vazio. Você
+monta a propriedade peça por peça, a família cuida do trabalho, e o lugar vira vila.
+
+Não tem dinheiro para gastar nas peças, prazo nem fim de jogo. Dá para jogar inteiro com o mouse.
+
+- [Instalar no computador](#instalar-no-computador)
+- [Os primeiros minutos](#os-primeiros-minutos)
+- [Controles](#controles)
+- [A tela](#a-tela)
+- [Construir](#construir)
+- [Por dentro da casa](#por-dentro-da-casa)
+- [O ano na roça](#o-ano-na-roça)
+- [Roça e terra](#roça-e-terra)
+- [Comida e despensa](#comida-e-despensa)
+- [Pedidos da família](#pedidos-da-família)
+- [Vizinhos, ofícios e clareiras](#vizinhos-ofícios-e-clareiras)
+- [Tropeiro e venda](#tropeiro-e-venda)
+- [Igreja e festas](#igreja-e-festas)
+- [O que fica salvo](#o-que-fica-salvo)
+- [Jogo lento](#jogo-lento)
+
+## Instalar no computador
+
+1. Abra **[gamestudio42.github.io/paiol](https://gamestudio42.github.io/paiol/)** no Chrome ou no Edge.
+2. Espere aparecer **Pronto para jogar sem internet**, na tela inicial.
+3. Clique em **Instalar no computador** e confirme. Se o botão não aparecer, use o ícone de instalar na barra de endereço.
+
+O Paiol ganha um ícone próprio, abre em uma janela só dele e funciona sem internet. Quando sai uma versão nova, o botão passa a
+ser **Usar a versão nova**, e o terreno continua como estava.
+
+## Os primeiros minutos
+
+1. Clique em **Começar**. A casa já está no terreno, e é outubro, época de plantar.
+2. Abra **Construir**, no meio da parte de baixo da tela, e ponha uma **Roça**, em Plantio. Arraste para desenhar o contorno, ou
+   clique para um tamanho pronto. A família prepara a terra e planta sozinha.
+3. Ponha um **Paiol**, em Casa. Milho e feijão duram bem mais nele do que dentro de casa.
+4. Olhe a plaquinha em cima da casa: é um pedido da família. Clique na casa para ver os outros.
+5. Clique no calendário, no canto de cima à esquerda, para acelerar ou parar o tempo.
+
+Quer ver um lugar já montado? Na tela inicial, escolha **Cantinho pronto**. O seu terreno fica guardado.
+
+## Controles
+
+| Mouse | O que faz |
+| --- | --- |
+| Clique | Escolhe uma peça. Na casa, abre a ficha da família; na roça, o que plantar |
+| Dois cliques na casa | Entra, para mobiliar |
+| Arrastar | Anda pela vila. Para mudar uma peça de lugar, clique nela antes e depois arraste |
+| Rodinha | Chega perto e afasta. Com a peça na mão, gira a peça |
+| Arrastar com o botão direito | Gira e inclina a vista |
+| Puxar as setas claras | Estica a casa, o quarto e o paiol |
+| Arrastar com a rodinha | Anda com a peça na mão |
+| Mouse na borda da tela | A vista desliza, com a peça na mão |
+
+| Tecla | O que faz |
+| --- | --- |
+| `W` `A` `S` `D` | Andar |
+| `Q` `E` | Girar a vista |
+| `T` `G` | Inclinar a vista |
+| `+` `−` | Perto e longe |
+| `R` | Girar a peça |
+| `Alt` | Soltar do ímã |
+| `Shift` | Segurar e clicar põe várias iguais |
+| `Delete` | Desmontar |
+| `Esc` | Largar a peça ou sair da casa |
+| `Espaço` | Parar e soltar o tempo |
+| `H` | Esconder os botões |
+| `Ctrl Z`, `Ctrl Y` | Desfazer e refazer |
+
+A mesma lista está no jogo, em **Menu**, **Ajuda**.
+
+## A tela
+
+- **Calendário**, em cima à esquerda: o mês, o dia, a estação e, no bastidor bordado, a hora e o céu. Clique para ver o ano inteiro
+  e mudar a velocidade do tempo.
+- **Pedidos**, **Despensa** e **Vizinhos**, embaixo à esquerda: o que as famílias queriam, o que há para comer e quem mora na vila.
+- **Construir**, no meio: todas as peças. Dentro da casa, ele mostra os móveis, os pisos e as cores.
+- **Desfazer** e **Refazer**, embaixo à direita.
+- **Girar** e **Menu**, em cima à direita. Com uma peça na mão, aparecem também **Perto** e **Longe**. No Menu ficam o som, os ajustes, a
+  ajuda e o caminho para o largo.
+
+## Construir
+
+![O menu Construir aberto, com as bandeirinhas de chita](screenshots/build.jpg)
+
+São cerca de 160 peças, em oito grupos: Casa, Bichos, Plantio, Comida, Ofícios, Terreiro, Largo e Festa. Dá para procurar pelo nome.
+
+- **Encostar.** Quarto, varanda e cozinha encostam nas paredes marcadas, e o telhado se emenda sozinho. Se a casa sai do lugar, o que
+  está encostado vai junto.
+- **Esticar.** Clique na casa, no quarto ou no paiol e puxe as setas claras.
+- **Desenhar.** Roça, horta, pasto, cercas e caminhos se desenham no chão, arrastando.
+- **Alinhar.** O ímã alinha a peça com as construções vizinhas. Desligue em **Ímã ligado**, ou segure `Alt`.
+- **Pintar.** Clique na casa e depois em **Pintar**, para escolher a cor das paredes e das portas, e palha ou telha.
+- **Errou?** **Desfazer** volta atrás. A primeira casa não se desmonta, porque tem gente morando.
+
+Algumas oficinas só aparecem quando chega alguém que conhece o ofício.
+
+## Por dentro da casa
+
+![A casa sem o telhado, com cozinha, quarto e sala mobiliados](screenshots/inside.jpg)
+
+Dê dois cliques na casa, no quarto ou na cozinha. O telhado sai, e você mexe em tudo: mais de cem móveis e objetos para cozinha,
+sala, quarto e ateliê, seis pisos, doze cores e paredes para dividir os cômodos. Móvel não tampa porta.
+**Sair da casa**, em cima, volta ao terreiro.
+
+## O ano na roça
+
+![O calendário bordado, com um desenho para cada mês](screenshots/calendar.jpg)
+
+Cada mês passa como um dia típico dele, do amanhecer à noite, em cinco minutos. O ano leva cerca de uma hora no tempo normal, e
+o tempo rápido anda quatro vezes mais depressa.
+
+| Mês | O que acontece |
+| --- | --- |
+| Outubro | A chuva volta. Hora de plantar |
+| Novembro | O tropeiro passa antes das águas grandes. Começa a manga |
+| Dezembro | A folia de Reis sai cantando |
+| Janeiro | Dia de Reis e primeira colheita de feijão |
+| Fevereiro | Dá para plantar mais um feijão |
+| Março | Começa a colheita do milho |
+| Abril | O tropeiro volta |
+| Maio | Esfria. Dia do porco e começo do café |
+| Junho | Fogueira de São João |
+| Julho | Lenha e linguiça |
+| Agosto | O tropeiro volta. Carne de sol |
+| Setembro | A laranjeira floresce |
+
+As **águas** são os meses de chuva; a **seca** é fria e tem neblina de manhã. A chuva não estraga a lavoura.
+
+## Roça e terra
+
+![A roça de milho no ponto, ao lado da casa](screenshots/harvest.jpg)
+
+A família prepara a terra, planta, capina e colhe. Você escolhe o plano: clique na roça e diga o que vai nela em cada um dos próximos
+três anos. Depois o plano se repete.
+
+| Cultura | Planta | Colhe | Efeito na terra |
+| --- | --- | --- | --- |
+| Milho | outubro a dezembro | março a maio | cansa |
+| Feijão | outubro e novembro; fevereiro e março | janeiro e fevereiro; maio e junho | recupera |
+| Mandioca | outubro e novembro | de maio a novembro, aos poucos | cansa um pouco |
+| Descanso | | | recupera mais |
+
+Repetir a mesma cultura rende menos. Trocar milho por feijão, ou deixar a terra descansar, traz a força de volta. O chiqueiro
+transforma sobras em adubo, e o adubo volta para a roça cansada.
+
+## Comida e despensa
+
+A família come um pouco de cada coisa, sempre o mais velho primeiro. Quanto mais variada a comida, melhor a mesa: **simples**,
+**boa** ou **farta**. Se faltar, os vizinhos e a mata completam o prato. Ninguém passa fome.
+
+- **Direto do terreiro:** verdura da horta, ovos do galinheiro, leite do pasto e fruta das árvores, cada uma no seu tempo.
+- **Paiol:** milho e feijão duram uns dez meses nele, contra quatro dentro de casa.
+
+| Construção | Faz | Precisa de | Quando |
+| --- | --- | --- | --- |
+| Monjolo | Farinha | milho ou mandioca sobrando | o ano todo, sozinho |
+| Queijaria | Queijo | pasto | o ano todo |
+| Casa do tacho | Doces | fruta sobrando | o ano todo |
+| Café | Café | nada | maio a setembro |
+| Defumador | Linguiça e toucinho | chiqueiro | maio e julho |
+| Varal de carne | Carne de sol | pasto | abril e agosto |
+
+Na **Despensa** dá para ver o que há guardado e por que uma construção está parada.
+
+## Pedidos da família
+
+![A ficha da família, com o retrato em bonecos de pano](screenshots/family.jpg)
+
+Cada família tem os seus: uma horta perto de casa, um banco na sombra da mangueira, ver o paiol cheio. Os pedidos aparecem na
+plaquinha em cima da casa e em **Pedidos**, e nunca vencem. Com o tempo, a mesa boa e os pedidos atendidos, a família deixa a casa arrumada e
+depois prospera, e isso aparece na casa e na roupa.
+
+## Vizinhos, ofícios e clareiras
+
+Quando a mesa vai bem por alguns meses, outras famílias querem morar perto, até onze. O aviso chega nas **Notícias**: escolha
+quem chamar e ponha a casa. Cada família tem um ofício:
+
+| Quem chega | O que muda na vila |
+| --- | --- |
+| Carpinteiro | Reforça o paiol, e o milho dura mais |
+| Oleiro | Faz telha para trocar os telhados de palha |
+| Ferreiro | Com boa ferramenta, a roça rende metade a mais |
+| Vendeiros | Abrem uma venda, com troca o ano todo |
+| Queijeiros, doceiros, gente do café, mestres da linguiça e moleiros | Rendem mais da sua comida para todo mundo |
+| Açougueiros | Carne fresca, e mais linguiça e carne de sol |
+| Curtidores | Fazem o couro dos sapatos |
+| Sapateiros | Calçam cada família da vila |
+
+Na época da colheita, os vizinhos vêm ajudar: é o **mutirão**. Com mais vizinhos, aparece **A mata pode abrir**, e uma
+clareira nova vira sítio, com espaço para casa, roça e pasto. São três ao todo.
+
+## Tropeiro e venda
+
+O tropeiro chega ao largo em abril, agosto e novembro, e fica até o fim da tarde. Ele compra o que sobra na despensa e traz tachos de
+ferro, pano, sal, couro e sapatos. A venda, quando existe, troca o ano todo. Perder uma visita não custa nada.
+
+## Igreja e festas
+
+![A vila reunida na frente da igreja enfeitada para a quermesse](screenshots/quermesse.jpg)
+
+O **largo** fica depois da porteira. A igreja sobe em seis partes, com a ajuda da vila: paredes, telhado e altar, torres, sinos, piso e
+pintura. Você escolhe o padroeiro, e o mês dele é o da quermesse.
+
+| Festa | Quando |
+| --- | --- |
+| Folia de Reis | Do entardecer de dezembro ao amanhecer de janeiro |
+| Janta de Reis | Janeiro |
+| São João | Junho, no entardecer e à noite |
+| Quermesse | No mês do padroeiro, no largo |
+| Missa | Ao amanhecer, com a igreja já coberta |
+
+A música muda com a hora, o tempo e a festa. Chegue perto para ouvir.
+
+## O que fica salvo
+
+O jogo salva sozinho, neste computador e neste navegador. Não há conta nem envio de dados.
+
+- Limpar os dados do navegador apaga o terreno.
+- Em outro navegador, ou em outro computador, começa um terreno novo.
+- **Começar do zero**, na tela inicial, guarda o terreno de antes, e **Voltar ao anterior** o traz de volta. Só o último fica guardado.
+
+## Jogo lento
+
+1. No jogo, abra **Menu**, **Ajustes**, e clique em **Escolher a melhor qualidade**.
+2. Em notebook, ligue o carregador.
+3. Muitos notebooks têm duas placas de vídeo, e o navegador pode estar usando a mais fraca. No Chrome, abra
+   `chrome://flags/#force-high-performance-gpu`, mude **Force High Performance GPU** para **Enabled** e clique em **Relaunch**. Para
+   voltar atrás, escolha **Default**.
+
+Achou um problema? [Conte aqui](https://github.com/gamestudio42/paiol/issues/new/choose), em português ou inglês. A página é pública: não escreva
+dados pessoais.
