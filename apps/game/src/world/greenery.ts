@@ -6,10 +6,9 @@ import { clearingEdge, CLEARINGS } from './clearings';
 import type { Clearing } from './clearings';
 import { BowingTrees } from './bowing';
 import type { Sight } from './bowing';
-import { bare, groundColor, height, LARGO, PLACE, tilled, WORLD, woodsEdge } from './land';
+import { bare, groundColor, height, LARGO, WORLD, woodsEdge } from './land';
 import { Plant } from './plants';
 import type { Lobe } from './plants';
-import { FieldView } from './crops';
 import { plantMaterial } from './wind';
 import type { Month } from '@paiol/ano';
 
@@ -87,8 +86,6 @@ export interface Greenery {
   clear(open: readonly Clearing[], atOnce: boolean): void;
   /** With `sight`, the trees between the view and the ground to build on bow out of the way. */
   update(dt: number, sight: Sight | null): void;
-  /** The neighbour's corn, over the fence. */
-  corn: FieldView;
 }
 
 export function createGreenery(): Greenery {
@@ -238,12 +235,6 @@ export function createGreenery(): Greenery {
   });
   for (const [x, z, s, t] of [[2.6, -21.6, 1.05, 0], [4.9, -21.2, 0.85, 1.7], [4, -23.6, 0.95, 3], [6.8, -22.6, 1.1, 4.4], [0.4, -22.6, 0.8, 5]] as const) single(bananaPlant(Math.round(x * 10) + 90).geometry(), x, z, t, s);
 
-  // ---- The neighbour's corn field.
-  const { x, z, w, d } = PLACE.corn;
-  const [hw, hd] = [w / 2, d / 2];
-  const corn = new FieldView([{ x: x - hw, z: z - hd }, { x: x + hw, z: z - hd }, { x: x + hw, z: z + hd }, { x: x - hw, z: z + hd }], height);
-  group.add(corn.group);
-
   // ---- Grass and flowers.
   group.add(...sown(meadow()), ...inSquares(blossomsOf()).map((spots) => instanced(flower, petals, spots, false)));
 
@@ -264,7 +255,6 @@ export function createGreenery(): Greenery {
       for (const view of views) view.update(dt);
       bowing.update(dt, sight, views.filter((v) => v.open).map((v) => v.clearing));
     },
-    corn,
     setMonth: (month) => {
       for (const { mesh, spots } of bloomers) {
         spots.forEach((s, i) => {
@@ -444,7 +434,7 @@ function meadow(clearing?: Clearing): Spot[] {
       const pz = z + (R() - 0.5) * step * 1.3;
       const keep = R();
       if (clearing ? clearingEdge(clearing, px, pz) > 2.5 || isHome(px, pz) : woodsEdge(px, pz) > 2.5) continue;
-      const earth = Math.max(bare(px, pz), tilled(px, pz));
+      const earth = bare(px, pz);
       if (earth > 0.45 + keep * 0.25) continue;
       const wild = smoothstep(0.35, 0.8, noise(px / 5 + 15, pz / 5)) * 0.55 + smoothstep(16, 28, Math.min(...[{ x: 0, z: 0 }, LARGO, ...open].map((c) => Math.hypot(px - c.x, pz - c.z)))) * 0.55;
       const s = (0.62 + wild + R() * 0.3) * (1 - earth * 0.7);
@@ -498,7 +488,7 @@ function blossomsOf(clearing?: Clearing): Spot[] {
     const r = Math.sqrt(R()) * (clearing ? 24 : 34);
     const x = Math.cos(a) * r + (clearing?.x ?? 0);
     const z = Math.sin(a) * r + (clearing?.z ?? (i < 2600 ? 0 : LARGO.z));
-    if (noise(x / 3.2 + 80, z / 3.2) < 0.6 || (clearing ? clearingEdge(clearing, x, z) > -1 || isHome(x, z) : woodsEdge(x, z) > -1) || Math.max(bare(x, z), tilled(x, z)) > 0.12) continue;
+    if (noise(x / 3.2 + 80, z / 3.2) < 0.6 || (clearing ? clearingEdge(clearing, x, z) > -1 || isHome(x, z) : woodsEdge(x, z) > -1) || bare(x, z) > 0.12) continue;
     const s = 0.8 + R() * 0.6;
     spots.push({ x, y: height(x, z), z, r: s, h: s, turn: a, color: colors[Math.floor(noise(x / 6 + 5, z / 6 + 33) * 4.99)]! });
   }

@@ -13,7 +13,6 @@ export const LARGO = { x: 2, z: 45, width: 46, depth: 35 } as const;
 
 /** What the player does not move. */
 export const PLACE = {
-  corn: { x: 26, z: -4, w: 8, d: 15 },
   gate: { x: 0.8, z: 20.4 },
 } as const;
 
@@ -55,18 +54,12 @@ export function woodsEdge(x: number, z: number, open: readonly Clearing[] = []):
   return edge;
 }
 
-const inside = (x: number, z: number, p: { x: number; z: number; w: number; d: number }, soft: number): number =>
-  1 - smoothstep(-soft, soft, Math.max(Math.abs(x - p.x) - p.w / 2, Math.abs(z - p.z) - p.d / 2));
-
 /** Bare earth of the road, 0..1. The trails to the clearings come from use, in `wear.ts`. */
 export function bare(x: number, z: number): number {
   if (pathDistance(x, z) > 3) return 0; // Past the reach of the noise below.
   const n = (noise(x / 1.7, z / 1.7) - 0.5) * 1.5 + (noise(x / 0.55 + 9, z / 0.55) - 0.5) * 0.5;
   return 1 - smoothstep(0.5, 1.7, pathDistance(x, z) + n * 0.45);
 }
-
-/** Tilled soil of the corn field, 0..1. */
-export const tilled = (x: number, z: number): number => inside(x, z, PLACE.corn, 0.5);
 
 /** How dark the earth is here, 0..1. */
 const earthTint = (x: number, z: number): number => lerp(0.2, 0.9, noise(x / 2.4, z / 2.4 + 20));
@@ -95,7 +88,7 @@ export function groundColor(x: number, z: number, out = new THREE.Color(), open:
     out.g = lerp(out.g, g, earth);
     out.b = lerp(out.b, b, earth);
   }
-  return out.lerp(SOIL, tilled(x, z) * 0.95);
+  return out;
 }
 
 const TEXTURE_SIZE = 1152;

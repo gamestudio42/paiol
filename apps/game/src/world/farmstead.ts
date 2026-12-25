@@ -11,7 +11,6 @@ import { FENCE } from './boundary';
 import type { Sight } from './bowing';
 import { Builder } from './builder';
 import { buildFence, buildGate } from './buildings';
-import type { Growing } from './crops';
 import { createGreenery } from './greenery';
 import type { Greenery } from './greenery';
 import { Festival } from './festival';
@@ -47,14 +46,6 @@ export interface Farmstead {
 const { gate } = PLACE;
 /** How dry the grass is, January to December. */
 const DRYNESS = [0, 0, 0.05, 0.15, 0.35, 0.55, 0.75, 0.95, 0.8, 0.25, 0.05, 0];
-
-/** The field over the fence keeps the usual calendar: planted in October, picked in April. */
-function neighbourCorn(month: number): Growing {
-  const age = [3, 4, 5, 6, 7, 8, 9, 10, 11, 0, 1, 2][month - 1]!;
-  const growth = [0.05, 0.3, 0.65, 0.9, 1, 1, 1][age] ?? 0;
-  const standing = age <= 6;
-  return { crop: 'corn', height: standing ? growth : 0, gold: age === 5 ? 0.7 : age === 6 ? 1 : 0, richness: 0.8, dug: standing ? 1 : 0.4, sown: 1, picked: standing ? 0 : 1, weeds: standing ? 0 : 0.4 };
-}
 
 /** Puts the whole place together: land, plants, what the player built and who lives in it. */
 export function createFarmstead(): Farmstead {
@@ -134,7 +125,6 @@ export function createFarmstead(): Farmstead {
       if (month === monthOf(year.months)) return;
       month = monthOf(year.months);
       greenery.setMonth(monthOf(year.months));
-      greenery.corn.aim(neighbourCorn(month), atOnce);
     },
     update(time, dt, turn, sight, haste, light) {
       const flicker = 0.9 + 0.1 * Math.sin(time * 9.1) * Math.sin(time * 5.3 + 1);
@@ -145,7 +135,6 @@ export function createFarmstead(): Farmstead {
       season.wet.value = light.wet;
       const dry = DRYNESS[month - 1] ?? 0;
       season.dry.value += (dry - season.dry.value) * (dt ? 1 - Math.exp(-dt * 0.5) : 1);
-      greenery.corn.update(dt);
       greenery.update(dt, sight);
       land.update();
       windTime.value = time;
