@@ -5,12 +5,14 @@ import { createRng } from '../core/random';
 import { Builder } from './builder';
 import { Herd } from './herd';
 import { Bird, lookOf, Person } from '@paiol/gente-bichos';
-import type { Feet } from '@paiol/gente-bichos';
+import type { Feet, Look } from '@paiol/gente-bichos';
 import type { Farm, Standing, Year } from '@paiol/ano';
-import { householdsOf, isShod, lightAt, yearFor } from '@paiol/ano';
-import type { Household } from '@paiol/ano';
-import { behind, chimneys, choppingSpot, dutiesOf, postsOf, wayIn } from './household';
+import { babyOf, carrierOf, headOf, householdsOf, isShod, lightAt, membersOf, yearFor } from '@paiol/ano';
+import type { Household, Member } from '@paiol/ano';
+import { behind, beside, chimneys, choppingSpot, dutiesOf, isSame, postsOf, wayIn } from './household';
 import type { Chore, Post, Who } from './household';
+import { figureOf } from './kin';
+import type { Figure } from './kin';
 import { height } from './land';
 import { isFeastPiece } from '../year/stores';
 import { DARK_WOOD, WOOD } from './palette';
@@ -21,6 +23,8 @@ import { grownBy, STORE_FRONT, WORKSHOPS } from './workshops';
 
 /** Metres per second, and a different moment for each one. */
 const PACES: Readonly<Record<Who, number>> = { mother: 1.45, father: 1.5, grandmother: 0.95, child: 2.2 };
+/** Short legs take their time. */
+const paceOf = ({ who }: Pick<Member, 'who'>, { age }: Figure): number => (who === 'child' && age !== undefined ? Math.min(PACES.child, 1.2 + age * 0.14) : PACES[who]);
 /** Name of the family that is here from the start. */
 const FIRST = 'Silva';
 
@@ -38,18 +42,30 @@ class Villager {
   private z = 0;
   private turn = 0;
 
-  constructor(readonly who: Who, private readonly family: string, private readonly pace: number, private readonly offset: number) {
-    this.person = new Person(lookOf(family, who), Math.round(offset * 10));
+  /** Everyone else in the house, and this one. */
+  mates: readonly Villager[] = [];
+  readonly one: number;
+  readonly who: Who;
+
+  /** `nth` tells apart the ones who have the same place in the house. */
+  constructor(member: Member, private readonly family: string, private figure: Figure, private readonly nth: number, private readonly offset: number) {
+    this.one = member.one;
+    this.who = member.who;
+    this.pace = paceOf(member, figure);
+    this.person = new Person(lookOf(family, figure.body, figure), Math.round(offset * 10));
     this.group.add(this.person.root);
   }
 
-  /** Changes shoes and clothes. Whoever dresses alike shares one shape. */
-  wear(standing: Standing, feet: Feet, feast: boolean): void {
-    const key = `${standing} ${feet} ${feast}`;
+  /** Changes shoes and clothes, and grows. Whoever dresses alike shares one shape. */
+  wear(standing: Standing, feet: Feet, feast: boolean, baby: boolean, figure: Figure): void {
+    const key = `${standing} ${feet} ${feast} ${baby} ${figure.age}`;
     if (key === this.worn) return;
     this.worn = key;
-    this.person.wear(lookOf(this.family, this.who, { standing, feet, feast }));
+    this.figure = figure;
+    this.pace = paceOf(this, figure);
+    this.person.wear(lookOf(this.family, figure.body, { ...figure, standing, feet, feast, baby }));
   }
+  private pace: number;
   private worn = '';
 
   leave(): void {
@@ -57,9 +73,12 @@ class Villager {
     this.person.dispose();
   }
 
+  /** What they have on, for the one on the swing. */
+  get look(): Look { return this.person.clothes; }
+
   get now(): Doing {
     const { post } = this;
-    return { who: this.who, chore: post?.chore ?? null, piece: post?.piece ?? null, onWay: this.way.length > 0 };
+    return { one: this.one, chore: post?.chore ?? null, piece: post?.piece ?? null, onWay: this.way.length > 0 };
   }
 
   get doing(): string {
@@ -78,6 +97,12 @@ class Villager {
     return this.way.length ? null : this.post;
   }
 
+  /** Starts where another one is: who grew up, or got off a back. */
+  take(other: Villager): void {
+    const { post, way, x, y, z, turn } = other;
+    Object.assign(this, { post, way: [...way], x, y, z, turn });
+  }
+
   /** Comes from here, on foot. */
   appear({ x, z }: Point): void {
     this.post = null;
@@ -87,7 +112,7 @@ class Villager {
 
   /** The month asks for something. It is `duties` most of the time and `free` for a little change. */
   work(duties: readonly Post[], free: readonly Post[], walk: WalkMap, key: string, atOnce: boolean): void {
-    const mine = duties.filter((p) => p.who === this.who);
+    const mine = duties.filter((p) => p.one === this.one);
     this.duties = mine;
     this.free = free;
     if (!mine.length) { this.key = key; if (atOnce || !this.post || this.post.when || this.post.chore === 'away') this.go(this.choose(free.filter((p) => !p.when)), walk, atOnce); return; }
@@ -107,7 +132,11 @@ class Villager {
   private free: readonly Post[] = [];
   private key = '';
 
-  private pick(from: readonly Post[]): Post | null {
+  private readonly isTaken = (post: Post): boolean => this.mates.some((v) => v !== this && v.post && isSame(v.post, post));
+
+  private pick(all: readonly Post[]): Post | null {
+    const open = all.filter((p) => !this.isTaken(p));
+    const from = open.length ? open : all;
     let luck = Math.random() * from.reduce((sum, p) => sum + p.taste, 0);
     return from.find((p) => (luck -= p.taste) <= 0) ?? from[0] ?? null;
   }
@@ -124,16 +153,22 @@ class Villager {
   }
 
   private choose(posts: readonly Post[]): Post | null {
-    const mine = posts.filter((p) => p.who === this.who);
+    const mine = this.open(posts.filter((p) => p.who === this.who));
     const others = mine.filter((p) => p.piece !== this.post?.piece);
     const from = others.length ? others : mine;
     let luck = Math.random() * from.reduce((sum, p) => sum + p.taste, 0);
     return from.find((p) => (luck -= p.taste) <= 0) ?? from[0] ?? null;
   }
 
+  /** Nobody sits on a brother's lap: what is free, or a place beside what is out of doors. */
+  private open(posts: readonly Post[]): readonly Post[] {
+    const free = posts.filter((p) => !this.isTaken(p));
+    return free.length ? free : posts.filter((p) => !p.inside && p.chore !== 'swing').map((p) => beside(p, this.nth + 1));
+  }
+
   /** The place changed: go and see what is new, or keep to the same post if it is still there. */
   settle(posts: readonly Post[], walk: WalkMap, fresh: readonly PieceId[], atOnce: boolean): void {
-    const mine = posts.filter((p) => p.who === this.who && !p.when);
+    const mine = this.open(posts.filter((p) => p.who === this.who && !p.when));
     const news = mine.find((p) => fresh.includes(p.piece));
     const same = mine.find((p) => p.piece === this.post?.piece);
     const best = mine.reduce<Post | null>((b, p) => (!b || p.taste > b.taste ? p : b), null);
@@ -215,20 +250,23 @@ function around(post: Post, { x, z }: Point, crew: number): Post {
 }
 
 /** One of each house goes to see what the muleteer brought: whoever has the most time for it. */
-function customersOf(homes: readonly Household[], halt: Halt | null): Post[][] {
+function customersOf(homes: readonly Household[], months: number, halt: Halt | null): Post[][] {
   if (!halt) return homes.map(() => []);
   return homes.map(({ family }, k) => {
-    const who = (['grandmother', 'child', 'mother'] as const).find((w) => family.people.includes(w)) ?? 'mother';
+    const people = membersOf(family, months);
+    const goes = (['grandmother', 'child', 'mother', 'father'] as const).flatMap((w) => people.find((m) => m.who === w) ?? [])[0];
+    if (!goes) return [];
+    const { who, one } = goes;
     const side = [0.2, -0.9, 1.3][k % 3]!;
     const out = 2.35 + Math.floor(k / 3) * 0.9;
     const at = { x: halt.x + Math.sin(halt.turn) * out + Math.cos(halt.turn) * side, z: halt.z + Math.cos(halt.turn) * out - Math.sin(halt.turn) * side };
-    return [{ who, chore: 'rest', piece: 'troop', access: at, at: { ...at, y: height(at.x, at.z), turn: halt.turn + Math.PI }, taste: 1, tool: null, stay: 60 }];
+    return [{ who, one, chore: 'rest', piece: 'troop', access: at, at: { ...at, y: height(at.x, at.z), turn: halt.turn + Math.PI }, taste: 1, tool: null, stay: 60 }];
   });
 }
 /** Days of the month when someone goes shopping, one house a month. */
 const SHOPPING = [11, 18] as const;
 
-/** In front of the counter: the fathers of some houses for the evening talk, or someone with a basket by day. */
+/** In front of the counter: one from some houses for the evening talk, or someone with a basket by day. */
 function atTheStore(homes: readonly Household[], world: World, year: Year, evening: boolean): Post[][] {
   const store = Object.values(world.pieces).find((p) => p.type === 'store');
   const access = store && year.store && wayIn(world, store);
@@ -236,25 +274,28 @@ function atTheStore(homes: readonly Household[], world: World, year: Year, eveni
   const pose = poseOf(world, store.id);
   let place = 0;
   return homes.map(({ family, neighbour }, k) => {
+    const people = membersOf(family, year.months);
+    const head = headOf(people);
+    if (!head) return [];
     if (neighbour?.trade === 'shopkeeper') {
       // Who keeps the store stays behind the counter while there is talk.
       const [spot] = WORKSHOPS.store.work;
       const at = toWorld(pose, { x: spot.x - grownBy(store) / 2, z: spot.z });
-      return evening ? [{ who: 'father', chore: spot.chore, piece: store.id, access, at: { ...at, y: height(at.x, at.z), turn: pose.rotation + spot.turn }, taste: 1, tool: null, stay: 60 }] : [];
+      return evening ? [{ who: head.who, one: head.one, chore: spot.chore, piece: store.id, access, at: { ...at, y: height(at.x, at.z), turn: pose.rotation + spot.turn }, taste: 1, tool: null, stay: 60 }] : [];
     }
     if ((evening ? (k + year.months) % 2 && k : (year.months % homes.length) !== k)) return [];
-    const who = evening ? 'father' : 'mother';
+    const { who, one } = evening ? head : people.find((m) => m.who === 'mother') ?? head;
     const spot = STORE_FRONT[place++];
-    if (!spot || !family.people.includes(who)) return [];
+    if (!spot) return [];
     const at = toWorld(pose, { x: spot.x - grownBy(store) / 2, z: spot.z });
-    return [{ who, chore: spot.chore, piece: store.id, access, at: { ...at, y: height(at.x, at.z), turn: pose.rotation + spot.turn }, taste: 1, tool: evening ? null : 'basket', stay: 60 }];
+    return [{ who, one, chore: spot.chore, piece: store.id, access, at: { ...at, y: height(at.x, at.z), turn: pose.rotation + spot.turn }, taste: 1, tool: evening ? null : 'basket', stay: 60 }];
   });
 }
 
 /** Days of the month when they are there. */
 const MARKET = [5, 22] as const;
 
-/** In the evening a thriving family with a porch has company: a couple from another house. Posts by family. */
+/** In the evening a thriving family with a porch has company: one or two from another house. Posts by family. */
 function visitsOf(homes: readonly Household[], crews: readonly Crew[], year: Year): Post[][] {
   const calls: Post[][] = homes.map(() => []);
   homes.forEach((host, i) => {
@@ -267,12 +308,13 @@ function visitsOf(homes: readonly Household[], crews: readonly Crew[], year: Yea
     const k = (i + 1 + (year.months % (homes.length - 1 || 1))) % homes.length;
     if (k === i || calls[k]!.length) return;
     const { rotation } = poseOf(world, porch.id);
-    const seat = host.family.people.includes('grandmother') ? undefined : crews[i]!.posts.find((p) => p.piece === porch.id && p.chore === 'sit');
-    calls[k] = (['mother', 'father'] as const).map((who, n): Post => {
-      if (seat && !n) return { ...seat, who, taste: 1 };
+    const seat = membersOf(host.family, year.months).some((m) => m.who === 'grandmother') ? undefined : crews[i]!.posts.find((p) => p.piece === porch.id && p.chore === 'sit');
+    const grown = membersOf(homes[k]!.family, year.months).filter((m) => m.person.born === undefined);
+    calls[k] = grown.sort((a, b) => Number(a.who === 'grandmother') - Number(b.who === 'grandmother')).slice(0, 2).map(({ who, one }, n): Post => {
+      if (seat && !n) return { ...seat, who, one, taste: 1 };
       const side = n ? 0.6 : -0.6;
       const at = { x: access.x + Math.cos(rotation) * side, z: access.z - Math.sin(rotation) * side };
-      return { who, chore: 'rest', piece: porch.id, access, at: { ...at, y: height(at.x, at.z), turn: rotation + Math.PI }, taste: 1, tool: null };
+      return { who, one, chore: 'rest', piece: porch.id, access, at: { ...at, y: height(at.x, at.z), turn: rotation + Math.PI }, taste: 1, tool: null };
     });
   });
   return calls;
@@ -283,17 +325,30 @@ const ARRIVAL: Point = { x: 24, z: 43.3 };
 
 /** One family on the ground: who they are, what they look after and what there is to do with it. */
 interface Crew {
-  readonly people: Villager[];
+  people: Villager[];
   readonly woodpile: THREE.Object3D;
   home: Household;
   world: World;
   posts: Post[];
 }
 
-const peopleOf = (name: string, home: Household, order: number): Villager[] => home.family.people.map((who, i) => new Villager(who, name, PACES[who], order * 1.3 + i * 0.7));
+/** Everyone of the house who walks, keeping the ones who are already there. Null when nobody grew or came. */
+function peopleOf({ family }: Household, months: number, order: number, now: readonly Villager[]): Villager[] | null {
+  const members = membersOf(family, months);
+  if (now.length === members.length && members.every((m, i) => now[i]!.one === m.one && now[i]!.who === m.who)) return null;
+  const people = members.map((m, i) => now.find((v) => v.one === m.one && v.who === m.who)
+    ?? new Villager(m, family.name, figureOf(family, m.one, months), members.slice(0, i).filter((o) => o.who === m.who).length, order * 1.3 + m.one * 0.7));
+  const back = carrierOf(members)?.one;
+  for (const villager of people) {
+    villager.mates = people;
+    const from = now.includes(villager) ? undefined : now.find((v) => v.one === villager.one) ?? now.find((v) => v.one === back);
+    if (from) villager.take(from);
+  }
+  return people;
+}
 
 /** What someone is up to, and where. The troop and the woodpile are places too, not pieces. */
-export interface Doing { who: Who; chore: Chore | null; piece: PieceId | null; onWay: boolean }
+export interface Doing { one: number; chore: Chore | null; piece: PieceId | null; onWay: boolean }
 
 export interface Life {
   /** What each one is up to, for tests. */
@@ -323,8 +378,6 @@ export function createLife(): Life {
   const herd = new Herd();
   group.add(herd.group);
   const rng = createRng(101);
-  const family = [new Villager('mother', FIRST, 1.5, 0), new Villager('father', FIRST, 1.55, 0.4), new Villager('grandmother', FIRST, 0.95, 2), new Villager('child', FIRST, 2.3, 0)];
-  for (const villager of family) group.add(villager.group);
 
   // The swing hangs from the first mango tree.
   const swing = new THREE.Group();
@@ -397,7 +450,7 @@ export function createLife(): Life {
   };
 
   /** Tells each family what is theirs now. Crews follow the order of `homes`. */
-  const gather = (homes: readonly Household[], fresh: readonly PieceId[]): void => {
+  const gather = (homes: readonly Household[], fresh: readonly PieceId[], months: number): void => {
     const names = homes.map((h) => h.neighbour?.name ?? '');
     for (const [name, crew] of crews) {
       if (names.includes(name)) continue;
@@ -428,7 +481,7 @@ export function createLife(): Life {
       }
       // What belongs to everyone has a place for each family: around the fig, or in line at the spout.
       posts = posts.map((p) => (own[p.piece]?.type === 'big-tree' ? around(p, poseOf(land, p.piece), k) : own[p.piece]?.type === 'spout' ? behind(p, k) : p));
-      const crew: Crew = known ?? { people: k ? peopleOf(name, home, k) : family, woodpile: k ? woodpile.clone() : woodpile, home, world: land, posts };
+      const crew: Crew = known ?? { people: peopleOf(home, months, k, []) ?? [], woodpile: k ? woodpile.clone() : woodpile, home, world: land, posts };
       Object.assign(crew, { home, world: land, posts });
       if (!known) {
         group.add(...crew.people.map((v) => v.group), crew.woodpile);
@@ -485,10 +538,10 @@ export function createLife(): Life {
       if (now === told) return;
       told = now;
       const homes = householdsOf(year, farm);
-      if (stale) gather(homes, stale.fresh);
+      if (stale) gather(homes, stale.fresh, year.months);
       stale = null;
       const shopping = year.store !== null && light === 'day' && year.days >= SHOPPING[0] && year.days < SHOPPING[1];
-      const visits = called.length ? [] : light === 'dusk' && through >= 0.5 && !year.feast ? visitsOf(homes, [...crews.values()], year) : market ? customersOf(homes, haltOf(walk)) : [];
+      const visits = called.length ? [] : light === 'dusk' && through >= 0.5 && !year.feast ? visitsOf(homes, [...crews.values()], year) : market ? customersOf(homes, year.months, haltOf(walk)) : [];
       // The way to the largo is long: whoever goes to the store leaves before supper.
       const outings = !called.length && !year.feast && (light === 'dusk' || shopping) ? atTheStore(homes, world, year, light === 'dusk') : [];
       const calls = homes.map((_, i) => (called[i]?.length ? called[i]! : visits[i]?.length ? visits[i] : outings[i] ?? []));
@@ -497,18 +550,25 @@ export function createLife(): Life {
       const milked: PieceId[] = [];
       for (const crew of crews.values()) {
         const home = homes[k]!;
+        const grew = peopleOf(home, year.months, k, crew.people);
+        if (grew) {
+          for (const villager of crew.people) if (!grew.includes(villager)) villager.leave();
+          crew.people = grew;
+          group.add(...grew.map((v) => v.group));
+        }
         const call = calls[k] ?? [];
-        const duties = [...dutiesOf(crew.world, walk, yearFor(year, home), home.farm, crew.posts, world, k).filter((p) => !call.some((c) => c.who === p.who)), ...call];
+        const duties = [...dutiesOf(crew.world, walk, yearFor(year, home), home.farm, crew.posts, world, k).filter((p) => !call.some((c) => c.one === p.one)), ...call];
         for (const p of duties) if (p.chore === 'milk') milked.push(p.piece);
         const standing = home.neighbour ? home.neighbour.standing : year.standing;
         const shod = isShod(year, home.family.name);
         const feast = year.feast !== null && year.feast !== 'folia';
         const asleep = light === 'night' && !feast;
+        const carrier = babyOf(home.family, year.months) && !asleep ? carrierOf(membersOf(home.family, year.months))?.one : undefined;
         for (const villager of crew.people) {
           const boots = villager.who === 'father' && !feast;
-          villager.wear(standing, asleep || !shod ? 'bare' : boots ? 'boots' : 'shoes', feast);
+          villager.wear(standing, asleep || !shod ? 'bare' : boots ? 'boots' : 'shoes', feast, villager.one === carrier, figureOf(home.family, villager.one, year.months));
         }
-        for (const villager of crew.people) villager.work(duties, crew.posts, walk, routine(duties, villager.who), atOnceNext);
+        for (const villager of crew.people) villager.work(duties, crew.posts, walk, routine(duties, villager.one), atOnceNext);
         const spot = chopping ? choppingSpot(crew.world, walk) : null;
         crew.woodpile.visible = spot !== null;
         if (spot) {
@@ -526,7 +586,9 @@ export function createLife(): Life {
       for (const crew of crews.values()) for (const villager of crew.people) villager.update(time, dt, walk, haste);
       swing.visible = swingAt !== null;
       if (swingAt) {
-        const riding = family.some((v) => v.arrived?.chore === 'swing');
+        const child = crews.get('')?.people.find((v) => v.arrived?.chore === 'swing');
+        const riding = child !== undefined;
+        if (child) rider.wear(child.look);
         rider.root.visible = riding;
         if (riding) rider.pose('swing', time);
         swing.position.set(swingAt.x, swingAt.y + 3.75, swingAt.z);
@@ -577,4 +639,4 @@ export function createLife(): Life {
 }
 
 /** The same key while someone keeps to the same work, even as it moves along the rows. */
-const routine = (duties: readonly Post[], who: Who): string => duties.filter((p) => p.who === who).map((p) => `${p.piece} ${p.chore} ${p.when ?? ''}`).join('|');
+const routine = (duties: readonly Post[], one: number): string => duties.filter((p) => p.one === one).map((p) => `${p.piece} ${p.chore} ${p.when ?? ''}`).join('|');

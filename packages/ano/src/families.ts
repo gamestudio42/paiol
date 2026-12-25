@@ -1,5 +1,5 @@
 import { VILLAGE } from './numbers';
-import type { Family, Farm, Neighbour, Newcomer, PieceId, Placed, Taste, Trade, WishId, Year } from './types';
+import type { Family, Farm, Kin, Neighbour, Newcomer, Person, PieceId, Placed, Taste, Trade, WishId, Year } from './types';
 
 /** Where each trade is done. */
 export const TRADES: Readonly<Record<Trade, string>> = {
@@ -19,20 +19,26 @@ export const TRADES: Readonly<Record<Trade, string>> = {
 /** These only make sense with someone who knows the trade, wherever they stand. */
 export const WORKSHOPS: readonly string[] = ['carpentry', 'pottery', 'store', 'smithy', 'butchery', 'tannery', 'shoe-shop'];
 
-/** Who may come, in the order they hear about the place. A family not picked asks again later. */
+/** Years old on the day they arrive. A negative one is still to be born. */
+const aged = (kin: Kin, name: string, years: number): Person => ({ name, kin, born: Math.round(-years * 12) });
+const grown = (kin: Kin, name: string): Person => ({ name, kin });
+/** Who runs the trade, when it is not the first man of the house. */
+const head = (kin: Kin, name: string): Person => ({ name, kin, head: true });
+
+/** Who may come, in the order they hear about the place. A family not picked asks again later. No two houses are alike. */
 export const NEWCOMERS: readonly Newcomer[] = [
-  { name: 'Nogueira', trade: 'carpenter', taste: 'workshop', people: ['mother', 'father', 'child'] },
-  { name: 'Rezende', trade: 'cheese', taste: 'animals', people: ['mother', 'father', 'grandmother'] },
-  { name: 'Tavares', trade: 'shopkeeper', taste: 'comfort', people: ['mother', 'father', 'child'] },
-  { name: 'Bianchi', trade: 'potter', taste: 'workshop', people: ['mother', 'father', 'child'] },
-  { name: 'Borges', trade: 'blacksmith', taste: 'workshop', people: ['mother', 'father', 'child'] },
-  { name: 'Conceição', trade: 'sweets', taste: 'orchard', people: ['mother', 'father', 'grandmother', 'child'] },
-  { name: 'Assis', trade: 'shoemaker', taste: 'comfort', people: ['mother', 'father', 'grandmother', 'child'] },
-  { name: 'Queiroz', trade: 'tanner', taste: 'animals', people: ['mother', 'father', 'child'] },
-  { name: 'Lopes', trade: 'coffee', taste: 'orchard', people: ['mother', 'father', 'child'] },
-  { name: 'Barbosa', trade: 'butcher', taste: 'animals', people: ['mother', 'father', 'child'] },
-  { name: 'Prado', trade: 'sausage', taste: 'animals', people: ['mother', 'father', 'child'] },
-  { name: 'Machado', trade: 'flour', taste: 'workshop', people: ['mother', 'father', 'grandmother'] },
+  { name: 'Nogueira', trade: 'carpenter', taste: 'workshop', people: [grown('mother', 'Rosa'), grown('father', 'Joaquim'), aged('son', 'Tião', 11), aged('daughter', 'Zefa', 8), aged('son', 'Bento', 5), aged('daughter', 'Lia', 0.6)] },
+  { name: 'Rezende', trade: 'cheese', taste: 'animals', people: [head('mother', 'Luzia'), aged('son', 'Antero', 14), aged('daughter', 'Cecília', 9)] },
+  { name: 'Tavares', trade: 'shopkeeper', taste: 'comfort', people: [head('sister', 'Amélia'), grown('sister', 'Olívia'), aged('niece', 'Dora', 7)] },
+  { name: 'Bianchi', trade: 'potter', taste: 'workshop', people: [grown('mother', 'Carmela'), grown('father', 'Pietro'), grown('grandfather', 'Giuseppe'), aged('son', 'Nino', 10)] },
+  { name: 'Borges', trade: 'blacksmith', taste: 'workshop', people: [grown('mother', 'Inês'), grown('father', 'Jorge'), aged('daughter', 'Clara', -1.5)] },
+  { name: 'Conceição', trade: 'sweets', taste: 'orchard', people: [grown('grandmother', 'Benedita'), head('mother', 'Jacinta'), aged('daughter', 'Rita', 10), aged('daughter', 'Nina', 6)] },
+  { name: 'Assis', trade: 'shoemaker', taste: 'comfort', people: [grown('mother', 'Teresa'), grown('father', 'Raimundo'), grown('aunt', 'Celeste'), aged('daughter', 'Dalva', 9), aged('son', 'Tomé', 5)] },
+  { name: 'Queiroz', trade: 'tanner', taste: 'animals', people: [grown('father', 'Anselmo'), grown('grandfather', 'Damião'), aged('son', 'Zé', 12), aged('daughter', 'Rosalina', 7)] },
+  { name: 'Lopes', trade: 'coffee', taste: 'orchard', people: [grown('grandmother', 'Eulália'), grown('grandfather', 'Honório'), head('aunt', 'Carolina'), aged('grandson', 'Miguel', 8)] },
+  { name: 'Barbosa', trade: 'butcher', taste: 'animals', people: [grown('mother', 'Matilde'), grown('father', 'Abílio'), aged('daughter', 'Elisa', 15), aged('daughter', 'Berta', 11), aged('son', 'Lúcio', 6)] },
+  { name: 'Prado', trade: 'sausage', taste: 'animals', people: [grown('mother', 'Joana'), grown('father', 'Cosme'), aged('son', 'Vicente', 4), aged('daughter', 'Flora', 0.5)] },
+  { name: 'Machado', trade: 'flour', taste: 'workshop', people: [head('mother', 'Firmina'), aged('daughter', 'Esperança', 17), aged('son', 'Elias', 11), aged('daughter', 'Cora', 8)] },
 ];
 
 /** Places of everyone, not of one family. */

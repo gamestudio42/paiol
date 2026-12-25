@@ -2,7 +2,7 @@ import { CHURCH_PARTS, clearingsFor, coinsAfter, CRAFTS, CROPS, dateOf, GARDEN_P
 import type { Barter, ChurchPart, Crop, Farm, Field, Food, GardenPlant, Good, Jar, MadeFood, Month, Patron, Picked, Plan, Seller, Standing, Turn, Ware, WishId, Year, YearEvent } from '@paiol/ano';
 import { CLEARINGS } from '../world/clearings';
 import { NAMES } from '../build/words';
-import { TRADE_NAMES } from '../year/newcomers';
+import { aboutOf, TRADE_NAMES, tradeOf } from '../year/newcomers';
 import { SPEEDS } from '../year/almanac';
 import type { Hour, SkyChoice, Speed } from '../year/almanac';
 import { panel } from './panels';
@@ -111,6 +111,7 @@ export function newsOf(event: YearEvent): string | null {
     case 'trader': return 'O tropeiro chegou ao largo';
     case 'neighbours': return 'Uma família ouviu falar bem daqui';
     case 'offer': return '';
+    case 'born': return `Nasceu ${event.person.name ?? 'um bebê'}, da família ${event.family}`;
     case 'arrived': return `A família ${event.family} chegou`;
     case 'step': {
       const who = event.family ? `A família ${event.family}` : 'A família';
@@ -481,7 +482,7 @@ export function createCalendar(root: HTMLElement, panels: Panels, actions: Calen
     const names = year.offers.flatMap((name) => NEWCOMERS.filter((n) => n.name === name));
     get('offers').replaceChildren(...(waiting
       ? [make('h3', 'A caminho'), line(`Família ${waiting.name}`, where, ['Escolher o lugar', () => { panels.close(); actions.placeHouse(); }])]
-      : names.length ? [make('h3', names.length > 1 ? 'Quem vem morar aqui?' : 'Mais uma família quer vir'), ...names.map((n) => line(`Família ${n.name}`, `${TRADE_NAMES[n.trade][0]}. ${TRADE_NAMES[n.trade][1]}.`, ['Chamar', () => { panels.close(); actions.welcome(n.name); }]))] : []));
+      : names.length ? [make('h3', names.length > 1 ? 'Quem vem morar aqui?' : 'Mais uma família quer vir'), ...names.map((n) => line(`Família ${n.name}`, `${aboutOf(n) ?? ''} ${tradeOf(n)}: ${TRADE_NAMES[n.trade][1].toLowerCase()}.`, ['Chamar', () => { panels.close(); actions.welcome(n.name); }]))] : []));
   };
   let latest = '';
   /** What the pill said before the bells: mass is news only while it lasts. */

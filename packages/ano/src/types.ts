@@ -96,13 +96,30 @@ export interface Lot {
   readonly at: 'house' | PieceId;
 }
 
+/**
+ * The place someone has in the day of the house, by the name of who most often has it: an aunt works as a mother
+ * does, a son of fifteen as a father does, and a grandfather sits where a grandmother would.
+ */
 export type Who = 'mother' | 'father' | 'grandmother' | 'child';
+/** What someone is to the others of the house. */
+export type Kin = 'mother' | 'father' | 'grandmother' | 'grandfather' | 'aunt' | 'uncle' | 'sister'
+  | 'daughter' | 'son' | 'niece' | 'nephew' | 'granddaughter' | 'grandson';
+
+export interface Person {
+  /** The first family has none: they are the player's. */
+  readonly name?: string;
+  readonly kin: Kin;
+  /** The month of birth, counted as `Year.months`, for who is still growing. It may be before the start, or yet to come. */
+  readonly born?: number;
+  /** Runs the trade of the house. */
+  readonly head?: true;
+}
 export type Taste = 'orchard' | 'animals' | 'workshop' | 'comfort';
 
 export interface Family {
   readonly name: string;
   readonly taste: Taste;
-  readonly people: readonly Who[];
+  readonly people: readonly Person[];
 }
 
 /** What a family that comes to live here knows how to do. */
@@ -178,11 +195,15 @@ export type Tool =
   | 'pamonha';
 
 export interface Assignment {
+  /** Which of the family's `people`. */
+  readonly one: number;
   readonly who: Who;
   readonly task: Task;
   readonly tool: Tool | null;
   /** The piece where it happens; null is anywhere around the yard. */
   readonly at: PieceId | null;
+  /** Works for two: whoever runs a house alone never falls behind, for the neighbours see to it. */
+  readonly helped?: true;
 }
 
 /** What comes from outside. The lamp is only sold over the counter. */
@@ -390,6 +411,8 @@ export type YearEvent =
   | { readonly kind: 'trader' }
   | { readonly kind: 'offer'; readonly names: readonly string[] }
   | { readonly kind: 'arrived'; readonly family: string }
+  /** A baby. */
+  | { readonly kind: 'born'; readonly family: string; readonly person: Person }
   /** A family does better than before. */
   | { readonly kind: 'step'; readonly standing: Standing; readonly family?: string }
   /** Neighbours come to help with a harvest. */

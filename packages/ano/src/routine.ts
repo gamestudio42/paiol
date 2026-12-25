@@ -4,9 +4,10 @@ import { feastAt } from './feasts';
 import { WORKSHOPS } from './families';
 import { fittingOf } from './shoes';
 import { craftsAtWork } from './crafts';
+import { headOf, isMan, membersOf, type Member } from './people';
 import { pamonhadaAt } from './pamonhada';
 import { CRAFT_TURN, CROPS, GOOD_TOOLS, MILKING, VILLAGE, WORK } from './numbers';
-import type { Assignment, Farm, Field, Month, PieceId, Task, Tool, Who, Year } from './types';
+import type { Assignment, Farm, Field, Month, PieceId, Task, Tool, Year } from './types';
 
 export type FieldTask = keyof typeof WORK;
 
@@ -81,7 +82,7 @@ export function routineOf(year: Year, farm: Farm): Assignment[] {
   const { light, through } = lightAt(year.seconds);
   if (light === 'day') return dayRoutine(year, farm);
   const together = (task: Task, at: PieceId | null): Assignment[] =>
-    year.family.people.map((who) => ({ who, task, tool: TOOLS[task], at }));
+    membersOf(year.family, year.months).map(({ one, who }) => ({ one, who, task, tool: TOOLS[task], at }));
   switch (feastAt(year, farm)) {
     case 'mass':
       return together('mass', roofedChurch(year, farm) ?? first(farm, 'village-chapel', 'chapel'));
@@ -118,36 +119,29 @@ export function dayRoutine(year: Year, farm: Farm): Assignment[] {
   const building = buildingAt(year, farm);
   const shop = first(farm, ...WORKSHOPS);
   const party = pamonhadaAt(year, farm);
-  // A field that asks for hands, or a counter, keeps one of them.
-  const stays = job || first(farm, 'store') ? (year.family.people.includes('father') ? 'father' : 'mother') : null;
+  const members = membersOf(year.family, year.months);
+  const workers = members.filter((m) => m.who === 'mother' || m.who === 'father');
+  // The head of the trade, then whoever keeps the house, then everyone else old enough to help.
+  const head = headOf(members);
+  const keeper = workers.find((m) => m !== head && m.who === 'mother') ?? workers.find((m) => m !== head) ?? null;
+  const alone = workers.length === 1;
+  const store = first(farm, 'store');
+  // A field that asks for hands, or a counter, keeps one of them, when there are two.
+  const stays = (job || store) && !alone ? head : null;
 
-  // Milking is for the grandmother, or for the mother of a house without one.
+  // Milking is for the grandparents, or for whoever keeps the house.
   const pasture = MILKING.some(([from, to]) => year.days >= from && year.days < to) ? first(farm, 'pasture') : null;
-  const milker = year.family.people.includes('grandmother') ? 'grandmother' : 'mother';
+  const milker = members.find((m) => m.who === 'grandmother') ?? keeper ?? head;
 
   const fitting = job ? null : fittingOf(year, farm);
-  if (fitting) return year.family.people.map((who) => ({ who, task: 'fitting', tool: null, at: fitting }));
+  if (fitting) return members.map(({ one, who }) => ({ one, who, task: 'fitting', tool: null, at: fitting }));
 
-  const ofField = (who: 'mother' | 'father'): Assignment => {
-    const { field, task } = job!;
-    const paiol = first(farm, 'paiol');
-    // One picks, the other carries it home, and the paiol fills in front of the player.
-    if (task === 'harvest' && !CROPS[field.crop!].waits && who === 'father' && paiol) {
-      return { who, task: 'store', tool: TOOLS.store, at: paiol };
-    }
-    const tool = task === 'harvest' && field.crop === 'cassava' ? 'mattock' : TOOLS[task];
-    return { who, task, tool, at: field.id };
-  };
-
-  const assign = (who: Who): Assignment => {
-    const doing = (task: Task, at: PieceId | null): Assignment => ({
-      who,
-      task,
-      tool: TOOLS[task],
-      at,
-    });
-    if (party && who !== stays) return doing('pamonhada', party.house);
-    if (pasture && who === milker && !(job && who === 'mother') && !gathering) return doing('milk', pasture);
+  const assign = (member: Member): Assignment => {
+    const { one, who, person } = member;
+    const doing = (task: Task, at: PieceId | null): Assignment => ({ one, who, task, tool: TOOLS[task], at });
+    const works = workers.includes(member);
+    if (party && member !== stays) return doing('pamonhada', party.house);
+    if (pasture && member === milker && !(job && works) && !gathering) return doing('milk', pasture);
     // The day of the pig and the salted beef take the whole house.
     if (gathering && who !== 'child') return doing('make', gathering.id);
     // Otherwise they take turns, and the kitchen, the garden and the firewood get theirs.
@@ -155,44 +149,58 @@ export function dayRoutine(year: Year, farm: Farm): Assignment[] {
       const free = (turn + shift) % every !== 0 && crafts[(turn + shift) % crafts.length];
       return free ? doing('make', free.piece.id) : null;
     };
-    switch (who) {
-      case 'father':
-        if (job) return ofField(who);
-        if (helping) return doing('harvest', helping);
-        // Someone always stays at the counter.
-        if (building && !first(farm, 'store')) return doing('build', building);
-        // The master of a trade is in the workshop most of the time.
-        if (shop && turn % 4 !== 3) return doing('make', shop);
-        if (crafts.length > 1 && craft(1, 2)) return craft(1, 2)!;
-        if (FIREWOOD.includes(month)) return doing('firewood', null);
-        return doing('mend', first(farm, 'shed', 'paiol', 'house'));
-      case 'mother': {
-        if (job) return ofField(who);
-        if (building) return doing('build', building);
-        const making = crafts.length ? craft(0, 3) : null;
-        if (making) return making;
-        const garden = first(farm, 'garden');
-        if (!garden) return doing('cook', first(farm, 'outdoor-kitchen', 'house'));
-        const dry = seasonOf(month) === 'dry';
-        return { ...doing('garden', garden), tool: dry ? 'watering-can' : 'hoe' };
-      }
-      case 'grandmother':
-        // With everyone in the field, the pans are hers.
-        if (job && crafts.length && craft(0, 2)) return craft(0, 2)!;
-        return doing('cook', first(farm, 'outdoor-kitchen', 'house'));
-      case 'child': {
-        const animals = first(farm, 'coop', 'pigsty');
-        // Corn for the hens, and then the eggs.
-        if (turn % 4 > 1 && first(farm, 'coop')) return doing('gather', animals);
-        return animals ? doing('feed', animals) : doing('play', null);
-      }
+    const kitchen = (): Assignment => doing('cook', first(farm, 'outdoor-kitchen', 'house'));
+    // One axe to a house.
+    const wood = (): Assignment => (FIREWOOD.includes(month) && member === (members.find((m) => m.who === 'father') ?? head) ? doing('firewood', null) : doing('mend', first(farm, 'shed', 'paiol', 'house')));
+    const inGarden = (): Assignment | null => {
+      const garden = first(farm, 'garden');
+      return garden ? { ...doing('garden', garden), tool: seasonOf(month) === 'dry' ? 'watering-can' : 'hoe' } : null;
+    };
+    if (works && job) {
+      const { field, task } = job;
+      const paiol = first(farm, 'paiol');
+      // One picks, the other carries it home, and the paiol fills in front of the player.
+      if (task === 'harvest' && !CROPS[field.crop!].waits && member === head && !alone && paiol) return doing('store', paiol);
+      const tool = task === 'harvest' && field.crop === 'cassava' ? 'mattock' : TOOLS[task];
+      return { ...doing(task, field.id), tool, ...(alone ? { helped: true as const } : {}) };
     }
+    if (member === head && works) {
+      if (helping) return doing('harvest', helping);
+      // Someone always stays at the counter.
+      if (building && !store) return doing('build', building);
+      // The master of a trade is in the workshop most of the time.
+      if (shop && turn % 4 !== 3) return doing('make', shop);
+      if (alone) return (crafts.length ? craft(0, 4) : null) ?? (turn % 2 ? inGarden() : null) ?? wood();
+      return (crafts.length > 1 ? craft(1, 2) : null) ?? wood();
+    }
+    if (member === keeper) {
+      if (building) return doing('build', building);
+      return (crafts.length ? craft(0, 3) : null) ?? inGarden() ?? kitchen();
+    }
+    // An aunt, a sister, the sons and daughters who grew up: another pair of hands wherever they are needed.
+    if (works) {
+      if (helping) return doing('harvest', helping);
+      if (building) return doing('build', building);
+      const some = (turn + one) % 3;
+      return (some === 0 ? inGarden() : some === 1 && crafts.length ? craft(one, 2) : null) ?? (who === 'father' ? wood() : (first(farm, 'coop') ? doing('gather', first(farm, 'coop')) : kitchen()));
+    }
+    if (who === 'grandmother') {
+      // With everyone in the field, the pans are theirs.
+      if (job && crafts.length && craft(0, 2)) return craft(0, 2)!;
+      return isMan(person) ? (turn % 2 ? inGarden() : null) ?? wood() : kitchen();
+    }
+    const animals = first(farm, 'coop', 'pigsty');
+    // One at a time sees to the animals, and the others play.
+    const children = members.filter((m) => m.who === 'child');
+    if (!animals || children[turn % children.length] !== member) return doing('play', null);
+    // Corn for the hens, and then the eggs.
+    return doing(turn % 4 > 1 && first(farm, 'coop') ? 'gather' : 'feed', animals);
   };
-  return year.family.people.map(assign);
+  return members.map(assign);
 }
 
 /** Square metres of field work done in a day. */
 export function workDone(routine: readonly Assignment[], task: FieldTask, farm: Farm): number {
-  const hands = routine.filter((a) => a.task === task || (task === 'harvest' && a.task === 'store'));
-  return hands.length * WORK[task] * (farm.goodTools ? GOOD_TOOLS : 1);
+  const hands = routine.filter((a) => a.task === task || (task === 'harvest' && a.task === 'store')).reduce((sum, a) => sum + (a.helped ? 2 : 1), 0);
+  return hands * WORK[task] * (farm.goodTools ? GOOD_TOOLS : 1);
 }

@@ -341,7 +341,7 @@ hands.onView = (view) => {
 };
 /** Who lives in the chosen house, and what each one is up to. */
 function showFamily(): void {
-  hud.family.show(almanac.year, almanac.farm, (name) => place.life.doings(name).map(({ who, chore, piece, onWay }) => ({ who, chore, onWay, type: piece ? session.world.pieces[piece]?.type ?? null : null })));
+  hud.family.show(almanac.year, almanac.farm, (name) => place.life.doings(name).map(({ one, chore, piece, onWay }) => ({ one, chore, onWay, type: piece ? session.world.pieces[piece]?.type ?? null : null })));
 }
 
 const ROOF = { at: new Map<PieceId, THREE.Vector3>(), world: session.world, until: 0 };

@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { householdsOf, lightAt, NEWCOMERS, PAMONHADA, pamonhadaAt, routineOf, yearFor } from '@paiol/ano';
+import { headOf, householdsOf, lightAt, membersOf, NEWCOMERS, PAMONHADA, pamonhadaAt, routineOf, yearFor } from '@paiol/ano';
 import type { Farm, Tool, Year } from '@paiol/ano';
 import { lookOf, Person } from '@paiol/gente-bichos';
 import { DOOR_X, poseOf, sizeOf, toWorld } from '@paiol/sim';
@@ -412,23 +412,23 @@ export class PamonhadaPlace {
     this.draw(evening ? 1 : (year.days - PAMONHADA.days[0]) / (PAMONHADA.days[1] - PAMONHADA.days[0]), pose);
     for (const lantern of this.lanterns) lantern.visible = evening;
     const homes = householdsOf(year, farm);
-    const coming = homes.map((home) => routineOf(yearFor(year, home), home.farm).filter((a) => a.task === 'pamonhada').map((a) => a.who));
+    const coming = homes.map((home) => routineOf(yearFor(year, home), home.farm).filter((a) => a.task === 'pamonhada'));
     // Whoever stays in the field in the day has a place kept, so nobody moves when they come.
-    const living = coming.flat();
-    const visitors = GUESTS.slice(0, Math.max(0, ENOUGH - homes.reduce((sum, h) => sum + h.family.people.length, 0)));
+    const living = coming.flat().map((a) => a.who);
+    const visitors = GUESTS.slice(0, Math.max(0, ENOUGH - homes.reduce((sum, h) => sum + membersOf(h.family, year.months).length, 0)));
     const spots = shareOut([...living, ...visitors], evening, (spot) => walk.isFree(toWorld(pose, spot))).map((list) => list.map((spot) => this.postAt(spot, pose, list.length > 1)));
     let i = 0;
-    this.posts = coming.map((people, k) => people.flatMap((who) => {
-      const mine = spots[i++]!.map((post) => ({ ...post, who }));
-      const field = who === 'father' && !evening ? this.picking(party.field, homes[k]!.farm, year.days) : null;
-      return field ? [{ ...field, who }, { ...this.postAt(WORK.carry[1]!, pose, true), chore: 'reach' as const, who }] : mine;
+    this.posts = coming.map((people, k) => people.flatMap(({ who, one }) => {
+      const mine = spots[i++]!.map((post) => ({ ...post, who, one }));
+      const field = one === headOf(membersOf(homes[k]!.family, year.months))?.one && !evening ? this.picking(party.field, homes[k]!.farm, year.days) : null;
+      return field ? [{ ...field, who, one }, { ...this.postAt(WORK.carry[1]!, pose, true), chore: 'reach' as const, who, one }] : mine;
     }));
     this.invite(year, visitors, spots.slice(living.length));
     this.fresh = false;
     return before !== pose ? pose : null;
   }
 
-  /** The father of the house brings the ears in from the field, when it is not far. */
+  /** The head of the house brings the ears in from the field, when it is not far. */
   private picking(id: PieceId, farm: Farm, day: number): Post | null {
     const { world, pose } = this;
     const field = world?.pieces[id];

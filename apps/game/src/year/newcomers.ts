@@ -1,5 +1,6 @@
 import type { Outside } from '@paiol/sim';
-import type { Trade } from '@paiol/ano';
+import type { Newcomer, Trade } from '@paiol/ano';
+import { isMan } from '@paiol/ano';
 import { SKIN, STRAW } from '../world/palette';
 
 interface Wear { skin: string; mother: { shirt: string; skirt: string; scarf?: string }; father: { shirt: string; trousers: string; hat: string }; child: { shirt: string; trousers: string } }
@@ -37,3 +38,27 @@ export const TRADE_NAMES: Readonly<Record<Trade, readonly [string, string]>> = {
   shoemaker: ['Sapateiros', 'Calçam cada família da vila'],
   flour: ['Moleiros', 'Rendem mais farinha para todo mundo'],
 };
+
+/** Only women in the house: the trade goes by their name. */
+export const tradeOf = ({ trade, people }: Newcomer): string => {
+  const [name] = TRADE_NAMES[trade];
+  return people.some((p) => isMan(p)) ? name : name.replace(/eiros$/, 'eiras');
+};
+
+/** Who they are, in a line or two. */
+const ABOUT: Readonly<Record<string, string>> = {
+  Nogueira: 'Rosa e Joaquim têm uma escadinha de quatro filhos: Tião, Zefa, Bento e Lia.',
+  Rezende: 'Luzia ficou viúva e toca a queijaria. Antero e Cecília ajudam a mãe.',
+  Tavares: 'Amélia e Olívia são irmãs, donas da venda, e criam a sobrinha Dora.',
+  Bianchi: 'Pietro aprendeu o barro com o pai, Giuseppe. Moram todos juntos, com Carmela e o pequeno Nino.',
+  Borges: 'Inês e Jorge casaram faz pouco e vieram começar a vida aqui.',
+  Conceição: 'Dona Benedita é mestra doceira. Ensinou a filha, Jacinta, e agora ensina as netas.',
+  Assis: 'Teresa, Raimundo e os filhos dividem a casa com Celeste, tia solteira.',
+  Queiroz: 'Anselmo é viúvo e cria os filhos com a ajuda do pai, Damião.',
+  Lopes: 'Eulália e Honório criam o neto. A filha deles, Carolina, cuida do café.',
+  Barbosa: 'Matilde, Abílio e três filhos. Elisa, a mais velha, trabalha com os pais.',
+  Prado: 'Joana e Cosme chegaram com dois filhos bem pequenos.',
+  Machado: 'Firmina ficou viúva, toca o monjolo e criou três filhos com ele.',
+};
+/** Null for a family that came before its people had names. */
+export const aboutOf = ({ name, people }: Newcomer): string | null => (people.some((p) => p.name) ? ABOUT[name] ?? null : null);

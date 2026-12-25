@@ -8,6 +8,14 @@ Como o número anda:
 - **beta**: todo o conteúdo dentro, só polimento;
 - **1.0**: o lançamento.
 
+## Alfa 0.4.0 (25 de dezembro de 2026)
+
+O seu terreno continua valendo, e quem já mora na vila continua igual.
+
+- **Cada família é de um jeito.** Casa cheia, viúva que toca o ofício, irmãs, avós que criam o neto. Cada pessoa tem nome, e cada família tem o seu retrato.
+- **As crianças crescem.** Com 13 anos, já trabalham com os grandes.
+- **Folia de Reis de porta em porta.** Ela canta na noite de dezembro e vai embora ao amanhecer de janeiro. Quando a vila é grande, visita algumas casas a cada ano, até passar por todas.
+
 ## Alfa 0.3.0 (25 de dezembro de 2026)
 
 O seu terreno continua valendo.

@@ -1,4 +1,4 @@
-import { applyToYear, areaOf, churchFrom, createYear, dateOf, pass, SECONDS_PER_MONTH, weatherOf } from '@paiol/ano';
+import { applyToYear, areaOf, churchFrom, createYear, dateOf, pass, peopleFrom, SECONDS_PER_MONTH, weatherOf } from '@paiol/ano';
 import type { Barter, CalendarDate, Farm, GardenPlant, Patron, Plan, Year, YearEvent } from '@paiol/ano';
 import { footprintOf, homeOf, poseOf } from '@paiol/sim';
 import type { World } from '@paiol/sim';
@@ -41,7 +41,10 @@ export function yearFrom(kept: unknown, world: World): Year | null {
     // Families that had shoes for mass before there was a shoemaker keep them.
     const shod = [...(year.standing && year.standing !== 'new' ? [year.family.name] : []), ...(year.families ?? []).filter((f) => f.standing && f.standing !== 'new').map((f) => f.name)];
     const fresh = { ...yearOn(world), ...year };
-    const known: Year = { ...fresh, goods: { ...createYear().goods, ...fresh.goods }, shoes: year.shoes ?? { ...fresh.shoes, shod }, families: fresh.families.map((f) => ({ ...START, ...f })) };
+    const known: Year = { ...fresh, goods: { ...createYear().goods, ...fresh.goods }, shoes: year.shoes ?? { ...fresh.shoes, shod }, 
+      // Before each one had a name and an age, a family was a list of places in the house.
+      family: { ...fresh.family, people: peopleFrom(fresh.family.name, fresh.family.people, fresh.months) },
+      families: fresh.families.map((f) => ({ ...START, ...f, people: peopleFrom(f.name, f.people, fresh.months) })) };
     pass(known, { pieces: [] }, 0);
     dateOf(known);
     return known;

@@ -130,6 +130,18 @@ Seis construções produzem, com os números em `CRAFTS` (`src/numbers.ts`):
 - Cada uma para quando a prateleira enche (`shelf`), e o que a mesa precisa fica de fora (`leaves`).
 - Na rotina, a tarefa é `make`. Os adultos se revezam quando a roça não pede; na colheita, a avó cuida dos tachos.
 
+## Gente
+
+`Family.people` é uma lista de `Person`: nome, parentesco (`kin`) e, para quem ainda cresce, o mês em que nasceu (`born`). Nenhuma
+regra supõe pai e mãe: use `membersOf(family, months)`, que diz quem anda e que lugar tem na casa (`who`), e `headOf`, que diz quem
+toca o ofício. Um lugar pode ter várias pessoas, então quem é quem vem de `one`, a posição em `people`.
+
+- Até 2 anos o bebê vai no colo (`babyOf`, `carrierOf`), não come nem precisa de sapato. Com 13 trabalha com os grandes, e com 18
+  está crescido. Adulto não envelhece.
+- `born` no futuro é filho que ainda vai nascer (evento `born`).
+- Quem toca a casa sozinho rende por dois na roça (`helped`), para nenhuma família valer menos que outra.
+- `peopleFrom` lê anos guardados de antes de as pessoas terem nome.
+
 ## Rotina
 
 `routineOf(year, farm)` diz, para cada pessoa, `task`, `tool` e `at` (a peça, ou `null` para qualquer canto).
@@ -166,7 +178,7 @@ mais rápida.
 | `feast` | Quando | Precisa de | Rotina |
 | --- | --- | --- | --- |
 | `mass` | Todo o amanhecer, todo mês (com capela, só o fim dele); em dezembro, a missa do galo no começo do entardecer | `church` com telhado; com `chapel`, só abril, agosto e dezembro, quando o padre passa | `mass`, na igreja ou capela |
-| `folia` | Do entardecer de dezembro, noite adentro, até o amanhecer de janeiro (cerca de 1 min 40 s) | Nada: a folia vem de fora e canta na porta | `folia`, na varanda ou na casa |
+| `folia` | Do entardecer de dezembro, noite adentro, até o amanhecer de janeiro (cerca de 1 min 40 s) | Nada: a folia vem de fora e canta de porta em porta | `folia`, na varanda ou na casa |
 | `reis` | Entardecer de janeiro: a janta da chegada da bandeira | Nada | `feast`, na varanda ou na casa |
 | `sao-joao` | Entardecer e noite de junho | Nada; usa a fogueira se houver | `feast` |
 | `quermesse` | Entardecer e noite do mês do padroeiro. Em janeiro, só a noite; em junho e dezembro, só o entardecer. Sem padroeiro, agosto | `church`; ou `village-chapel` com padroeiro | `feast`, na igreja |

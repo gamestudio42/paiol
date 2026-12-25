@@ -117,7 +117,7 @@ export function indoorPosts(world: World, house: PlacedPiece, access: Point): Po
     for (let n = end; n >= 0; n = came[n]!) cells.push(centre(n));
     cells.reverse();
     const inside = [...threshold, ...straighten(cells, free)].map((p) => ({ ...toWorld(pose, p), y }));
-    return [{ who: use.who, chore: use.chore, piece: piece.id, access, at: { ...spot, y: floor(at), turn: at.rotation + (thing.turn * Math.PI) / 2 + use.turn }, taste: use.taste, inside, tool: null, ...(use.when ? { when: use.when } : {}) }];
+    return [{ who: use.who, chore: use.chore, piece: piece.id, access, at: { ...spot, y: floor(at), turn: at.rotation + (thing.turn * Math.PI) / 2 + use.turn }, taste: use.taste, inside, tool: null, ...(thing.type === 'table' ? { table: true } : {}), ...(use.when ? { when: use.when } : {}) }];
   })));
 }
 

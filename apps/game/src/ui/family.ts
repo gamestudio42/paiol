@@ -1,19 +1,31 @@
-import { householdsOf, isShared, isShod, NEWCOMERS, tableLevel } from '@paiol/ano';
-import type { Farm, PieceId, Standing, WishId, Year } from '@paiol/ano';
+import { ageOf, AGES, householdsOf, isMan, isShared, isShod, membersOf, tableLevel } from '@paiol/ano';
+import type { Family, Farm, Kin, Person, PieceId, Standing, WishId, Year } from '@paiol/ano';
 import type { PieceType } from '@paiol/sim';
 import { isNewPiece, NEW_PIECES } from '@paiol/pecas-novas';
 import { NAMES } from '../build/words';
 import { isNewLine } from '../year/stores';
-import { TRADE_NAMES } from '../year/newcomers';
-import type { Chore, Who } from '../world/household';
+import { aboutOf, TRADE_NAMES, tradeOf } from '../year/newcomers';
+import type { Chore } from '../world/household';
 import { dateName, nextIdea, wishName } from './calendar';
+import { dollsOf } from './dolls';
 import { CLOSE, copyOf } from './panels';
 import type { Panels } from './panels';
 
 /** What someone is up to; `type` is the piece where it happens, when there is one. */
-export interface Doing { who: Who; chore: Chore | null; type: PieceType | null; onWay: boolean }
+export interface Doing { one: number; chore: Chore | null; type: PieceType | null; onWay: boolean }
 
-const PEOPLE: Record<Who, string> = { mother: 'Mãe', father: 'Pai', grandmother: 'Avó', child: 'Criança' };
+const KIN: Record<Kin, string> = { mother: 'mãe', father: 'pai', grandmother: 'avó', grandfather: 'avô', aunt: 'tia', uncle: 'tio', sister: 'irmã', daughter: 'filha', son: 'filho', niece: 'sobrinha', nephew: 'sobrinho', granddaughter: 'neta', grandson: 'neto' };
+const capital = (text: string): string => `${text[0]!.toUpperCase()}${text.slice(1)}`;
+/** How they are called on the card, and what goes beside it: "Zefa", "filha, 8 anos". */
+function introduce(person: Person, months: number, family: Family): readonly [string, string] {
+  const age = ageOf(person, months);
+  // Without children yet, they are a couple.
+  const couple = (person.kin === 'mother' || person.kin === 'father') && family.people.every((p) => p.born === undefined || p.born > months);
+  const kin = couple ? (isMan(person) ? 'marido' : 'mulher') : KIN[person.kin];
+  if (!person.name) return [age !== null && age < AGES.youth ? 'Criança' : capital(kin), age === null ? '' : `${age} anos`];
+  const old = age === null || age >= AGES.grown ? '' : age < 1 ? ', de colo' : age === 1 ? ', 1 ano' : `, ${age} anos`;
+  return [person.name, `${kin}${old}`];
+}
 const STANDINGS: Record<Standing, string> = { new: 'Começando a vida', settled: 'Casa arrumada', thriving: 'Vida próspera' };
 const TABLES = { simple: 'simples', good: 'boa', plenty: 'farta' } as const;
 
@@ -38,7 +50,7 @@ function placeName(type: PieceType, onWay: boolean): string {
 /** At the green corn with the neighbours. */
 const AT_PAMONHADA: Partial<Record<Chore, string>> = { husk: 'descascando milho', grate: 'ralando milho', tie: 'amarrando pamonha', stir: 'cuidando do tacho', eat: 'comendo pamonha', 'sit-eat': 'comendo pamonha', squat: 'cuidando do fogo' };
 function doingName({ chore, type, onWay }: Doing): string {
-  if (chore === 'away') return 'fora';
+  if (chore === 'away') return onWay ? 'indo dormir' : 'dormindo';
   if (chore && AT_PAMONHADA[chore]) return onWay ? 'indo para a pamonhada' : AT_PAMONHADA[chore];
   if (chore === 'lie' && !onWay) return 'dormindo';
   return type ? placeName(type, onWay) : 'passeando';
@@ -99,16 +111,10 @@ export function createFamilyCard(root: HTMLElement, panels: Panels, actions: { c
     }
     return row;
   };
-  /** The family as rag dolls. The first one is not in the sheet of the newcomers. */
-  const portrait = (name: string): HTMLElement => {
+  /** The family as rag dolls, as old as they are now. */
+  const portrait = (family: Family, months: number): HTMLElement => {
     const frame = make('div', '', 'frame');
-    const i = NEWCOMERS.findIndex((n) => n.name === name);
-    const dolls = make('span', '', i < 0 ? 'fam first' : 'fam');
-    dolls.style.setProperty('--x', String(i % 4));
-    dolls.style.setProperty('--y', String(Math.floor(i / 4)));
-    dolls.setAttribute('role', 'img');
-    dolls.setAttribute('aria-label', `A família ${name} em boneco de pano`);
-    frame.append(dolls);
+    frame.append(dollsOf(family, months));
     frame.insertAdjacentHTML('beforeend', CLOSE);
     return frame;
   };
@@ -126,9 +132,17 @@ export function createFamilyCard(root: HTMLElement, panels: Panels, actions: { c
       const home = familyIn(year, farm, house);
       if (!home) { panels.close('family'); return; }
       const first = home === 'first';
-      const { name, people } = first ? year.family : home;
+      const family: Family = first ? year.family : home;
+      const { name } = family;
       const { wishes, granted, standing } = first ? year : home;
-      const today = doings(first ? '' : name).map((d) => [PEOPLE[d.who], doingName(d)] as const);
+      const now = new Map(doings(first ? '' : name).map((d) => [d.one, doingName(d)] as const));
+      const up = membersOf(family, year.months).map((m) => m.one);
+      const today = family.people.flatMap((person, one): (readonly [string, string])[] => {
+        const [who, what] = introduce(person, year.months, family);
+        if (up.includes(one)) return [[who, [what, now.get(one) ?? 'chegando'].filter(Boolean).join(', ')]];
+        // A baby goes wherever the mother goes; one still to be born is nobody's news.
+        return (person.born ?? 0) <= year.months ? [[who, what]] : [];
+      });
       const mine = householdsOf(year, farm).find((h) => (first ? h.neighbour === null : h.neighbour?.name === name));
       const kept = [...new Set((mine?.farm.pieces ?? []).filter((p) => !isShared(p.type) && listed(p.type)).map((p) => NAMES[p.type as PieceType]))];
       const table = tableLevel(year.lastMeals);
@@ -140,7 +154,9 @@ export function createFamilyCard(root: HTMLElement, panels: Panels, actions: { c
       if (year.lastMeals) facts.append(...pair('Mesa da vila', TABLES[table]));
       facts.append(...pair('Calçados', isShod(year, name) ? 'sim, todos' : 'ainda não'));
       if (kept.length) facts.append(...pair('Cuidam de', kept.join(', ').toLowerCase()));
-      facts.append(...(today.length ? today : people.map((who) => [PEOPLE[who], 'chegando'] as const)).flatMap(([who, what]) => pair(who, what)));
+      const people = make('dl', '', 'facts');
+      people.append(...today.flatMap(([who, what]) => pair(who, what)));
+      const about = first ? null : aboutOf(home);
       const list = wishes.length ? wishes.map(wishRow) : [make('p', first ? nextIdea(year, farm) : 'Nada por enquanto. Estão contentes assim.')];
       const gifts = make('div', '', 'gifts');
       for (const wish of granted) {
@@ -152,13 +168,14 @@ export function createFamilyCard(root: HTMLElement, panels: Panels, actions: { c
         gifts.append(picture);
       }
       box.replaceChildren(
-        portrait(name),
+        portrait(family, year.months),
         make('h2', `Família ${name}`),
-        make('p', first ? STANDINGS[standing] : `${TRADE_NAMES[home.trade][0]}, ${STANDINGS[standing].toLowerCase()}`),
-        ...(first ? [] : [make('p', TRADE_NAMES[home.trade][1], 'soft')]),
+        make('p', first ? STANDINGS[standing] : `${tradeOf(home)}, ${STANDINGS[standing].toLowerCase()}`),
+        ...(first ? [] : [make('p', about ?? TRADE_NAMES[home.trade][1], 'soft')]),
         make('h3', 'Queriam'), ...list,
         ...(wishes.some((w) => pieceFor(w)) && year.families.some((f) => f.house) ? [make('p', 'Coloque perto desta casa, para ficar com eles.', 'soft')] : []),
         ...(granted.length ? [make('h3', 'Já ganharam'), gifts] : []),
+        make('h3', 'Quem mora aqui'), people,
         make('h3', 'No dia a dia'), facts,
       );
     },

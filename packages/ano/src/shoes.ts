@@ -1,5 +1,6 @@
 import { hasTrade, householdsOf, type Household } from './families';
 import { DAYS_PER_MONTH, LEATHER, SHOES } from './numbers';
+import { membersOf } from './people';
 import type { Family, Farm, Mutable, PieceId, Shoes, Trade, Year, YearEvent } from './types';
 
 type People = Pick<Year, 'families' | 'shoes'>;
@@ -32,7 +33,7 @@ export function leatherIdle(year: Pick<Year, 'families' | 'goods' | 'shoes'>, fa
   return year.goods.leather <= 0 ? 'needs-leather' : null;
 }
 
-type Draft = Mutable<Pick<Year, 'families' | 'family' | 'goods' | 'shoes' | 'days'>>;
+type Draft = Mutable<Pick<Year, 'families' | 'family' | 'goods' | 'shoes' | 'days' | 'months'>>;
 
 /** One day of hides, leather and shoes. `hands` are the places where someone worked, and `isFree` says who has no field work. */
 export function leatherDay(draft: Draft, farm: Farm, hands: ReadonlySet<PieceId>, isFree: (home: Household) => boolean, events: YearEvent[]): void {
@@ -54,10 +55,12 @@ export function leatherDay(draft: Draft, farm: Farm, hands: ReadonlySet<PieceId>
     return;
   }
   if (draft.days + SHOES.fitting >= DAYS_PER_MONTH) return;
-  const next = householdsOf(draft, farm).find((home) => !isShod(draft, home.family.name) && home.family.people.length <= pairs + 1e-6 && isFree(home));
+  // A baby has no use for shoes, and later gets the ones that no longer fit the others.
+  const feet = (family: Family): number => membersOf(family, draft.months).length;
+  const next = householdsOf(draft, farm).find((home) => !isShod(draft, home.family.name) && feet(home.family) <= pairs + 1e-6 && isFree(home));
   if (!next) return;
-  const { name, people } = next.family;
-  const left = Math.max(0, pairs - people.length);
+  const { name } = next.family;
+  const left = Math.max(0, pairs - feet(next.family));
   if (shopOf(farm)) {
     draft.shoes = { ...draft.shoes, pairs: left, fitting: { family: name, until: draft.days + SHOES.fitting } };
     events.push({ kind: 'fitting', family: name });

@@ -24,7 +24,7 @@
   <a href="https://gamestudio42.github.io/paiol/"><img src="docs/screenshots/cover.jpg" alt="A farmstead seen from above: the house with a blue porch, the paiol under straw, the well, the mango tree and the family in the yard" width="800"></a>
 </p>
 
-> **Alpha 0.3.0.** The whole year, the village and the feasts are in. The balance is still being tested, and things may
+> **Alpha 0.4.0.** The whole year, the village and the feasts are in. The balance is still being tested, and things may
 > change or break.
 
 ## Manual
@@ -67,11 +67,11 @@ With good years, the farmstead becomes a village.
 <tr>
 <td align="center" width="50%" valign="top">
 <img src="docs/screenshots/family.jpg" alt="The card of a family, with its portrait as rag dolls and what they would like" width="460"><br>
-Each family has its own wishes, and none of them expires.
+No two families are alike. Each has its own wishes, and none of them expires.
 </td>
 <td align="center" width="50%" valign="top">
 <img src="docs/screenshots/folia.jpg" alt="The Folia de Reis singing at the door of the house, at night" width="460"><br>
-The Folia de Reis comes singing at the door.
+The Folia de Reis goes singing from door to door.
 </td>
 </tr>
 <tr>

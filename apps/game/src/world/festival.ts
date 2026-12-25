@@ -1,37 +1,27 @@
 import * as THREE from 'three';
-import { dateOf, raisedOf } from '@paiol/ano';
+import { dateOf, FOLIA_LASTS, foliaLeft, raisedOf, SECONDS_PER_MONTH } from '@paiol/ano';
 import type { Year } from '@paiol/ano';
 import { Cortege, FEAST_PIECES, Figure } from '@paiol/pecas-festa';
 import type { FeastPieceType, Gesture } from '@paiol/pecas-festa';
 import { AuctionLot } from '@paiol/gente-bichos';
-import { DOOR_X, poseOf, sizeOf, toWorld } from '@paiol/sim';
+import { poseOf, toWorld } from '@paiol/sim';
 import type { PlacedPiece, Point, World } from '@paiol/sim';
 import { isFeastPiece } from '../year/stores';
-import { height, PLACE, ROAD } from './land';
+import { Folia, FoliaWays } from './folia';
+import { height } from './land';
 import { kit } from './looks';
 import type { WalkMap } from './walk';
 
 /** Each person is one mesh or two, so a feast may be full. */
 const MOST_PEOPLE = 32;
 const LAMPS = 3;
+/** No speed of the game is faster than this. */
+const MOST_RATE = 4;
 
 type FestivePiece = PlacedPiece & { readonly type: FeastPieceType };
 interface Guest { figure: Figure; gesture: Gesture; phase: number }
 
-/** The last metres of a road. */
-function lastOf(road: readonly Point[], metres: number): Point[] {
-  const kept: Point[] = [road.at(-1)!];
-  for (let i = road.length - 2, left = metres; i >= 0 && left > 0; i--) {
-    const [a, b] = [road[i]!, kept[0]!];
-    const long = Math.hypot(a.x - b.x, a.z - b.z);
-    const t = Math.min(1, left / Math.max(0.01, long));
-    kept.unshift({ x: b.x + (a.x - b.x) * t, z: b.z + (a.z - b.z) * t });
-    left -= long;
-  }
-  return kept;
-}
-
-/** Who comes for the feasts: the folia that sings at the door, the priest, the players, the stalls and the procession. */
+/** Who comes for the feasts: the folia that sings from door to door, the priest, the players, the stalls and the procession. */
 export class Festival {
   readonly group = new THREE.Group();
   private world: World | null = null;
@@ -42,9 +32,17 @@ export class Festival {
   private homes = 0;
   private guests: Guest[] = [];
   private lots: AuctionLot[] = [];
-  private folia: Cortege | null = null;
+  private folia: Folia | null = null;
   private procession: Cortege | null = null;
-  private leaving = false;
+  /** Another place is shown, and the folia of the last one stayed there. */
+  private recall = false;
+  /** Seconds since the first year began, when last looked, and how many go by in one of the clock. */
+  private clock = 0;
+  private looked = NaN;
+  private rate = 1;
+  private foliaLeft = 0;
+  /** Between the doors, for the next folia. */
+  private ways: FoliaWays | null = null;
   private readonly lamps = Array.from({ length: LAMPS }, () => new THREE.PointLight('#ffc070', 0, 15, 1.6));
   private lights: THREE.Vector3[] = [];
   /** Parts of the church that are ready. */
@@ -60,6 +58,9 @@ export class Festival {
   setLamps(on: boolean): void {
     for (const lamp of this.lamps) lamp.visible = on;
   }
+
+  /** For tests. */
+  get foliaNow(): Folia['now'] | null { return this.folia?.now ?? null; }
 
   /** True while the folia plays, on the road or at the door, or the players are on the stage. */
   get music(): boolean {
@@ -85,9 +86,12 @@ export class Festival {
     return this.pieces.filter((p) => (p.type === 'church' && this.raised >= 2) || p.type === 'village-chapel').sort((a, b) => a.type.localeCompare(b.type));
   }
 
-  settle(world: World, walk: WalkMap): void {
+  /** `swap` when it is another place, and not this one with something new. */
+  settle(world: World, walk: WalkMap, swap = false): void {
+    this.ways = null;
     this.world = world;
     this.walk = walk;
+    if (swap) { this.dismiss('folia'); this.recall = true; this.looked = NaN; } else this.folia?.settle(world, walk);
     // The church and the great fire first, then what is lit for the feast.
     const order: readonly FeastPieceType[] = ['feast-bonfire', 'church', 'feast-mast', 'village-chapel', 'music-stage', 'food-stall', 'sweet-stall', 'drink-stall', 'auction', 'nativity', 'wayside-cross'];
     this.lights = this.pieces.sort((a, b) => order.indexOf(a.type) - order.indexOf(b.type)).slice(0, LAMPS).map((p) => {
@@ -103,6 +107,11 @@ export class Festival {
   follow(year: Year): void {
     const { month } = dateOf(year);
     this.raised = raisedOf(year);
+    this.clock = year.months * SECONDS_PER_MONTH + year.seconds;
+    this.foliaLeft = foliaLeft(year);
+    // Measured on the last days before it, a house in each picture.
+    if (month === 12 && year.days >= 28 && !year.feast) (this.ways ??= this.waysOf(year))?.prepare();
+    if (this.recall && year.feast === 'folia' && this.feast === 'folia') this.callFolia(year);
     if (year.feast === this.feast && month === this.month) return;
     const before = this.feast;
     this.feast = year.feast;
@@ -110,8 +119,9 @@ export class Festival {
     this.month = month;
     if (year.feast === before) return;
     this.gather();
-    if (year.feast === 'folia') this.callFolia();
-    else if (before === 'folia') this.sendFoliaAway();
+    if (year.feast === 'folia') this.callFolia(year);
+    // The day is for work and the supper is another feast.
+    else if (before === 'folia') this.dismiss('folia');
     if (year.feast === 'quermesse' || (year.feast === 'mass' && month === 4)) this.startProcession();
   }
 
@@ -157,46 +167,23 @@ export class Festival {
     this.guests.push({ figure, gesture, phase: variant * 0.7 });
   }
 
-  /** From the road, through the gate and to the front of the house. */
-  private wayToDoor(): { road: Point[]; stop: Point & { turn: number } } | null {
+  private callFolia(year: Year): void {
     const { world, walk } = this;
-    const house = Object.values(world?.pieces ?? {}).find((p) => p.type === 'house');
-    if (!world || !walk || !house) return null;
-    const pose = poseOf(world, house.id);
-    const porch = Object.values(world.pieces).some((p) => p.type === 'porch' && p.spot.on === 'wall' && p.spot.host === house.id && p.spot.socket === 'front');
-    const stop = { ...toWorld(pose, { x: DOOR_X, z: sizeOf(house).depth / 2 + (porch ? 4.9 : 2.8) }), turn: pose.rotation + Math.PI };
-    const gate = { x: PLACE.gate.x, z: PLACE.gate.z + 0.4 };
-    const inside = walk.path(gate, stop);
-    if (!inside) return null;
-    const road = ROAD.slice(1, 4).map(([x, z]) => ({ x, z })).reverse();
-    // Someone may have built on the road: then they go around.
-    const clear = road.every((p, i) => {
-      const q = road[i + 1] ?? gate;
-      return Array.from({ length: 12 }, (_, k) => k / 12).every((t) => walk.isFree({ x: p.x + (q.x - p.x) * t, z: p.z + (q.z - p.z) * t }));
-    });
-    const outside = clear ? road : walk.path({ x: 24, z: 43.3 }, gate) ?? road;
-    return { road: [...outside, ...inside], stop };
-  }
-
-  /** Time runs, so whoever comes from far would miss the feast. */
-  private hurried = false;
-
-  private callFolia(): void {
-    const way = this.wayToDoor();
-    if (!way) return;
+    this.recall = false;
     this.dismiss('folia');
-    this.leaving = false;
-    this.folia = new Cortege('folia', kit, height);
-    this.folia.place(this.hurried ? lastOf(way.road, 9) : way.road, way.stop);
+    if (!world || !walk) return;
+    this.ways ??= this.waysOf(year);
+    this.folia = new Folia(world, walk, this.ways!, year.months, FOLIA_LASTS, foliaLeft(year));
+    if (this.folia.gone) return this.dismiss('folia');
     this.group.add(this.folia.group);
   }
 
-  private sendFoliaAway(): void {
-    const way = this.wayToDoor();
-    if (!this.folia) return;
-    if (!way) return this.dismiss('folia');
-    this.leaving = true;
-    this.folia.go([...way.road].reverse());
+  /** The first house and every neighbour that lives here. */
+  private waysOf({ families }: Year): FoliaWays | null {
+    const { world, walk } = this;
+    if (!world || !walk) return null;
+    const first = Object.values(world.pieces).find((p) => p.type === 'house')?.id;
+    return new FoliaWays(world, walk, [...new Set([first, ...families.map((f) => f.house)])].filter((id) => id != null));
   }
 
   /** Out of the church, around the open ground in front of it and back. */
@@ -229,13 +216,16 @@ export class Festival {
   }
 
   update(time: number, dt: number, haste: number, night: number): void {
-    this.hurried = haste > 1;
+    if (dt > 0) {
+      if (this.looked <= this.clock) this.rate = Math.min(MOST_RATE, (this.clock - this.looked) / dt);
+      this.looked = this.clock;
+    }
     const pull = this.feast === 'mass' || (this.feast === 'quermesse' && this.procession !== null) ? 1 : 0;
     this.ringing += (pull - this.ringing) * Math.min(1, dt * 0.9);
     for (const { figure, gesture, phase } of this.guests) figure.pose(gesture, time + (gesture === 'play' || gesture === 'squeeze' ? 0 : phase), 0);
     for (const lot of this.lots) lot.pose(time);
-    this.folia?.update(time, dt * haste);
-    if (this.leaving && this.folia?.finished) this.dismiss('folia');
+    this.folia?.update(time, dt, this.foliaLeft, this.rate);
+    if (this.folia?.gone) this.dismiss('folia');
     this.procession?.update(time, dt * haste);
     if (this.procession?.finished) this.dismiss('procession');
     const lit = this.feast !== null || this.month === 12 || this.month === 1 ? 1 : 0.45;

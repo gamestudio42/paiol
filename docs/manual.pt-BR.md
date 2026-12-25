@@ -119,7 +119,7 @@ o tempo rápido anda quatro vezes mais depressa.
 | --- | --- |
 | Outubro | A chuva volta. Hora de plantar |
 | Novembro | O tropeiro passa antes das águas grandes. Começa a manga |
-| Dezembro | A folia de Reis sai cantando |
+| Dezembro | A folia de Reis sai cantando de porta em porta |
 | Janeiro | Dia de Reis e primeira colheita de feijão |
 | Fevereiro | Dá para plantar mais um feijão. Pamonhada no fim do mês |
 | Março | Começa a colheita do milho |
@@ -207,7 +207,10 @@ costas, que anda pelas árvores e pelos telhados, e um casal de **seriemas**, qu
 
 ![A ficha da família, com o retrato em bonecos de pano](screenshots/family.jpg)
 
-Cada família tem os seus: uma horta perto de casa, um banco na sombra da mangueira, ver o paiol cheio. Os pedidos aparecem na
+Cada família é de um jeito: casa cheia, viúva que toca o ofício, irmãs, avós que criam o neto. As crianças crescem com os anos e,
+com 13, já trabalham com os grandes.
+
+Cada família tem os seus pedidos: uma horta perto de casa, um banco na sombra da mangueira, ver o paiol cheio. Os pedidos aparecem na
 plaquinha em cima da casa e em **Pedidos**, e nunca vencem. Com o tempo, a mesa boa e os pedidos atendidos, a família deixa a casa arrumada e
 depois prospera, e isso aparece na casa e na roupa.
 
@@ -249,6 +252,9 @@ pintura. Você escolhe o padroeiro, e o mês dele é o da quermesse.
 | São João | Junho, no entardecer e à noite |
 | Quermesse | No mês do padroeiro, no largo |
 | Missa | Ao amanhecer, com a igreja já coberta |
+
+Na noite de dezembro, a folia de Reis canta de porta em porta e vai embora ao amanhecer de janeiro. Quando a vila é grande, ela
+visita algumas casas a cada ano, até passar por todas.
 
 A música muda com a hora, o tempo e a festa. Chegue perto para ouvir.
 

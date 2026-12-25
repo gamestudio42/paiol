@@ -1,11 +1,16 @@
 import { HAIR, SKIN, STRAW, WHITE } from './colors';
 import type { Feet, Look } from './looks';
 
-export type Who = 'mother' | 'father' | 'grandmother' | 'child' | 'grandfather' | 'girl';
+export type Who = 'mother' | 'father' | 'grandmother' | 'child' | 'grandfather' | 'girl'
+  /** Always a boy, as `girl` is always a girl; `child` is whichever the family has in the table below. */
+  | 'boy' | 'aunt' | 'uncle'
+  /** From thirteen on. */
+  | 'lad' | 'lass';
 /** The steps of a family, as in the rules of the game. */
 export type Standing = 'new' | 'settled' | 'thriving';
 
-type People = Partial<Record<Who, Look>> & Record<'mother' | 'father' | 'grandmother' | 'child', Look>;
+type Known = 'mother' | 'father' | 'grandmother' | 'child';
+type People = Record<Known, Look>;
 
 const { ebony, dark, brown, tan, light, fair } = SKIN;
 const { black, brown: brownHair, chestnut, blond, grey, white } = HAIR;
@@ -104,15 +109,53 @@ export const FAMILIES: Readonly<Record<string, People>> = {
   },
 };
 
-/** People the families of the game do not have yet, made from the ones they have. */
-function kinOf(people: People, who: 'grandfather' | 'girl'): Look {
-  const { father, grandmother, child, mother } = people;
-  if (who === 'girl') {
-    const { braces: _braces, hat: _hat, ...rest } = child;
-    return { ...rest, bottom: mother.bottom, top: mother.top, skirt: 0.4, cut: father.skin === mother.skin && father.cut === 'crop' ? 'braids' : 'tail', flower: '#e2476a', scale: 0.8 };
+/** Shirts and skirts of brothers and sisters, so that nobody takes one for the other. */
+const TOPS = ['#f0c23b', '#8fb7cf', '#e8743b', '#a9c77f', '#e2a0a8', '#f6efe0'] as const;
+const BOTTOMS = ['#4b6079', '#6b5138', '#7a3f56', '#3f7f5a', '#a3563c'] as const;
+const differing = (list: readonly string[], k: number, ...from: string[]): string => {
+  const left = list.filter((c) => !from.includes(c));
+  return left[k % left.length]!;
+};
+const sizeAt = (age: number): number => (age >= 13 ? Math.min(1, 0.9 + (age - 13) * 0.02) : age > 7 ? 0.74 + (age - 7) * 0.036 : 0.5 + Math.max(0, age - 2) * 0.048);
+
+/** Sons and daughters, from the one child that the family has in the table. */
+function childOf({ father, mother, child }: People, girl: boolean, nth: number): Look {
+  const { braces: _braces, hat: _hat, skirt, flower: _flower, ...rest } = child;
+  if (girl === (skirt !== undefined) && !nth) return child;
+  // The third of them, and so on, from where the others left the list.
+  const top = differing(TOPS, nth * 2 + (girl ? 1 : 0), child.top, mother.top);
+  if (!girl) return { ...rest, top, bottom: differing(BOTTOMS, nth + 1, child.bottom), cut: nth % 2 ? 'round' : 'side', ...(nth % 2 ? { braces: father.belt ?? '#5a3420' } : {}) };
+  const curly = father.skin === mother.skin && father.cut === 'crop';
+  return { ...rest, top: nth ? top : mother.top, bottom: nth ? differing(BOTTOMS, nth + 1, mother.bottom) : mother.bottom, skirt: 0.4, cut: curly === !(nth % 2) ? 'braids' : 'tail', flower: ['#e2476a', '#f6c234', '#f6efe0'][nth % 3]! };
+}
+
+/** People the table does not have, made from the ones it has. */
+function kinOf(people: People, who: Exclude<Who, Known>, nth: number): Look {
+  const { father, grandmother, mother } = people;
+  switch (who) {
+    case 'girl':
+    case 'boy': return childOf(people, who === 'girl', nth);
+    case 'lad': {
+      // The shirt he already wore as a boy, on longer legs.
+      const { beard: _b, vest: _v, apron: _a, kerchief: _k, braces: _s, hat, ...rest } = father;
+      const { top, bottom } = childOf(people, false, nth);
+      return { ...rest, top, bottom, girth: 0.92, ...(hat ? { hat: { color: STRAW[nth % 2 ? 0 : 1], kind: 'straw' as const } } : {}) };
+    }
+    case 'lass': {
+      const { scarf: _c, apron: _a, earrings: _e, baby: _b, ...rest } = mother;
+      const { top, bottom, cut, flower } = childOf(people, true, nth);
+      return { ...rest, top, bottom, cut, girth: 0.92, ...(flower ? { flower } : {}) };
+    }
+    case 'aunt': {
+      const { baby: _b, scarf, ...rest } = mother;
+      return { ...rest, top: differing(TOPS, 2 + nth, mother.top), bottom: differing(BOTTOMS, 2 + nth, mother.bottom), girth: 1, cut: scarf ? 'crown' : 'bun', ...(scarf ? {} : { scarf: { color: '#f6efe0', kind: 'back' as const } }) };
+    }
+    case 'uncle': return { ...father, top: differing(TOPS, 1 + nth, father.top), beard: father.beard === 'full' ? 'moustache' : 'full', cut: 'side' };
+    case 'grandfather': {
+      const { kerchief: _k, apron: _a, ...rest } = father;
+      return { ...rest, ...old, hair: grandmother.hair, top: '#d8cbb0', bottom: father.bottom, beard: 'full', girth: Math.max(1, (father.girth ?? 1) - 0.06), cut: 'bald' };
+    }
   }
-  const { kerchief: _k, ...rest } = father;
-  return { ...rest, ...old, hair: grandmother.hair, top: '#d8cbb0', bottom: father.bottom, beard: 'full', girth: Math.max(1, (father.girth ?? 1) - 0.06), cut: 'bald' };
 }
 
 export interface Wearing {
@@ -120,6 +163,12 @@ export interface Wearing {
   readonly feet?: Feet;
   /** Mass or feast: the good clothes, for who already has them. */
   readonly feast?: boolean;
+  /** Years, for who is growing. Without it, a child is about seven. */
+  readonly age?: number;
+  /** Which of the brothers, of the sisters or of the aunts: 0 is the first. */
+  readonly nth?: number;
+  /** Carries the baby of the house on the back. */
+  readonly baby?: boolean;
 }
 
 /** Cloth washed many times over. */
@@ -172,6 +221,9 @@ export function dressed(base: Look, { standing = 'settled', feet = 'bare', feast
 export function lookOf(family: string, who: Who, wearing: Wearing = {}): Look {
   const names = Object.keys(FAMILIES);
   const people = FAMILIES[family] ?? FAMILIES[names[[...family].reduce((n, c) => n + c.charCodeAt(0), 0) % names.length]!]!;
-  const base = people[who] ?? kinOf(people, who as 'grandfather' | 'girl');
-  return dressed(base, wearing);
+  const { age, nth = 0, baby = false } = wearing;
+  const known = who === 'mother' || who === 'father' || who === 'grandmother' || who === 'child' ? people[who] : kinOf(people, who, nth);
+  const { baby: own, ...base } = known;
+  const { skin, hair } = people.child;
+  return dressed({ ...base, ...(age === undefined ? {} : { scale: sizeAt(age) }), ...(baby ? { baby: own ?? { skin, hair, cloth: people.child.top } } : {}) }, wearing);
 }

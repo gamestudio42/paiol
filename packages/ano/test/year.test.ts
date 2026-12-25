@@ -316,7 +316,7 @@ test('the routine follows the month and the light, with the tool in hand', () =>
   const farm = farmWith(field, paiol, piece('p4', 'garden', 20), piece('p5', 'coop'));
   let year = pass(createYear(), farm, 0).year;
   const father = routineOf(year, farm).find((a) => a.who === 'father');
-  assert.deepEqual(father, { who: 'father', task: 'dig', tool: 'mattock', at: 'p2' });
+  assert.deepEqual(father, { one: 1, who: 'father', task: 'dig', tool: 'mattock', at: 'p2' });
   const seen = new Set<string>();
   while (year.months < 12) {
     year = pass(year, farm, 3).year;

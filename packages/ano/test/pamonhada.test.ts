@@ -71,7 +71,7 @@ test('the field gives a little of its corn and still fills the paiol', () => {
 
 test('neighbours come too, but a field that asks for hands keeps the father', () => {
   const village: Farm = { pieces: [house, field, piece('p4', 'house', 35, { home: 'p4' }), piece('p5', 'field', 60, { home: 'p4' })] };
-  const start: Year = { ...createYear(), families: [neighbour('Conceição', 'p4')] };
+  const start: Year = { ...createYear(), families: [neighbour('Assis', 'p4')] };
   const { year } = until(planned(start, village, ['beans', 'corn', 'rest'], 'p5'), village, FEBRUARY, PAMONHADA.days[0]);
   const busy: Year = { ...year, fields: { ...year.fields, p5: { ...year.fields.p5!, stage: 'harvest', crop: 'beans', sown: 1, done: 0.1, yield: 100 } } };
   const [first, second] = householdsOf(busy, village).map((home) => routineOf(yearFor(busy, home), home.farm));

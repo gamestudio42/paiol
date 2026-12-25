@@ -52,6 +52,7 @@ import type {
   YearEvent,
   YearResult,
 } from './types';
+import { arriving, membersOf } from './people';
 import { BAREFOOT, leatherDay } from './shoes';
 import { nextStep } from './standing';
 import { trade, traderIsHere } from './trader';
@@ -67,7 +68,7 @@ const NO_MEALS: Meals = { kinds: [], eaten: 0, wanted: 0 };
 export const FIRST_FAMILY: Family = {
   name: 'Silva',
   taste: 'orchard',
-  people: ['mother', 'father', 'grandmother', 'child'],
+  people: [{ kin: 'mother' }, { kin: 'father' }, { kin: 'grandmother' }, { kin: 'son', born: -7 * 12 }],
 };
 
 /** A morning in October, with the ox cart just unloaded. */
@@ -119,7 +120,7 @@ export function applyToYear(year: Year, command: YearCommand): YearResult {
   if (command.do === 'welcome') {
     const newcomer = NEWCOMERS.find((n) => n.name === command.name);
     if (!newcomer || !year.offers.includes(command.name)) return { ok: false, problem: { code: 'unknown' } };
-    const families = [...year.families, { ...newcomer, house: null, since: null, wishes: [], granted: [], standing: 'new' as const, goodMonths: 0, plentyMonths: 0 }];
+    const families = [...year.families, { ...newcomer, people: arriving(newcomer.people, year.months), house: null, since: null, wishes: [], granted: [], standing: 'new' as const, goodMonths: 0, plentyMonths: 0 }];
     return { ok: true, year: { ...year, offers: [], families } };
   }
   if (command.do === 'trade') {
@@ -457,7 +458,7 @@ const WAITING = (Object.keys(CROPS) as Crop[]).filter((crop) => CROPS[crop].wait
 
 /** When the farm falls short, neighbours and the woods fill the plate: a simpler table, no hunger. */
 function haveMeals(draft: Draft, fields: readonly FieldDraft[]): void {
-  const wanted = draft.family.people.length;
+  const wanted = membersOf(draft.family, draft.months).length;
   for (const crop of WAITING) {
     if (amountOf(draft.lots, crop) >= 1) continue;
     const ripe = fields.find((field) => field.stage === 'waiting' && field.crop === crop);
@@ -472,7 +473,7 @@ function haveMeals(draft: Draft, fields: readonly FieldDraft[]): void {
     wanted: meals.wanted + wanted,
   };
   // Neighbours cook what they grow, and share in what is left over.
-  const guests = draft.families.reduce((sum, f) => sum + (f.house ? f.people.length : 0), 0);
+  const guests = draft.families.reduce((sum, f) => sum + (f.house ? membersOf(f, draft.months).length : 0), 0);
   const spare = amountOf(draft.lots) - wanted * VILLAGE.reserve;
   if (guests && spare > 0) eat(draft.lots, Math.min(guests * VILLAGE.share, spare));
 }
@@ -496,6 +497,7 @@ function beginMonth(draft: Draft, farm: Farm, events: YearEvent[]): void {
   draft.lastMeals = draft.meals;
   draft.meals = NO_MEALS;
   events.push({ kind: 'month', month, table: tableLevel(draft.lastMeals) });
+  for (const { name, people, house } of draft.families) for (const person of people) if (house && person.born === draft.months) events.push({ kind: 'born', family: name, person });
   for (const field of fieldsOf(draft, farm)) {
     if (month === 10) turnYear(field);
     start(draft, field, events);

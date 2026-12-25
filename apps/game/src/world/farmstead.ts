@@ -113,7 +113,7 @@ export function createFarmstead(): Farmstead {
       wear.draw(marks, paths, quiet);
       const fresh = Object.keys(world.pieces).filter((id) => !known?.pieces[id]);
       life.settle(world, walk, fresh, quiet);
-      festival.settle(world, walk);
+      festival.settle(world, walk, quiet);
       lamps.settle(world);
       troop.settle(walk, quiet);
       pamonhada.settle(world, walk, quiet);

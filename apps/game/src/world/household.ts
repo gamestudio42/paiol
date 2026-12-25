@@ -4,8 +4,8 @@ import { DOOR_X, footprintOf, hasInside, homeOf, kitchenSide, poseOf, sizeOf, to
 import type { PieceId, PlacedPiece, Point, Pose, World } from '@paiol/sim';
 import { FOOD_PIECES } from '@paiol/pecas-comida';
 import { builderSpots, FEAST_PIECES } from '@paiol/pecas-festa';
-import { feastAt, raisedOf, routineOf } from '@paiol/ano';
-import type { Assignment, Farm, Field, Tool, Year } from '@paiol/ano';
+import { feastAt, headOf, membersOf, raisedOf, routineOf } from '@paiol/ano';
+import type { Assignment, Farm, Field, Kin, Person, Tool, Year } from '@paiol/ano';
 import { isFeastPiece, isFoodPiece, isNewLine, isPath } from '../year/stores';
 import { rowsOf } from './crops';
 import { CHIMNEY, FLOOR, houseRoofAt, kitchenRoofAt, porchSeat, roomRoofAt } from './buildings';
@@ -26,6 +26,8 @@ export type Who = 'mother' | 'father' | 'grandmother' | 'child';
 /** Something a piece gives someone to do. */
 export interface Post {
   who: Who;
+  /** When it is asked of one person of the family: which of its `people`. */
+  one?: number;
   chore: Chore;
   piece: PieceId;
   /** The last point on open ground on the way there. */
@@ -41,6 +43,8 @@ export interface Post {
   when?: 'meal' | 'talk' | 'sleep' | 'feast';
   /** Seconds there, when it is not up to them. */
   stay?: number;
+  /** A place at the table. */
+  table?: boolean;
 }
 
 const MANGO_SWING = { x: 2.55, z: 1.6, turn: 0.9 } as const;
@@ -241,7 +245,7 @@ export function postsOf(world: World): Post[] {
 const near = (a: Point, b: Point): number => Math.hypot(a.x - b.x, a.z - b.z);
 
 /** Where the hands are in a field today: they go up the rows as the work gets done. */
-function fieldPosts(world: World, field: Field, a: Assignment, days: number, crew = 0): Post[] {
+function fieldPosts(world: World, field: Field, a: Assignment, days: number, crew = 0, nth = 0): Post[] {
   const piece = world.pieces[field.id];
   const access = piece && wayIn(world, piece);
   if (!piece || !access) return [];
@@ -250,7 +254,7 @@ function fieldPosts(world: World, field: Field, a: Assignment, days: number, cre
   const through = field.stage === 'growing' ? 1 - field.weeds / 0.4 : field.stage === 'harvest' || field.stage === 'waiting' ? field.sown * field.done : field.done;
   const at = Math.min(0.999, Math.max(0, through)) * rows.length;
   // Whoever comes to help takes the next row.
-  const row = rows[(Math.floor(at) + crew) % rows.length]!;
+  const row = rows[(Math.floor(at) + crew + nth) % rows.length]!;
   // Two people share a row, each from one end.
   const share = 0.08 + 0.4 * (at % 1);
   const x = row.from + (row.to - row.from) * (a.who === 'father' ? share : 1 - share);
@@ -284,6 +288,69 @@ export function behind(post: Post, crew: number): Post {
   return { ...post, at: { x, z, y: height(x, z), turn } };
 }
 
+/** A step to the side of someone who has the same place in the house: brothers at the same coop. */
+export function beside(post: Post, nth: number): Post {
+  if (!nth || post.inside) return post;
+  const side = 0.66 * Math.ceil(nth / 2) * (nth % 2 ? 1 : -1);
+  const { turn, y } = post.at;
+  const [x, z] = [post.at.x + Math.cos(turn) * side, post.at.z - Math.sin(turn) * side];
+  // Up on a porch there may be no floor to that side.
+  return y - height(post.at.x, post.at.z) > 0.1 ? post : { ...post, at: { x, z, y: height(x, z), turn } };
+}
+
+export const isSame = (a: Post, b: Post): boolean => near(a.at, b.at) < 0.32 && Math.abs(a.at.y - b.at.y) < 0.5;
+
+/** A place at the table for each one: their own, then any seat of the house, then none. */
+function seatsFor(people: readonly Assignment[], posts: readonly Post[]): Map<number, Post> {
+  const seats = posts.filter((p) => p.inside && p.chore === 'sit').sort((a, b) => Number(b.table ?? false) - Number(a.table ?? false) || b.taste - a.taste);
+  const given = new Map<number, Post>();
+  const free = (p: Post): boolean => [...given.values()].every((q) => !isSame(p, q));
+  for (const own of [true, false]) {
+    for (const { one, who } of people) {
+      const seat = given.has(one) ? undefined : seats.find((p) => (!own || p.who === who) && free(p));
+      if (seat) given.set(one, seat);
+    }
+  }
+  return given;
+}
+
+/**
+ * Who sleeps where. The wide bed is for the couple, or for the sisters, or for the grandparents who raise a
+ * grandson; the narrow ones for the others, and two children fit in one.
+ */
+function bedsFor(people: readonly Assignment[], kin: readonly Person[], posts: readonly Post[]): Map<number, Post> {
+  const beds = posts.filter((p) => p.when === 'sleep').sort((a, b) => b.taste - a.taste);
+  const given = new Map<number, Post>();
+  const free = (p: Post): boolean => [...given.values()].every((q) => !isSame(p, q));
+  const of = (...kins: Kin[]): Assignment[] => people.filter((a) => kins.includes(kin[a.one]!.kin));
+  const pairs = [of('mother', 'father'), of('sister'), of('grandmother', 'grandfather')].find((list) => list.length) ?? people.slice(0, 1);
+  pairs.slice(0, 2).forEach((a, i) => {
+    const side = a.who === 'father' || (i > 0 && pairs[0]!.who === a.who) ? 'father' : 'mother';
+    const half = beds.find((p) => p.who === side && free(p));
+    if (half) given.set(a.one, half);
+  });
+  const narrow = beds.filter((p) => (p.who === 'child' || p.who === 'grandmother') && p.taste >= 1);
+  for (const { one, who } of people) {
+    if (given.has(one)) continue;
+    let bed = narrow.find(free);
+    if (!bed && who === 'child') {
+      // Small ones share, or go to the wide bed.
+      const shared = narrow.find((p) => [...given].filter(([k, q]) => near(q.at, p.at) < 0.3 && people.find((a) => a.one === k)?.who === 'child').length === 1);
+      if (shared) {
+        const other = [...given].find(([, q]) => near(q.at, shared.at) < 0.05);
+        const shift = (p: Post, by: number): Post => ({ ...p, at: { ...p.at, x: p.at.x + Math.cos(p.at.turn) * by, z: p.at.z - Math.sin(p.at.turn) * by } });
+        if (other) { given.set(other[0], shift(shared, -0.17)); bed = shift(shared, 0.17); }
+      }
+      bed ??= beds.find((p) => p.who !== 'grandmother' && free(p));
+    }
+    if (bed) given.set(one, bed);
+  }
+  return given;
+}
+
+/** Where each one kneels at mass, from the middle of the family. */
+const AT_MASS: Readonly<Record<Who, number>> = { mother: 0.45, father: -0.45, grandmother: 1.3, child: -1.25 };
+
 /**
  * What the month asks of each person now, as places to go. Empty when they may do as they like.
  * `world` holds what this family looks after, `village` everything, and `crew` tells the families apart.
@@ -291,14 +358,24 @@ export function behind(post: Post, crew: number): Post {
 export function dutiesOf(world: World, walk: WalkMap, year: Year, farm: Farm, posts: readonly Post[], village: World = world, crew = 0): Post[] {
   const house = Object.values(world.pieces).find((p) => p.type === 'house');
   const door = house && wayIn(world, house);
-  return routineOf(year, farm).flatMap((a): Post[] => {
+  const all = routineOf(year, farm);
+  const seats = all.some((a) => a.task === 'coffee' || a.task === 'supper') ? seatsFor(all, posts) : null;
+  const beds = all.some((a) => a.task === 'sleep') ? bedsFor(all, year.family.people, posts) : null;
+  const head = headOf(membersOf(year.family, year.months))?.one;
+  return all.flatMap((a, i): Post[] => {
+    // How many before this one have the same place in the house.
+    const nth = all.slice(0, i).filter((b) => b.who === a.who).length;
+    return dutyOf(a, nth).map((p) => ({ ...p, one: a.one }));
+  }).filter((p, i, list) => list.findIndex((q) => q.one === p.one && q.chore === p.chore && near(q.at, p.at) < 0.05) === i);
+
+  function dutyOf(a: Assignment, nth: number): Post[] {
     const mine = posts.filter((p) => p.who === a.who);
     const here = mine.filter((p) => p.piece === a.at && !p.when);
     const as = (list: readonly Post[], chore?: Chore): Post[] => list.map((p) => ({ ...p, tool: a.tool, chore: chore ?? p.chore }));
-    const outside = mine.filter((p) => p.piece === house?.id && !p.inside && !p.when);
+    const outside = mine.filter((p) => p.piece === house?.id && !p.inside && !p.when).map((p) => beside(p, nth));
     const during = (when: Post['when'], fallback: readonly Post[] = outside): Post[] => {
       const list = mine.filter((p) => p.when === when);
-      return list.length ? list : [...fallback];
+      return list.length ? list.map((p) => beside(p, nth)) : [...fallback];
     };
     switch (a.task) {
       case 'manure':
@@ -307,7 +384,7 @@ export function dutiesOf(world: World, walk: WalkMap, year: Year, farm: Farm, po
       case 'weed':
       case 'harvest': {
         const field = a.at ? year.fields[a.at] : undefined;
-        return field ? fieldPosts(village, field, a, year.days, crew) : [];
+        return field ? fieldPosts(village, field, a, year.days, crew, nth) : [];
       }
       case 'store': {
         // Back and forth: a basket picked, a basket poured.
@@ -321,9 +398,9 @@ export function dutiesOf(world: World, walk: WalkMap, year: Year, farm: Farm, po
         const spot = piece && hoeSpot(outlineOf(piece));
         if (!piece || !access || !spot) return [];
         const pose = poseOf(world, piece.id);
-        return [0, -1.1].map((x) => ({ who: a.who, chore: a.tool === 'watering-can' ? 'water' : 'hoe', piece: piece.id, access, at: onGround(pose, spot.x + x, spot.z, Math.PI), taste: 1, tool: a.tool, stay: 14 }));
+        return [0, -1.1].map((x) => x - nth * 0.55).map((x) => ({ who: a.who, chore: a.tool === 'watering-can' ? 'water' : 'hoe', piece: piece.id, access, at: onGround(pose, spot.x + x, spot.z, Math.PI), taste: 1, tool: a.tool, stay: 14 }));
       }
-      case 'feed': return here.filter((p) => p.chore === 'feed');
+      case 'feed': return here.filter((p) => p.chore === 'feed').map((p) => beside(p, nth));
       // Around the nests, and a look at the hens on the way back.
       case 'gather': return here.map((p) => ({ ...p, stay: p.chore === 'gather' ? 12 : 5 }));
       case 'milk': {
@@ -337,13 +414,14 @@ export function dutiesOf(world: World, walk: WalkMap, year: Year, farm: Farm, po
         const spots = posts.filter((p) => p.piece === a.at && !p.when);
         // The master has the best place of the shop.
         const shop = isWorkshop(world.pieces[a.at ?? '']?.type ?? '');
-        const k = shop && a.who !== 'grandmother' && a.who !== 'child' ? Number(a.who === 'mother') : { mother: 0, father: 1, grandmother: 2, child: 3 }[a.who];
+        const together = all.filter((b) => b.task === 'make' && b.at === a.at).map((b) => b.one).sort((x, y) => (shop ? Number(y === head) - Number(x === head) : 0) || x - y);
+        const k = together.indexOf(a.one);
         const spot = spots[k % Math.max(1, spots.length)];
         if (!spot) return [];
         if (k < spots.length) return [{ ...spot, who: a.who, tool: shop && spot.chore === 'hammer' ? 'hammer' : a.tool, stay: 20 }];
         // More people than places: they stand by and help.
-        const side = (k - spots.length) % 2 ? 1 : -1;
-        const at = { ...spot.at, x: spot.at.x + Math.cos(spot.at.turn) * side * 1.05, z: spot.at.z - Math.sin(spot.at.turn) * side * 1.05 };
+        const side = ((k - spots.length) % 2 ? 1 : -1) * 1.05 * (1 + Math.floor(k / spots.length / 2) * 0.6);
+        const at = { ...spot.at, x: spot.at.x + Math.cos(spot.at.turn) * side, z: spot.at.z - Math.sin(spot.at.turn) * side };
         return [{ ...spot, at, who: a.who, tool: a.tool, chore: 'rest', stay: 20 }];
       }
       case 'firewood': {
@@ -359,7 +437,8 @@ export function dutiesOf(world: World, walk: WalkMap, year: Year, farm: Farm, po
         const { width, depth } = sizeOf(house);
         const walls: Post['at'][] = [onGround(pose, -width / 2 - 0.5, 0.6, Math.PI / 2), onGround(pose, width / 2 + 0.5, -0.6, -Math.PI / 2), onGround(pose, 1, -depth / 2 - 0.5, 0), onGround(pose, 2.4, depth / 2 + 0.5, Math.PI)];
         // Only at a wall with nothing leaning on it.
-        const free = walls.find((p) => { const out = { x: p.x - Math.sin(p.turn) * 0.6, z: p.z - Math.cos(p.turn) * 0.6 }; return walk.isFree(out); });
+        const other = all.filter((b) => b.task === 'mend' && b.one < a.one).length % walls.length;
+        const free = [...walls.slice(other), ...walls.slice(0, other)].find((p) => { const out = { x: p.x - Math.sin(p.turn) * 0.6, z: p.z - Math.cos(p.turn) * 0.6 }; return walk.isFree(out); });
         return free ? [{ who: a.who, chore: 'hammer', piece: house.id, access: { x: free.x - Math.sin(free.turn) * 0.6, z: free.z - Math.cos(free.turn) * 0.6 }, at: free, taste: 1, tool: a.tool }] : [];
       }
       case 'build': {
@@ -367,8 +446,9 @@ export function dutiesOf(world: World, walk: WalkMap, year: Year, farm: Farm, po
         if (!church) return [];
         const pose = poseOf(village, church.id);
         const { up, ground } = builderSpots(raisedOf(year));
-        // The men of the first houses climb; everyone else has the ground around it.
-        const spots = [...(a.who === 'father' ? up.slice(crew, crew + 1) : []), ...ground.slice((crew * 2 + (a.who === 'father' ? 0 : 1)) % ground.length), ...ground];
+        // One of each of the first houses climbs; everyone else has the ground around it.
+        const start = (crew * 2 + (a.one === head ? 0 : 1) + nth * 5) % ground.length;
+        const spots = [...(a.one === head ? up.slice(crew, crew + 1) : []), ...ground.slice(start), ...ground];
         const spot = spots.find((s) => walk.isFree(toWorld(pose, s.from)));
         if (!spot) return [];
         const tool = spot.chore === 'hammer' ? 'hammer' : spot.chore === 'shovel' ? 'shovel' : null;
@@ -382,22 +462,28 @@ export function dutiesOf(world: World, walk: WalkMap, year: Year, farm: Farm, po
         const access = shop && wayIn(village, shop);
         if (!shop || !access) return [];
         const spot = FITTING[a.who];
-        return [{ who: a.who, chore: spot.chore, piece: shop.id, access, at: onGround(poseOf(village, shop.id), spot.x - grownBy(shop) / 2, spot.z, spot.turn), taste: 1, tool: null, stay: 60 }];
+        // There is one seat for each place in the house; brothers and sisters stand before it and wait their turn.
+        const wait = nth ? 0.55 + 0.75 * Math.ceil(nth / 2) : 0;
+        return [{ who: a.who, chore: nth ? 'rest' : spot.chore, piece: shop.id, access, at: onGround(poseOf(village, shop.id), spot.x - grownBy(shop) / 2 + (nth ? (nth % 2 ? 0.35 : -0.35) : 0), spot.z + wait, nth ? Math.PI : spot.turn), taste: 1, tool: null, stay: 60 }];
       }
       case 'play': return [];
       case 'coffee':
       case 'supper': {
-        const seats = mine.filter((p) => p.inside && p.chore === 'sit');
-        const list = seats.length ? seats : outside;
+        const seat = seats?.get(a.one);
+        const list = seat ? [seat] : outside;
         // The one who cooks stays by the stove for the coffee.
-        return a.task === 'coffee' && a.who === 'mother' ? [...list, ...mine.filter((p) => p.inside && p.chore === 'reach').slice(0, 1)] : list;
+        return a.task === 'coffee' && a.who === 'mother' && !nth ? [...list, ...mine.filter((p) => p.inside && p.chore === 'reach').slice(0, 1)] : list;
       }
-      case 'talk': return [...during('talk'), ...mine.filter((p) => p.chore === 'sit' && !p.inside)];
+      case 'talk': {
+        // The rail of the porch has one place for each; the others stay in the yard before it.
+        if (nth) return [...outside, ...mine.filter((p) => p.chore === 'sit' && !p.inside).map((p) => ({ ...beside(p, nth), chore: 'rest' as const }))];
+        return [...during('talk'), ...mine.filter((p) => p.chore === 'sit' && !p.inside)];
+      }
       case 'sleep': {
-        const beds = mine.filter((p) => p.when === 'sleep');
-        const best = Math.max(0, ...beds.map((p) => p.taste));
-        const rocker = mine.filter((p) => p.inside && p.chore === 'sit' && !p.when);
-        if (beds.length || rocker.length) return beds.length ? beds.filter((p) => p.taste === best).slice(0, 1) : rocker.slice(0, 1);
+        const bed = beds?.get(a.one);
+        if (bed) return [bed];
+        const rocker = nth ? undefined : mine.find((p) => p.inside && p.chore === 'sit' && !p.when && !p.table);
+        if (rocker && a.who === 'grandmother') return [rocker];
         return house && door ? [{ who: a.who, chore: 'away', piece: house.id, access: door, at: onGround(poseOf(world, house.id), DOOR_X, 0), taste: 1, tool: null }] : [];
       }
       case 'mass':
@@ -405,21 +491,25 @@ export function dutiesOf(world: World, walk: WalkMap, year: Year, farm: Farm, po
       case 'feast': {
         const feast = feastAt(year, farm);
         // At a feast they go from one thing to the next.
-        if (feast === 'sao-joao' || feast === 'quermesse') return during('feast').map((p) => behind({ ...p, stay: 14 }, p.when ? crew : 0));
+        if (feast === 'sao-joao' || feast === 'quermesse') return during('feast').map((p) => {
+          const at = behind({ ...p, stay: 14 }, p.when ? crew : 0);
+          // Brothers and sisters fill the gaps between one family and the next.
+          return nth && !at.inside ? { ...at, at: { ...at.at, x: at.at.x - Math.sin(at.at.turn) * 0.42, z: at.at.z - Math.cos(at.at.turn) * 0.42 } } : at;
+        });
         const piece = a.at ? world.pieces[a.at] : undefined;
         const access = piece && wayIn(world, piece);
         if (!piece || !access || a.task !== 'mass') return during('talk');
         // In front of the chapel, side by side.
         const pose = poseOf(world, piece.id);
-        const k = { mother: 0.45, father: -0.45, grandmother: 1.3, child: -1.25 }[a.who];
+        const k = AT_MASS[a.who] + (nth % 2 ? 0.42 : nth ? -0.42 : 0);
         const local = toLocal(pose, access);
         // Families stand side by side, three to a row.
         const x = local.x + k + [0, 3.1, -3.1][crew % 3]!;
-        const z = local.z + 0.7 + Math.abs(k) * 0.2 + Math.floor(crew / 3) * 1.25;
+        const z = local.z + 0.7 + Math.abs(k) * 0.2 + Math.floor(crew / 3) * 1.25 + (nth ? 0.45 + 0.35 * Math.floor((nth - 1) / 2) : 0);
         return [{ who: a.who, chore: 'rest', piece: piece.id, access, at: onGround(pose, x, z, Math.PI), taste: 1, tool: null }];
       }
     }
-  }).filter((p, i, all) => all.findIndex((q) => q.who === p.who && q.chore === p.chore && near(q.at, p.at) < 0.05) === i);
+  }
 }
 
 /** Everything that smokes: a stove in any room has its chimney. */

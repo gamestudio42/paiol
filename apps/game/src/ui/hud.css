@@ -21,8 +21,7 @@
   --img-button: url('./cloth/button.webp');
   --img-buttons: url('./cloth/buttons.webp');
   --img-build: url('./cloth/build.webp');
-  --img-families: url('./cloth/families.webp');
-  --img-silva: url('./cloth/silva.webp');
+  --img-dolls: url('./cloth/dolls.webp');
   --img-ribbon: url('./cloth/ribbon.webp');
   --img-stitch: url('./cloth/stitch.webp');
   --img-x: url('./cloth/x.webp');
@@ -230,8 +229,8 @@ button.li:hover { color: var(--chita); }
 /* Families, wishes and neighbours. */
 .frame { position: relative; height: 200px; margin-bottom: 10px; border-radius: 14px; background: var(--sereno); overflow: hidden; }
 .frame .cx { position: absolute; right: 4px; top: 4px; }
-.fam { position: absolute; left: calc(50% - 165px); top: -2px; width: 330px; height: 200px; background: var(--img-families) calc(var(--x) * -330px) calc(var(--y) * -200px) / 1320px 600px; }
-.fam.first { background: var(--img-silva) 0 0 / 330px 200px; }
+.dolls { position: absolute; left: calc(50% - 163px); top: 0; width: 326px; height: 200px; }
+.dolls i { position: absolute; width: 96px; height: 188px; background: var(--img-dolls) 0 0 / 1152px auto; transform-origin: 50% 100%; }
 #family-box h2 { font-size: 32px; }
 #family-box .wish { justify-content: flex-start; padding: 5px 0; }
 #family-box .wish > span { flex: 1; }

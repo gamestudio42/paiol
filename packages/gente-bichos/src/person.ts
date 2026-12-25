@@ -23,7 +23,8 @@ const shapes = new Map<string, THREE.BufferGeometry>();
 export interface Extra { readonly key: string; draw(c: Clay, rig: Rig): void }
 
 function shapeOf(look: Look, plain: boolean, extra?: Extra): THREE.BufferGeometry {
-  const key = `${plain} ${extra?.key ?? ''} ${lookKey(look)}`;
+  // Size belongs to the whole person, so who only grew keeps the same shape.
+  const key = `${plain} ${extra?.key ?? ''} ${lookKey({ ...look, scale: 1 })}`;
   let shape = shapes.get(key);
   if (!shape) shapes.set(key, (shape = buildBody(look, plain, extra?.draw)));
   return shape;
@@ -79,8 +80,11 @@ export class Person {
     return (this.look.scale ?? 1) * SIZE;
   }
 
+  get clothes(): Look { return this.look; }
+
   /** Changes clothes. The body has to be the same. Clothes already worn by anyone cost nothing. */
   wear(look: Look): void {
+    if (look === this.look) return;
     this.look = look;
     this.body.geometry = shapeOf(look, this.distant, this.extra);
     this.root.scale.setScalar(this.scale);

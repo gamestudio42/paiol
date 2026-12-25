@@ -62,7 +62,7 @@ function litter(b: Brush): void {
   for (const s of [-1, 1]) for (let i = 0; i < 6; i++) { const u = i / 5; b.ball(0.055, FLOWERS[i % 4]!, s * 0.42, 1.45 + Math.sin(u * Math.PI) * 0.22, -0.46 + u * 0.92, [1, 1, 1], 0).ball(0.055, FLOWERS[(i + 2) % 4]!, -0.42 + u * 0.84, 1.45 + Math.sin(u * Math.PI) * 0.22, s * 0.46, [1, 1, 1], 0); }
 }
 
-interface Member extends Place { figure: Figure; at: THREE.Vector3; turn: number; step: number; phase: number }
+interface Member extends Place { figure: Figure; at: THREE.Vector3; turn: number; step: number; pace: number; phase: number }
 
 const angleTo = (from: number, to: number): number => Math.atan2(Math.sin(to - from), Math.cos(to - from));
 
@@ -86,7 +86,7 @@ export class Cortege {
       const figure = new Figure(place.role, kit, kind === 'procession' ? i % 4 : 0);
       figure.carries = place.side > 0 ? -1 : 1;
       this.group.add(figure.root);
-      return { ...place, figure, at: new THREE.Vector3(), turn: 0, step: 0, phase: i * 0.13 };
+      return { ...place, figure, at: new THREE.Vector3(), turn: 0, step: 0, pace: 1.2, phase: i * 0.13 };
     });
     if (kind === 'procession') {
       this.litter = new THREE.Group();
@@ -109,6 +109,16 @@ export class Cortege {
   /** True when the first one has no more road ahead. */
   get finished(): boolean {
     return this.done >= (this.miles.at(-1) ?? 0) - 0.01;
+  }
+
+  /** Metres still to walk. */
+  get ahead(): number {
+    return Math.max(0, (this.miles.at(-1) ?? 0) - this.done);
+  }
+
+  /** Where the first one is on the road. */
+  get front(): Point {
+    return this.along(this.done);
   }
 
   /** Puts the group at the start of a road, already in line. */
@@ -186,13 +196,14 @@ export class Cortege {
       if (far > 1e-4) { m.at.x += (dx / far) * move; m.at.z += (dz / far) * move; }
       if (halted && far > 0.35 && !clown) turn = Math.atan2(dx, dz);
       m.turn += angleTo(m.turn, turn) * Math.min(1, dt * 6);
+      if (dt > 0) m.pace += (Math.min(3.2, Math.max(1.2, move / dt)) - m.pace) * Math.min(1, dt * 4);
       m.step += ((dt > 0 && move / dt > 0.12 ? 1 : 0) - m.step) * Math.min(1, dt * 8);
       const { root } = m.figure;
       root.position.set(m.at.x, this.height(m.at.x, m.at.z), m.at.z);
       root.rotation.y = m.turn;
       const gesture: Gesture = halted && m.role === 'priest' ? 'bless' : Figure.gestureOf(m.role);
       // Everybody plays the same beat; only their steps differ.
-      m.figure.pose(gesture, time + (clown ? m.phase : 0), clown ? 0 : m.step);
+      m.figure.pose(gesture, time + (clown ? m.phase : 0), clown ? 0 : m.step, m.pace);
     }
     // The first one waits for whoever falls behind.
     if (this.done < end) this.done = Math.min(end, this.done + this.pace * dt * Math.max(0.15, 1 - Math.max(0, late - 0.8) * 0.6));

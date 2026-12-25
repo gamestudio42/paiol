@@ -387,6 +387,9 @@ export const PAMONHADA = {
   share: 0.015,
 } as const;
 
+/** Seconds of the year for the shortest song at a door, and what the folia keeps for setbacks on the way. Guesses. */
+export const FOLIA = { song: 8, spare: 4 } as const;
+
 /** Months when a priest comes by a place that only has a chapel. Christmas always has its mass. */
 export const MASS_AT_CHAPEL: readonly Month[] = [4, 8];
 

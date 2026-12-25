@@ -116,10 +116,33 @@ export class WalkMap {
     const start = this.freeNear(from);
     const goal = this.freeNear(to);
     if (start < 0 || goal < 0) return null;
+    const { came } = this.search(start, goal);
+    if (goal !== start && came[goal]! < 0) return null;
+    const cells: number[] = [];
+    for (let k = goal; k >= 0; k = came[k]!) cells.push(k);
+    cells.reverse();
+    if (keep) for (const k of cells) this.used[k] = 1;
+    return [from, ...soften(cells.map((k) => this.centre(k))), to];
+  }
+
+  /** How many metres from here to any other place, Infinity when there is no way. Looks once at everything that can be reached. */
+  distances(from: Point): (to: Point) => number {
+    const start = this.freeNear(from);
+    if (start < 0) return () => Infinity;
+    const { came, long } = this.search(start, -1);
+    return (to) => {
+      const goal = this.freeNear(to);
+      return goal === start ? 0 : goal < 0 || came[goal]! < 0 ? Infinity : long[goal]! * CELL;
+    };
+  }
+
+  /** Spreads from `start` until `goal`, or everywhere with -1. `long` is the way in cells; `cost` makes some of them cheaper. */
+  private search(start: number, goal: number): { came: Int32Array; long: Float32Array } {
+    const long = new Float32Array(COLS * ROWS);
     const cost = new Float32Array(COLS * ROWS).fill(1e9);
     const came = new Int32Array(COLS * ROWS).fill(-1);
-    const target = this.centre(goal);
-    const guess = (k: number): number => { const c = this.centre(k); return (Math.hypot(c.x - target.x, c.z - target.z) / CELL) * 0.6; };
+    const target = goal < 0 ? null : this.centre(goal);
+    const guess = (k: number): number => { if (!target) return 0; const c = this.centre(k); return (Math.hypot(c.x - target.x, c.z - target.z) / CELL) * 0.6; };
     // A bucket queue is enough for a yard this size.
     const buckets: number[][] = [];
     const push = (k: number, f: number): void => { (buckets[Math.floor(f * 2)] ??= []).push(k); };
@@ -145,16 +168,12 @@ export class WalkMap {
           if (c >= cost[n]!) continue;
           cost[n] = c;
           came[n] = k;
+          long[n] = long[k]! + length;
           push(n, Math.max(f / 2, c + guess(n)));
         }
       }
     }
-    if (goal !== start && came[goal]! < 0) return null;
-    const cells: number[] = [];
-    for (let k = goal; k >= 0; k = came[k]!) cells.push(k);
-    cells.reverse();
-    if (keep) for (const k of cells) this.used[k] = 1;
-    return [from, ...soften(cells.map((k) => this.centre(k))), to];
+    return { came, long };
   }
 }
 

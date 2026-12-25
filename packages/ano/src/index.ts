@@ -6,8 +6,10 @@ export { CHURCH_PARTS, churchFrom, feastMonth, parishOf, partNow, raisedOf } fro
 export { craftLook, idleReason, type Idle } from './crafts';
 export { clearingsFor, hasTrade, householdsOf, isShared, isSpecialty, NEWCOMERS, TRADES, yearFor, type Household } from './families';
 export { feastAt } from './feasts';
-export { CRAFTS, CROPS, DAYS_PER_MONTH, LIFE, LEATHER, LIGHT, PAMONHADA, PATRONS, PEPPERS, SECONDS_PER_MONTH, TRADER, TREES, WORK } from './numbers';
+export { FOLIA_LASTS, foliaLeft, foliaRound, keepUp, songAt, wayAfter, type Ways } from './folia';
+export { CRAFTS, CROPS, DAYS_PER_MONTH, FOLIA, LIFE, LEATHER, LIGHT, PAMONHADA, PATRONS, PEPPERS, SECONDS_PER_MONTH, TRADER, TREES, WORK } from './numbers';
 export { allShod, isShod, leatherIdle } from './shoes';
+export { AGES, ageOf, babyOf, carrierOf, headOf, isMan, membersOf, peopleFrom, type Member } from './people';
 export { routineOf } from './routine';
 export { pamonhadaAt, type Pamonhada } from './pamonhada';
 export { paiolLook, pickedStock, stockOf, type PaiolLook } from './store';
