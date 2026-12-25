@@ -1,8 +1,8 @@
-import { CHURCH_PARTS, clearingsFor, coinsAfter, CRAFTS, CROPS, dateOf, GARDEN_PLANTS, gardenLook, pickedStock, pickingMonths, plantsOf, SECONDS_PER_MONTH, dealsOf, feastMonth, ideaOf, idleReason, isShod, LEATHER, leatherIdle, monthOf, NEWCOMERS, parishOf, partNow, PATRONS, raisedOf, seasonOf, stockOf, traderMonths, TRADER, TRADES, weatherOf } from '@paiol/ano';
+import { CHURCH_PARTS, clearingsFor, coinsAfter, CRAFTS, CROPS, dateOf, GARDEN_PLANTS, gardenLook, pickedStock, pickingMonths, plantsOf, SECONDS_PER_MONTH, dealsOf, feastMonth, ideaOf, idleReason, isMan, isShod, LEATHER, leatherIdle, monthOf, NEWCOMERS, parishOf, partNow, PATRONS, raisedOf, seasonOf, stockOf, traderMonths, TRADER, TRADES, weatherOf } from '@paiol/ano';
 import type { Barter, ChurchPart, Crop, Farm, Field, Food, GardenPlant, Good, Jar, MadeFood, Month, Patron, Picked, Plan, Seller, Standing, Turn, Ware, WishId, Year, YearEvent } from '@paiol/ano';
 import { CLEARINGS } from '../world/clearings';
 import { NAMES } from '../build/words';
-import { aboutOf, TRADE_NAMES, tradeOf } from '../year/newcomers';
+import { aboutOf, coupleOf, TRADE_NAMES, tradeOf } from '../year/newcomers';
 import { SPEEDS } from '../year/almanac';
 import type { Hour, SkyChoice, Speed } from '../year/almanac';
 import { panel } from './panels';
@@ -12,11 +12,11 @@ const MONTHS: Record<Month, string> = { 1: 'Janeiro', 2: 'Fevereiro', 3: 'Março
 const SPEED_NAMES: Record<Speed, [string, string]> = { 0: ['❚❚', 'Parar o tempo'], 1: ['▶', 'Tempo normal'], 4: ['▶▶', 'Tempo rápido'] };
 const HOUR_NAMES: Record<Hour, string> = { month: 'Do mês', dawn: 'Amanhecer', day: 'Dia', dusk: 'Entardecer', night: 'Noite' };
 const SKY_NAMES: Record<SkyChoice, string> = { month: 'Do mês', clear: 'Limpo', cloudy: 'Nublado', rain: 'Chuva' };
-const FOODS: Record<Food, string> = { corn: 'Milho', beans: 'Feijão', peanut: 'Amendoim', cane: 'Cana', pumpkin: 'Abóbora', cassava: 'Mandioca', greens: 'Verdura', chayote: 'Chuchu', mango: 'Manga', orange: 'Laranja', banana: 'Banana', guava: 'Goiaba', fig: 'Figo', pepper: 'Pimenta', milk: 'Leite', eggs: 'Ovos', flour: 'Farinha', sausage: 'Linguiça e toucinho', jerky: 'Carne de sol', cheese: 'Queijo', sweets: 'Doces', coffee: 'Café', meat: 'Carne fresca', butter: 'Manteiga', cocada: 'Cocada', preserves: 'Conservas', pamonha: 'Pamonha' };
+const FOODS: Record<Food, string> = { corn: 'Milho', beans: 'Feijão', peanut: 'Amendoim', cane: 'Cana', pumpkin: 'Abóbora', cassava: 'Mandioca', greens: 'Verdura', chayote: 'Chuchu', mango: 'Manga', orange: 'Laranja', banana: 'Banana', guava: 'Goiaba', fig: 'Figo', pepper: 'Pimenta', milk: 'Leite', eggs: 'Ovos', flour: 'Farinha', sausage: 'Linguiça e toucinho', jerky: 'Carne de sol', cheese: 'Queijo', sweets: 'Doces', coffee: 'Café', meat: 'Carne fresca', butter: 'Manteiga', cocada: 'Cocada', preserves: 'Conservas', pamonha: 'Pamonha', bread: 'Pão e broa', cake: 'Bolo de fubá', pie: 'Torta de fruta', rice: 'Arroz em casca', 'white-rice': 'Arroz', 'rice-pudding': 'Arroz-doce' };
 /** The first batch, in the words of whoever made it. */
 export const GREENS: Record<GardenPlant, string> = { lettuce: 'Alface', kale: 'Couve', carrot: 'Cenoura', tomato: 'Tomate', eggplant: 'Berinjela', 'cherry-tomato': 'Tomate cereja', oregano: 'Orégano', coriander: 'Coentro', chili: 'Dedo-de-moça', 'goat-pepper': 'Pimenta-de-cheiro' };
 /** The stitched pictures of `foods.webp`, seven to a row. */
-const PICTURED: readonly (Food | Good | 'coins' | 'shoes' | GardenPlant | 'cumari')[] = ['corn', 'beans', 'peanut', 'cane', 'pumpkin', 'cassava', 'greens', 'chayote', 'mango', 'orange', 'banana', 'milk', 'eggs', 'flour', 'sausage', 'jerky', 'cheese', 'sweets', 'coffee', 'meat', 'coins', 'salt', 'leather', 'shoes', 'iron', 'cloth', 'lamp', 'lettuce', 'kale', 'carrot', 'tomato', 'eggplant', 'cherry-tomato', 'oregano', 'coriander', 'butter', 'guava', 'fig', 'pepper', 'cocada', 'preserves', 'coconut', 'chili', 'goat-pepper', 'cumari', 'pamonha'];
+const PICTURED: readonly (Food | Good | 'coins' | 'shoes' | GardenPlant | 'cumari')[] = ['corn', 'beans', 'peanut', 'cane', 'pumpkin', 'cassava', 'greens', 'chayote', 'mango', 'orange', 'banana', 'milk', 'eggs', 'flour', 'sausage', 'jerky', 'cheese', 'sweets', 'coffee', 'meat', 'coins', 'salt', 'leather', 'shoes', 'iron', 'cloth', 'lamp', 'lettuce', 'kale', 'carrot', 'tomato', 'eggplant', 'cherry-tomato', 'oregano', 'coriander', 'butter', 'guava', 'fig', 'pepper', 'cocada', 'preserves', 'coconut', 'chili', 'goat-pepper', 'cumari', 'pamonha', 'bread', 'cake', 'pie', 'rice', 'white-rice', 'rice-pudding'];
 function pictureOf(thing: (typeof PICTURED)[number]): HTMLElement {
   const picture = Object.assign(document.createElement('i'), { className: 'th' });
   const at = PICTURED.indexOf(thing);
@@ -30,14 +30,14 @@ function keptThing(thing: (typeof PICTURED)[number], name: string, amount: strin
   tile.append(pictureOf(thing), Object.assign(document.createElement('dt'), { textContent: name }), Object.assign(document.createElement('dd'), { textContent: amount }));
   return tile;
 }
-const FIRSTS: Record<MadeFood, string> = { flour: 'A primeira farinha do monjolo', sausage: 'A primeira linguiça no fumeiro', jerky: 'A primeira carne de sol', cheese: 'O primeiro queijo', sweets: 'O primeiro tacho de doce', coffee: 'O primeiro café torrado aqui', meat: 'Carne fresca no balcão do açougue', butter: 'A primeira manteiga batida em casa', cocada: 'A primeira cocada', preserves: 'A primeira conserva', pamonha: 'A primeira pamonha saiu do tacho' };
+const FIRSTS: Record<MadeFood, string> = { flour: 'A primeira farinha do monjolo', sausage: 'A primeira linguiça no fumeiro', jerky: 'A primeira carne de sol', cheese: 'O primeiro queijo', sweets: 'O primeiro tacho de doce', coffee: 'O primeiro café torrado aqui', meat: 'Carne fresca no balcão do açougue', butter: 'A primeira manteiga batida em casa', cocada: 'A primeira cocada', preserves: 'A primeira conserva', pamonha: 'A primeira pamonha saiu do tacho', bread: 'O primeiro pão saiu do forno', cake: 'O primeiro bolo de fubá', pie: 'A primeira torta de fruta', 'white-rice': 'O primeiro arroz sem casca, pronto para a panela', 'rice-pudding': 'O primeiro arroz-doce, com canela, para a festa' };
 /** What is inside a jar on the shelf. */
 const JARS: Record<Jar, string> = { pumpkin: 'doce de abóbora', fig: 'doce de figo', guava: 'goiabada', orange: 'doce de laranja', banana: 'bananada', mango: 'doce de manga', peanut: 'pé de moleque', cane: 'melado', pepper: 'pimenta curtida', chayote: 'chuchu em conserva', greens: 'legumes em conserva' };
-export const TURNS: Record<Turn, string> = { corn: 'Milho', beans: 'Feijão', peanut: 'Amendoim', cane: 'Cana roxa', pumpkin: 'Abóbora', cassava: 'Mandioca', rest: 'Descanso' };
+export const TURNS: Record<Turn, string> = { corn: 'Milho', beans: 'Feijão', peanut: 'Amendoim', cane: 'Cana roxa', pumpkin: 'Abóbora', cassava: 'Mandioca', rice: 'Arroz', rest: 'Descanso' };
 const WISHES: Partial<Record<WishId, string>> = {
   garden: 'Uma horta perto de casa', coop: 'Galinhas no terreiro', field: 'Uma roça para plantar', porch: 'Uma varanda para o fim da tarde', paiol: 'Um paiol para guardar o milho', bonfire: 'Uma fogueira para São João',
   'shady-bench': 'Um banco na sombra da mangueira', 'mango-tree': 'Um pé de manga', 'orange-tree': 'Um pé de laranja', banana: 'Umas bananeiras', pigsty: 'Um chiqueiro', pasture: 'Um pasto com vaca', dovecote: 'Um pombal', shed: 'Um rancho para as ferramentas',
-  well: 'Um poço', oven: 'Um forno de barro', clothesline: 'Um varal', flowers: 'Flores no terreiro', chapel: 'Uma capelinha', church: 'Uma igreja no largo', smokehouse: 'Um defumador para a linguiça', 'jerky-rack': 'Um varal de carne de sol', monjolo: 'Um monjolo para a farinha', 'sweet-kitchen': 'Uma casa do tacho', dairy: 'Uma queijaria', 'coffee-yard': 'Um terreiro de café', carpentry: 'Uma carpintaria', pottery: 'Uma olaria', store: 'Uma venda no largo', smithy: 'Uma ferraria', butchery: 'Um açougue', tannery: 'Um curtume', 'shoe-shop': 'Uma sapataria', room: 'Um quarto a mais', 'outdoor-kitchen': 'Uma cozinha maior', 'tile-roof': 'Telha no lugar da palha', 'full-paiol': 'Ver o paiol cheio', 'plentiful-table': 'Uma mesa farta',
+  well: 'Um poço', oven: 'Um forno de barro', clothesline: 'Um varal', flowers: 'Flores no terreiro', chapel: 'Uma capelinha', church: 'Uma igreja no largo', smokehouse: 'Um defumador para a linguiça', 'jerky-rack': 'Um varal de carne de sol', monjolo: 'Um monjolo para a farinha', 'sweet-kitchen': 'Uma casa do tacho', dairy: 'Uma queijaria', 'coffee-yard': 'Um terreiro de café', bakery: 'Uma padaria', carpentry: 'Uma carpintaria', pottery: 'Uma olaria', store: 'Uma venda no largo', smithy: 'Uma ferraria', butchery: 'Um açougue', tannery: 'Um curtume', 'shoe-shop': 'Uma sapataria', room: 'Um quarto a mais', 'outdoor-kitchen': 'Uma cozinha maior', 'tile-roof': 'Telha no lugar da palha', 'full-paiol': 'Ver o paiol cheio', 'plentiful-table': 'Uma mesa farta',
 };
 /** For the middle of a sentence. The saints keep their capitals. */
 export const inText = (words: string): string => words.charAt(0).toLowerCase() + words.slice(1);
@@ -90,7 +90,7 @@ const HOOP_SKIES: readonly Exclude<SkyChoice, 'month'>[] = ['clear', 'cloudy', '
 type LightChoice = { readonly hour: Hour; readonly sky: SkyChoice };
 const plural = (n: number): string => `${Math.round(n).toLocaleString('pt-BR')} ${Math.round(n) === 1 ? 'porção' : 'porções'}`;
 
-const endOf = (crop: Crop): string => (crop === 'corn' || crop === 'beans' || crop === 'peanut' ? 'o' : 'a');
+const endOf = (crop: Crop): string => (crop === 'corn' || crop === 'beans' || crop === 'peanut' || crop === 'rice' ? 'o' : 'a');
 
 const MASS = 'Hoje tem missa';
 /** News for the player, in words. Null for what already shows on the ground. */
@@ -106,13 +106,17 @@ export function newsOf(event: YearEvent): string | null {
     case 'paiol-full': return 'O paiol está cheio';
     case 'wish': return null;
     case 'granted': return `${event.family ? `A família ${event.family}` : 'A família'} gostou: ${inText(wishName(event.wish))}`;
-    case 'feast': return { mass: MASS, folia: 'A folia de Reis chegou cantando', reis: 'Janta de Reis', 'sao-joao': 'Noite de São João', quermesse: 'Quermesse no largo' }[event.feast];
+    case 'feast': return { mass: MASS, folia: 'A folia de Reis chegou cantando', reis: 'Janta de Reis', 'sao-joao': 'Noite de São João', quermesse: 'Quermesse no largo', wedding: null }[event.feast];
     case 'portrait': return null;
     case 'trader': return 'O tropeiro chegou ao largo';
     case 'neighbours': return 'Uma família ouviu falar bem daqui';
     case 'offer': return '';
-    case 'born': return `Nasceu ${event.person.name ?? 'um bebê'}, da família ${event.family}`;
-    case 'arrived': return `A família ${event.family} chegou`;
+    case 'born': return `Nasceu ${event.person.name ?? 'um bebê'}, da família ${event.family}${event.midwife ? `, pelas mãos ${event.midwife.name ? `de ${event.midwife.name}` : 'da avó'}` : ''}`;
+    case 'called': return `${event.midwife.name ? `${event.midwife.name}, a parteira,` : 'A avó'} foi para a casa da família ${event.family}: vem bebê aí`;
+    case 'engaged': return `${coupleOf(event.wedding)} vão se casar em ${MONTHS[monthOf(event.wedding.at)].toLowerCase()}`;
+    case 'wedding': return `Hoje tem casamento: ${coupleOf(event.wedding)}`;
+    case 'own-house': return `${coupleOf(event.wedding)} queriam uma casa só deles`;
+    case 'arrived': return event.couple ? `${coupleOf(event.couple)} estrearam a casa nova` : `A família ${event.family} chegou`;
     case 'step': {
       const who = event.family ? `A família ${event.family}` : 'A família';
       return event.standing === 'thriving' ? `${who} prosperou: tem roupa de festa e visita em casa` : `${who} se arrumou: a casa ganhou flor na janela`;
@@ -132,7 +136,7 @@ function quietOf(type: string, year: Year, farm: Farm): string | null {
   const craft = CRAFTS[type];
   switch (idleReason(year, farm, type)) {
     case 'needs-piece': return craft?.needs?.length === 2 ? 'falta um pasto ou um chiqueiro' : craft?.needs?.[0] === 'pigsty' ? 'falta um chiqueiro' : 'falta um pasto com vaca';
-    case 'needs-food': return type === 'monjolo' ? 'falta milho sobrando' : type === 'dairy' ? 'falta leite' : 'falta fruta sobrando';
+    case 'needs-food': return type === 'monjolo' ? 'falta milho sobrando' : type === 'dairy' ? 'falta leite' : type === 'bakery' ? 'falta farinha' : 'falta fruta sobrando';
     case 'off-season': return craft?.months ? `trabalha em ${list(craft.months)}` : null;
     case 'shelf-full': return 'prateleira cheia';
     case null: return 'trabalhando';
@@ -476,12 +480,12 @@ export function createCalendar(root: HTMLElement, panels: Panels, actions: Calen
     asked = key;
     get('guests').hidden = !waiting && !year.offers.length;
     const where = opened.length ? 'No largo, perto de vocês ou numa clareira' : 'No largo ou perto de vocês';
-    put('guests-title', waiting ? `A família ${waiting.name} está a caminho` : year.offers.length > 1 ? 'Duas famílias querem vir' : 'Mais uma família quer vir');
-    put('guests-text', waiting ? 'Escolha o lugar da casa' : 'Querem morar na vila');
+    put('guests-title', waiting ? (waiting.couple ? `${coupleOf(waiting.couple)} se casaram` : `A família ${waiting.name} está a caminho`) : year.offers.length > 1 ? 'Duas famílias querem vir' : 'Mais uma família quer vir');
+    put('guests-text', waiting ? (waiting.couple ? 'Escolha o lugar da casa nova' : 'Escolha o lugar da casa') : 'Querem morar na vila');
     put('guests-go', waiting ? 'Escolher' : 'Ver');
     const names = year.offers.flatMap((name) => NEWCOMERS.filter((n) => n.name === name));
     get('offers').replaceChildren(...(waiting
-      ? [make('h3', 'A caminho'), line(`Família ${waiting.name}`, where, ['Escolher o lugar', () => { panels.close(); actions.placeHouse(); }])]
+      ? [make('h3', waiting.couple ? 'Recém-casados' : 'A caminho'), line(`Família ${waiting.name}`, where, ['Escolher o lugar', () => { panels.close(); actions.placeHouse(); }])]
       : names.length ? [make('h3', names.length > 1 ? 'Quem vem morar aqui?' : 'Mais uma família quer vir'), ...names.map((n) => line(`Família ${n.name}`, `${aboutOf(n) ?? ''} ${tradeOf(n)}: ${TRADE_NAMES[n.trade][1].toLowerCase()}.`, ['Chamar', () => { panels.close(); actions.welcome(n.name); }]))] : []));
   };
   let latest = '';
@@ -560,10 +564,10 @@ export function createCalendar(root: HTMLElement, panels: Panels, actions: Calen
       press('[data-sky]', 'sky', state.sky);
       // What a trade needs to start comes along with the wishes of the first family.
       const settled = year.families.filter((f) => f.house);
-      const starting = settled.filter((f) => f.wishes.includes(TRADES[f.trade] as WishId));
+      const starting = settled.filter((f) => !f.couple && f.wishes.includes(TRADES[f.trade] as WishId));
       const wanted = [...year.wishes.slice(0, starting.length ? 3 : 4).map(wishName), ...starting.slice(0, 2).map((f) => `${wishName(f.wishes[0]!)} para os ${f.name}`)];
       get('wishes').replaceChildren(...(wanted.length ? wanted : [nextIdea(year, farm)]).map((text) => make('li', text, 'li')));
-      get('village-list').replaceChildren(...(settled.length ? settled.map((f) => line(f.name, `${TRADE_NAMES[f.trade][0]}${STANDINGS[f.standing]}${isShod(year, f.name) ? ', calçados' : ''}${f.wishes.length ? `. Queria ${inText(wishName(f.wishes[0]!))}` : ''}`)) : [make('p', 'Ainda não há vizinhos. Com três meses de mesa boa, alguém pede para vir.')]));
+      get('village-list').replaceChildren(...(settled.length ? settled.map((f) => line(f.name, `${f.couple ? tradeOf(f) : TRADE_NAMES[f.trade][0]}${STANDINGS[f.standing]}${isShod(year, f.name) ? ', calçados' : ''}${f.wishes.length ? `. Queria ${inText(wishName(f.wishes[0]!))}` : ''}`)) : [make('p', 'Ainda não há vizinhos. Com três meses de mesa boa, alguém pede para vir.')]));
       // Greens and peppers show one by one. Only what was kept before they were told apart is still together.
       const picked = pickedStock(year);
       const total = stockOf(year);
@@ -589,7 +593,7 @@ export function createCalendar(root: HTMLElement, panels: Panels, actions: Calen
         ...(pairs >= 1 ? [keptThing('shoes', `${pairs < 2 ? 'par' : 'pares'} de sapatos`, String(Math.floor(pairs)))] : []),
       ];
       get('kept-box').hidden = !inBox.length;
-      put('stock-unit', stock.length || fresh.length ? 'Em porções. “Na mesa” é o que vai fresco para a panela.' : 'Ainda vazia. A primeira comida vem da horta e da roça.');
+      put('stock-unit', stock.length || fresh.length ? `${eaten.includes('white-rice') && eaten.includes('beans') ? 'Tem arroz com feijão na mesa. ' : ''}Em porções. “Na mesa” é o que vai fresco para a panela.` : 'Ainda vazia. A primeira comida vem da horta e da roça.');
       get('kept').replaceChildren(...inBox);
       const crafts = [...new Set(farm.pieces.map((p) => p.type))].filter((type) => type in CRAFTS || type === 'tannery' || type === 'shoe-shop');
       get('crafts-box').hidden = !crafts.length;

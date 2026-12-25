@@ -32,7 +32,7 @@ import { floorModel, pieceModel, takePictures, thingModel } from './ui/pictures'
 import { dateName, newsOf, rumourOf } from './ui/calendar';
 import { wantedIn } from './ui/family';
 import { clearingsFor, hasTrade, TRADES } from '@paiol/ano';
-import { NEWCOMER_LOOKS } from './year/newcomers';
+import { outsideOf } from './year/newcomers';
 import { CLEARINGS, clearingsOf, groundOf } from './world/clearings';
 import type { Clearing } from './world/clearings';
 import { LARGO } from './world/land';
@@ -200,7 +200,7 @@ function placeHouse(): void {
   const roof = hasTrade(almanac.year, almanac.farm, 'potter') ? 'tile' : 'straw';
   sounds.wake();
   hands.choose(null);
-  hands.choose('house', { ...NEWCOMER_LOOKS[waiting.name]!.outside, roof });
+  hands.choose('house', { ...outsideOf(waiting.name), roof });
   if (orbit.goal.z < 25) lookAtLargo();
 }
 
@@ -333,7 +333,7 @@ hands.onView = (view) => {
 };
 /** Who lives in the chosen house, and what each one is up to. */
 function showFamily(): void {
-  hud.family.show(almanac.year, almanac.farm, (name) => place.life.doings(name).map(({ one, chore, piece, onWay }) => ({ one, chore, onWay, type: piece ? session.world.pieces[piece]?.type ?? null : null })));
+  hud.family.show(almanac.year, almanac.farm, (name) => place.life.doings(name).map(({ one, chore, piece, onWay, errand }) => ({ one, chore, onWay, errand, type: piece ? session.world.pieces[piece]?.type ?? null : null })));
 }
 
 const ROOF = { at: new Map<PieceId, THREE.Vector3>(), world: session.world, until: 0 };
@@ -368,6 +368,7 @@ place.birds.onSing = place.visitors.onSing = place.pets.onSing = (voice, volume,
   const near = clamp(1 - orbit.camera.position.distanceTo(at) / 95, 0, 1);
   score.sing(voice, volume, near, clamp(ear.copy(at).project(orbit.camera).x, -1, 1) * 0.7);
 };
+place.school.onTell = (news) => hud.calendar.tell(news);
 place.visitors.sight = { at: orbit.view, camera: orbit.camera };
 place.property.onLand = (piece) => { sounds.land(piece.type); score.strum(); };
 /** Lets the view and the cards know which clearings are open. */
@@ -570,7 +571,7 @@ function momentNow(): Moment {
     night: daylight.night,
     dry: season.dry.value,
     homes: homes(),
-    feast: players && year.feast ? year.feast : place.festival.music ? 'folia' : year.feast === 'mass' ? 'mass' : null,
+    feast: players && year.feast ? (year.feast === 'wedding' ? 'quermesse' : year.feast) : place.festival.music ? 'folia' : year.feast === 'mass' ? 'mass' : null,
     feastDistance: players ? Math.hypot(players.x - goal.x, players.z - goal.z) : 200,
     far: orbit.distanceShare,
     holding: hands.inHand !== null,

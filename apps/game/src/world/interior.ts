@@ -1,12 +1,12 @@
 import * as THREE from 'three';
-import type { Treat } from '../year/stores';
+import type { Dish, Treat } from '../year/stores';
 import { contactsOf, doorwaysOf, DOOR_X, homeOf, hungOn, kitchenSide, partitionDoor, partitionsOf, poseOf, roomsOf, sizeOf, THINGS } from '@paiol/sim';
 import type { FloorType, PieceId, PlacedPiece, RoomSpace, Side, World } from '@paiol/sim';
 import { createRng } from '../core/random';
 import { Builder } from './builder';
 import { buildPorch, doorStep, drawOpenings, FLOOR, footing, HOUSE, houseRoof, KITCHEN, kitchenBase, kitchenOpenings, kitchenRoof, planOpenings, porchRoof, ROOM, roomRoof } from './buildings';
 import type { Opening } from './buildings';
-import { furnish, spread } from './furniture';
+import { furnish, serve, spread } from './furniture';
 import { height } from './land';
 import { coverOf, dressOf, facesOf, porchDoor, porchTop, reachOf, roofOf } from './looks';
 import { DARK_WOOD, INSIDE, PAINT, WOOD } from './palette';
@@ -74,10 +74,10 @@ export class HomeView {
   private readonly rotation: number;
 
   /** `settled` families have flowers at the windows and more on the table. */
-  constructor(world: World, readonly id: PieceId, private readonly settled = false, private readonly curtains = false, private readonly treats: readonly Treat[] = []) {
+  constructor(world: World, readonly id: PieceId, private readonly settled = false, private readonly curtains = false, private readonly treats: readonly Treat[] = [], private readonly dishes: readonly Dish[] = []) {
     const piece = world.pieces[id]!;
     const pose = poseOf(world, id);
-    this.key = HomeView.keyOf(world, id, settled, curtains, treats);
+    this.key = HomeView.keyOf(world, id, settled, curtains, treats, dishes);
     this.rotation = pose.rotation;
     this.root.position.set(pose.x, height(pose.x, pose.z), pose.z);
     this.root.rotation.y = pose.rotation;
@@ -88,12 +88,12 @@ export class HomeView {
   }
 
   /** Equal keys look the same inside. */
-  static keyOf(world: World, id: PieceId, settled = false, curtains = false, treats: readonly Treat[] = []): string {
+  static keyOf(world: World, id: PieceId, settled = false, curtains = false, treats: readonly Treat[] = [], dishes: readonly Dish[] = []): string {
     const piece = world.pieces[id]!;
     const pose = poseOf(world, id);
     const at = `${pose.x.toFixed(3)} ${pose.z.toFixed(3)} ${pose.rotation.toFixed(3)}`;
     if (piece.type === 'porch') return `${at} ${sizeOf(piece).width} ${porchDoor(world, piece)} ${piece.spot.on === 'wall' ? homeOf(world, piece.spot.host).outside.trim : ''} ${coverOf(world, piece)}`;
-    return JSON.stringify([at, settled, curtains, treats, sizeOf(piece), homeOf(world, id), facesOf(world, piece), doorwaysOf(world, id), roofOf(world, piece), coverOf(world, piece)]);
+    return JSON.stringify([at, settled, curtains, treats, dishes, sizeOf(piece), homeOf(world, id), facesOf(world, piece), doorwaysOf(world, id), roofOf(world, piece), coverOf(world, piece)]);
   }
 
   private lid(draw: (b: Builder) => void): void {
@@ -210,7 +210,8 @@ export class HomeView {
     home.things.forEach((thing) => {
       const group = new THREE.Group();
       group.add(...furnish(thing.type, thing.style));
-      if (this.settled && thing.type === 'table') group.add(spread());
+      if (this.settled && thing.type === 'table') group.add(spread(this.dishes.includes('rice-and-beans')));
+      if (this.dishes.length && thing.type === 'table') group.add(serve(this.dishes));
       group.position.set(thing.x, FLOOR_UP - 0.005, thing.z);
       group.rotation.y = (thing.turn * Math.PI) / 2;
       this.things.push(group);

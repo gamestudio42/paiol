@@ -1,9 +1,10 @@
+import { AGING } from './numbers';
 import type { Family, Kin, Person, Who } from './types';
 
 /** Years of age when someone gets off the back of the mother, and when they work beside the grown ones. */
 export const AGES = { walks: 2, youth: 13, grown: 18 } as const;
 
-const MEN: ReadonlySet<Kin> = new Set(['father', 'grandfather', 'uncle', 'son', 'nephew', 'grandson']);
+const MEN: ReadonlySet<Kin> = new Set(['father', 'grandfather', 'uncle', 'son', 'nephew', 'grandson', 'son-in-law']);
 const ELDERS: ReadonlySet<Kin> = new Set(['grandmother', 'grandfather']);
 
 export const isMan = ({ kin }: Person): boolean => MEN.has(kin);
@@ -13,6 +14,7 @@ export const ageOf = ({ born }: Person, months: number): number | null => (born 
 
 /** What someone does in the house now. Null for a baby, who goes on a back, and for who was not born yet. */
 export function placeOf(person: Person, months: number): Who | null {
+  if (person.left !== undefined) return null;
   if (ELDERS.has(person.kin)) return 'grandmother';
   const age = ageOf(person, months);
   if (age !== null && age < AGES.walks) return null;
@@ -49,11 +51,21 @@ export function headOf(members: readonly Member[]): Member | null {
 }
 
 /** On whose back the baby goes: the mother, or whoever else there is. */
-export const carrierOf = (members: readonly Member[]): Member | null =>
-  members.find((m) => m.person.kin === 'mother') ?? members.find((m) => m.who === 'mother' && isGrown(m)) ?? null;
+export const carrierOf = (members: readonly Member[], baby: Person | null = null): Member | null =>
+  members.find((m) => m.one === baby?.mother) ?? members.find((m) => m.person.kin === 'mother') ?? members.find((m) => m.who === 'mother' && isGrown(m)) ?? null;
 
 export const babyOf = (family: Pick<Family, 'people'>, months: number): Person | null =>
   family.people.find((p) => { const age = ageOf(p, months); return age !== null && age >= 0 && age < AGES.walks; }) ?? null;
+
+/** How the years show on who came grown. They go on as they were in everything else, and nobody dies here. */
+export interface Aging { readonly grey: 0 | 1 | 2; readonly old: boolean; readonly cane: boolean }
+export function agingOf({ kin, born }: Person, one: number, monthsHere: number): Aging {
+  // Not everyone at the same time.
+  const years = monthsHere / 12 - ((one * 7) % 4) * 0.75;
+  if (born !== undefined) return { grey: 0, old: false, cane: false };
+  if (ELDERS.has(kin)) return { grey: 0, old: true, cane: years >= AGING.elder };
+  return { grey: years >= AGING.white ? 2 : years >= AGING.grey ? 1 : 0, old: years >= AGING.old, cane: years >= AGING.cane };
+}
 
 /** Ages are told as of the day they arrive. */
 export const arriving = (people: readonly Person[], months: number): Person[] =>

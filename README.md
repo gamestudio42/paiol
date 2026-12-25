@@ -24,7 +24,7 @@
   <a href="https://gamestudio42.github.io/paiol/"><img src="docs/screenshots/cover.jpg" alt="A farmstead seen from above: the house with a blue porch, the paiol under straw, the well, the mango tree and the family in the yard" width="800"></a>
 </p>
 
-> **Alpha 0.4.1.** The whole year, the village and the feasts are in. The balance is still being tested, and things may
+> **Alpha 0.5.0.** The whole year, the village and the feasts are in. The balance is still being tested, and things may
 > change or break.
 
 ## Manual
@@ -103,10 +103,12 @@ The church has its feast, with flags and the whole village.
 - **A house to live in.** More than a hundred pieces of furniture, six floors, twelve colours, and a studio corner with
   easel, embroidery and clay.
 - **A year with a rhythm.** Each month passes as one typical day, with rain, drought, mist, planting and harvest.
-- **Food with a story.** Flour from the monjolo, cheese, sweets, coffee and sausage, each in its season.
+- **Food with a story.** Flour from the monjolo, bread and cakes from the oven, cheese, sweets, coffee and sausage, each in its season.
 - **Company.** The dog barks and the cat naps in a new place every time. Kiskadees and finches sing around the yard, and marmosets or a pair of seriemas drop by.
 - **Neighbours with a trade.** Up to eleven families may come: carpenter, potter, blacksmith, shoemaker. Each one changes
   the village.
+- **A village that lives.** A midwife for the births, weddings in the church, and a school with its library, ball field and
+  playground. People grow older, and nobody dies.
 - **Feasts.** The Folia de Reis goes from door to door, Saint John has his bonfire, and the church has its quermesse.
 - **No hurry.** No money to spend on pieces, no deadlines, nobody goes hungry, and wishes never expire.
 - **Music that listens.** The guitar and the sounds of the countryside change with the hour, the weather and the feast.

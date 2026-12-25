@@ -21,7 +21,7 @@ const beyond = (p: Point, open: readonly Clearing[]): boolean => clearingAt(open
 const FENCE_Z = YARD.depth / 2 + 1;
 const fenced = (p: Point): boolean => p.z < FENCE_Z + 1.4 && (Math.abs(p.x) > YARD.width / 2 || (p.z > FENCE_Z && Math.abs(p.x - PLACE.gate.x) > 1.2));
 /** Made to walk through, over or under. */
-const OPEN: readonly PieceType[] = ['farm-gate', 'garden-gate', 'roofed-gate', 'stile', 'footbridge', 'bunting', 'drying-mat'];
+const OPEN: readonly PieceType[] = ['farm-gate', 'garden-gate', 'roofed-gate', 'stile', 'footbridge', 'bunting', 'drying-mat', 'ball-field'];
 const STEPS = [[1, 0, 1], [-1, 0, 1], [0, 1, 1], [0, -1, 1], [1, 1, 1.42], [1, -1, 1.42], [-1, 1, 1.42], [-1, -1, 1.42]] as const;
 
 /** Where people can walk between the pieces. */

@@ -27,6 +27,9 @@ export const roofedChurch = (year: WithChurch, farm: Farm): PieceId | null => (r
 /** A church or the chapel of the largo, which can have a patron and a feast of its own. */
 export const parishOf = (farm: Farm): PieceId | null => find(farm, 'church') ?? find(farm, 'village-chapel');
 
+/** Where people marry: in the church once it has a roof, or in the chapel of the largo. */
+export const altarOf = (year: WithChurch, farm: Farm): PieceId | null => roofedChurch(year, farm) ?? find(farm, 'village-chapel');
+
 /** The month of the quermesse. A church with no patron yet keeps it in August. */
 export function feastMonth({ church }: WithChurch, farm: Farm): Month | null {
   if (!parishOf(farm)) return null;

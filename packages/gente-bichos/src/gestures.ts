@@ -1,5 +1,7 @@
 import { pamonhaGestures } from './pamonhada';
 import type { PamonhaGesture } from './pamonhada';
+import { riceGestures } from './rice';
+import type { RiceGesture } from './rice';
 import type { Stance } from './stance';
 import { TOOLS } from './tools';
 import type { Tool } from './tools';
@@ -10,7 +12,7 @@ export type Chore = 'feed' | 'hoe' | 'sit' | 'swing' | 'reach' | 'rest' | 'walk'
 export type FeastGesture = 'stand' | 'play' | 'squeeze' | 'beat' | 'shake' | 'flag' | 'call' | 'clap' | 'sing' | 'bless' | 'serve' | 'candle' | 'carry' | 'caper';
 /** New ones, for the scenes to come. */
 export type ExtraGesture = 'sweep' | 'sift' | 'reap' | 'sew' | 'drink' | 'kneel' | 'wave' | 'talk' | 'squat' | 'gather' | 'milk';
-export type Gesture = Chore | FeastGesture | ExtraGesture | PamonhaGesture;
+export type Gesture = Chore | FeastGesture | ExtraGesture | PamonhaGesture | RiceGesture;
 
 export interface Moment {
   readonly t: number;
@@ -268,11 +270,19 @@ export const GESTURES: Readonly<Record<Gesture, (s: Stance, m: Moment) => void>>
   // Green corn.
   ...pamonhaGestures({ seated, idle, stir: (s, m) => GESTURES.reach(s, m) }),
 
+  ...riceGestures,
+
   // Rest and talk.
   sit: (s, m) => {
     seated(s, m);
     if (m.tool === 'mug') { GESTURES.drink(s, m); return; }
     if (m.tool === 'sewing') { GESTURES.sew(s, m); return; }
+    if (m.tool === 'book') {
+      // Both hands under the book, and now and then a page is turned.
+      const page = max(0, sin(m.t * 0.7) - 0.9) * 10;
+      s.look(0.32, sin(m.t * 0.9) * 0.09).holdNear(0, 0.2, 0.29, 0.5).near(1, 0.09, 0.18, 0.27, 0.7).near(-1, 0.09 - page * 0.12, 0.18 + page * 0.09, 0.27, 0.7);
+      return;
+    }
     if (m.mood % 3 === 1) s.near(-1, 0.04, 0.09, 0.2, 0.7).near(1, 0.05, 0.1, 0.215, 0.7);
     else s.near(-1, 0.13, 0.085, 0.27, 0.6).near(1, 0.13, 0.085, 0.27, 0.6);
     // Tells a story with one hand.
@@ -392,6 +402,11 @@ export const GESTURES: Readonly<Record<Gesture, (s: Stance, m: Moment) => void>>
   serve: (s, m) => {
     idle(s, { ...m, t: m.t * 0.5 });
     s.lean([0.04], [0.1, sin(m.t * 0.7) * 0.22, 0], [0.16]);
+    if (m.tool === 'tray') {
+      // Down from the head, for everyone to choose.
+      s.holdNear(0, 0.17, 0.4, 0, sin(m.t * 0.7) * 0.22).near(-1, 0.25, 0.18, 0.34, 0.7).near(1, 0.25, 0.18, 0.34, 0.7);
+      return;
+    }
     at(s, -1, -0.2 + sin(m.t * 2.6) * 0.08, 0.24, 0.38, 0.7);
     at(s, 1, 0.18, 0.24 + sin(m.t * 1.3) * 0.05, 0.38, 0.7);
   },

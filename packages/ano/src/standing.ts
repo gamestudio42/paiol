@@ -8,7 +8,8 @@ import { comforts } from './wishes';
 function doesWell(year: Year, { neighbour, farm }: Household): boolean {
   const made = neighbour ? CRAFTS[TRADES[neighbour.trade]]?.makes : undefined;
   if (neighbour && !made) return hasTrade(year, farm, neighbour.trade);
-  return (made ? [made] : year.made).some((food) => amountOf(year.lots, food) >= STEPS.thriving.made);
+  // Any field gives rice: it takes more than that to prosper.
+  return (made ? [made] : year.made.filter((food) => food !== 'white-rice')).some((food) => amountOf(year.lots, food) >= STEPS.thriving.made);
 }
 
 /** The step a family goes up to now, one at a time; null while it stays where it is. */

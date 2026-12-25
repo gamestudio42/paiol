@@ -1,11 +1,12 @@
 import { lightAt, monthOf, seasonOf } from './calendar';
-import { buildingAt, roofedChurch } from './church';
+import { altarOf, buildingAt, roofedChurch } from './church';
 import { feastAt } from './feasts';
 import { WORKSHOPS } from './families';
 import { fittingOf } from './shoes';
 import { craftsAtWork } from './crafts';
 import { headOf, isMan, membersOf, type Member } from './people';
 import { pamonhadaAt } from './pamonhada';
+import { goesToSchool, schoolAt } from './school';
 import { CRAFT_TURN, CROPS, GOOD_TOOLS, MILKING, VILLAGE, WORK } from './numbers';
 import type { Assignment, Farm, Field, Month, PieceId, Task, Tool, Year } from './types';
 
@@ -32,6 +33,7 @@ const TOOLS: Readonly<Record<Task, Tool | null>> = {
   build: 'hammer',
   pamonhada: null,
   fitting: null,
+  school: null,
   play: null,
   coffee: null,
   supper: null,
@@ -95,6 +97,8 @@ export function routineOf(year: Year, farm: Farm): Assignment[] {
       return together('feast', first(farm, 'bonfire', 'house'));
     case 'quermesse':
       return together('feast', first(farm, 'church', 'village-chapel'));
+    case 'wedding':
+      return together('feast', altarOf(year, farm));
     case null:
       break;
   }
@@ -119,6 +123,7 @@ export function dayRoutine(year: Year, farm: Farm): Assignment[] {
   const building = buildingAt(year, farm);
   const shop = first(farm, ...WORKSHOPS);
   const party = pamonhadaAt(year, farm);
+  const lesson = schoolAt(year, farm);
   const members = membersOf(year.family, year.months);
   const workers = members.filter((m) => m.who === 'mother' || m.who === 'father');
   // The head of the trade, then whoever keeps the house, then everyone else old enough to help.
@@ -141,6 +146,7 @@ export function dayRoutine(year: Year, farm: Farm): Assignment[] {
     const doing = (task: Task, at: PieceId | null): Assignment => ({ one, who, task, tool: TOOLS[task], at });
     const works = workers.includes(member);
     if (party && member !== stays) return doing('pamonhada', party.house);
+    if (lesson && goesToSchool(person, year.months)) return doing('school', lesson.school);
     if (pasture && member === milker && !(job && works) && !gathering) return doing('milk', pasture);
     // The day of the pig and the salted beef take the whole house.
     if (gathering && who !== 'child') return doing('make', gathering.id);
@@ -161,7 +167,7 @@ export function dayRoutine(year: Year, farm: Farm): Assignment[] {
       const paiol = first(farm, 'paiol');
       // One picks, the other carries it home, and the paiol fills in front of the player.
       if (task === 'harvest' && !CROPS[field.crop!].waits && member === head && !alone && paiol) return doing('store', paiol);
-      const tool = task === 'harvest' && field.crop === 'cassava' ? 'mattock' : TOOLS[task];
+      const tool = task === 'harvest' && field.crop === 'cassava' ? 'mattock' : task === 'harvest' && field.crop === 'rice' ? 'sickle' : TOOLS[task];
       return { ...doing(task, field.id), tool, ...(alone ? { helped: true as const } : {}) };
     }
     if (member === head && works) {

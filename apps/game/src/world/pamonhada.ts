@@ -129,7 +129,7 @@ const stool = (b: Builder, x: number, z: number): void => {
   b.add(new THREE.CylinderGeometry(0.19, 0.17, 0.07, 9).translate(x, 0.45, z), WOOD[2]);
   for (let i = 0; i < 3; i++) { const a = i * 2.09 + x; b.beam([x + Math.sin(a) * 0.17, 0, z + Math.cos(a) * 0.17], [x + Math.sin(a) * 0.1, 0.43, z + Math.cos(a) * 0.1], 0.024, DARK_WOOD, 5); }
 };
-function bench(b: Builder, x: number, z: number, long: number, turn = 0): void {
+export function bench(b: Builder, x: number, z: number, long: number, turn = 0): void {
   b.at(x, 0, z, turn, () => {
     b.box(long, 0.07, 0.3, OLD_WOOD[2], 0, 0.45, 0);
     for (const s of [-1, 1]) b.box(0.08, 0.42, 0.25, DARK_WOOD, s * (long / 2 - 0.2), 0.21, 0);
@@ -285,7 +285,7 @@ const ENTRY: Point = { x: 24, z: 43.3 };
 const PACE = 1.5;
 
 /** Someone from the farms around, while few families live here. They come on foot and go home at night. */
-class Guest {
+export class Guest {
   readonly person: Person;
   private way: Point[] = [];
   private readonly at: { x: number; z: number; turn: number } = { ...ENTRY, turn: Math.PI };
@@ -294,8 +294,8 @@ class Guest {
   private stay = 0;
   private leaving = false;
 
-  constructor(name: string, readonly who: Who, private readonly wait: number) {
-    this.person = new Person(lookOf(name, who, { standing: 'settled', feet: 'bare' }), 3 + Math.round(wait * 2));
+  constructor(name: string, readonly who: Who, private readonly wait: number, look = lookOf(name, who, { standing: 'settled', feet: 'bare' })) {
+    this.person = new Person(look, 3 + Math.round(wait * 2));
   }
 
   get gone(): boolean { return this.leaving && !this.way.length; }

@@ -52,10 +52,13 @@ import type {
   YearEvent,
   YearResult,
 } from './types';
+import { announceCare, midwifeOf } from './care';
 import { arriving, membersOf } from './people';
 import { BAREFOOT, leatherDay } from './shoes';
+import { riceDay } from './rice';
 import { nextStep } from './standing';
 import { trade, traderIsHere } from './trader';
+import { celebrate, moveOut, WEDDING_DAY } from './weddings';
 import { isGranted, newWishes, tableLevel } from './wishes';
 
 type Draft = Omit<Mutable<Year>, 'fields' | 'lots'> & {
@@ -109,6 +112,7 @@ export function createYear(family: Family = FIRST_FAMILY, seed = 1): Year {
     store: null,
     church: churchFrom(false),
     shoes: BAREFOOT,
+    wedding: null,
   };
   return { ...year, wishes: newWishes(year, { pieces: [] }) };
 }
@@ -251,16 +255,18 @@ function housesMoved(year: Year, farm: Farm): boolean {
 function moveIn(draft: Draft, farm: Farm, events: YearEvent[]): void {
   if (!housesMoved(draft, farm)) return;
   const houses = newHouses(farm);
+  const was = draft.families.filter((f) => f.since === null).map((f) => f.name);
   const kept = draft.families.map((f) => (f.house && !houses.includes(f.house) ? { ...f, house: null } : f));
   const free = houses.filter((h) => !kept.some((f) => f.house === h));
   draft.families = kept.map((f) => {
     const house = f.house ?? free.shift() ?? null;
     if (f.house || !house) return f;
     if (f.since !== null) return { ...f, house };
-    events.push({ kind: 'arrived', family: f.name });
+    events.push({ kind: 'arrived', family: f.name, ...(f.couple ? { couple: f.couple } : {}) });
     for (const [food, amount] of Object.entries(VILLAGE.supplies)) store(draft.lots, farm, food as Food, amount);
     return { ...f, house, since: draft.months };
   });
+  for (const f of draft.families) if (f.couple && f.house && was.includes(f.name)) moveOut(draft, f.couple, f.name);
   askNeighbours(draft, farm, events, (since) => since === draft.months);
 }
 
@@ -333,6 +339,8 @@ function liveDay(draft: Draft, given: Farm, events: YearEvent[]): void {
   const month = monthOf(draft.months);
   const fields = fieldsOf(draft, farm);
 
+  announceCare(draft, events);
+  if (draft.wedding?.at === draft.months && draft.days === WEDDING_DAY) events.push({ kind: 'wedding', wedding: draft.wedding });
   rearrange(draft.lots, farm);
   workDay(draft, farm, events);
   for (const field of fields) growField(field);
@@ -412,6 +420,7 @@ function craftDay(draft: Draft, farm: Farm, events: YearEvent[]): void {
     if (type === 'smokehouse' && draft.days === craft.days![0]) events.push({ kind: 'pig-day' });
   }
   for (const batch of makeAtHome(draft, farm, householdsOf(draft, farm))) tell(draft, batch, events);
+  for (const batch of riceDay(draft, farm, householdsOf(draft, farm))) tell(draft, batch, events);
 }
 
 /** The first of each thing is news, and so is the first jar of each kind. */
@@ -497,7 +506,14 @@ function beginMonth(draft: Draft, farm: Farm, events: YearEvent[]): void {
   draft.lastMeals = draft.meals;
   draft.meals = NO_MEALS;
   events.push({ kind: 'month', month, table: tableLevel(draft.lastMeals) });
-  for (const { name, people, house } of draft.families) for (const person of people) if (house && person.born === draft.months) events.push({ kind: 'born', family: name, person });
+  for (const { family } of householdsOf(draft, farm)) {
+    for (const person of family.people) {
+      if (person.born !== draft.months || person.left !== undefined) continue;
+      const midwife = midwifeOf(draft);
+      events.push({ kind: 'born', family: family.name, person, ...(midwife ? { midwife: midwife.person } : {}) });
+    }
+  }
+  celebrate(draft, farm, events);
   for (const field of fieldsOf(draft, farm)) {
     if (month === 10) turnYear(field);
     start(draft, field, events);

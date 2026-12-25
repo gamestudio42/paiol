@@ -163,7 +163,8 @@ export function lookOf(world: World, piece: PlacedPiece, pose: Pose, { fill, old
   if (isFeastPiece(type)) return { key: feastKey(type, fill, raised), build: () => buildFeast(type, kit, fill, raised) };
   if (isWorkshop(type)) {
     const more = grownBy(piece);
-    return { key: `${type} ${more.toFixed(2)}`, build: () => buildWorkshop(type, more) };
+    const baked = type === 'store' && fill > 0;
+    return { key: `${type} ${more.toFixed(2)}${baked ? ' baked' : ''}`, build: () => buildWorkshop(type, more, baked) };
   }
   const seed = Number(piece.id.slice(1)) || 0;
   const { style = 0 } = piece;

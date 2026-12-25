@@ -44,6 +44,10 @@ export interface Look {
   readonly feet?: Feet;
   /** Asleep on the back, tied with a cloth. */
   readonly baby?: { readonly skin: string; readonly hair: string; readonly cloth: string };
+  /** A baby is on the way. */
+  readonly expecting?: boolean;
+  /** Down the back, from a crown of small flowers. */
+  readonly veil?: string;
   /** Vestments. */
   readonly priest?: boolean;
   /** The costume of the clowns of the folia. */

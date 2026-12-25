@@ -49,6 +49,9 @@ export class Festival {
   private raised = 0;
   /** How strongly the bells ring, 0..1. */
   ringing = 0;
+  /** A wedding has its own band and asks for the bells. */
+  band: THREE.Vector3 | null = null;
+  bells = false;
 
   constructor() {
     this.group.add(...this.lamps);
@@ -64,13 +67,13 @@ export class Festival {
 
   /** True while the folia plays, on the road or at the door, or the players are on the stage. */
   get music(): boolean {
-    return this.folia !== null || this.guests.some((g) => g.gesture === 'play');
+    return this.folia !== null || this.band !== null || this.guests.some((g) => g.gesture === 'play');
   }
 
   /** Where the players are, or null when nobody plays. */
   get playersAt(): THREE.Vector3 | null {
     if (this.folia) return this.folia.group.children[0]?.position ?? null;
-    return this.guests.find((g) => g.gesture === 'play')?.figure.root.position ?? null;
+    return this.guests.find((g) => g.gesture === 'play')?.figure.root.position ?? this.band;
   }
 
   get hasBells(): boolean {
@@ -132,7 +135,7 @@ export class Festival {
     this.guests = [];
     this.lots = [];
     const { feast, world } = this;
-    if (!world || !feast || feast === 'folia' || feast === 'reis') return;
+    if (!world || !feast || feast === 'folia' || feast === 'reis' || feast === 'wedding') return;
     const wanted = feast === 'mass' ? this.churches.slice(0, 1) : this.pieces;
     for (const piece of wanted) {
       const pose = poseOf(world, piece.id);
@@ -220,7 +223,7 @@ export class Festival {
       if (this.looked <= this.clock) this.rate = Math.min(MOST_RATE, (this.clock - this.looked) / dt);
       this.looked = this.clock;
     }
-    const pull = this.feast === 'mass' || (this.feast === 'quermesse' && this.procession !== null) ? 1 : 0;
+    const pull = this.bells || this.feast === 'mass' || (this.feast === 'quermesse' && this.procession !== null) ? 1 : 0;
     this.ringing += (pull - this.ringing) * Math.min(1, dt * 0.9);
     for (const { figure, gesture, phase } of this.guests) figure.pose(gesture, time + (gesture === 'play' || gesture === 'squeeze' ? 0 : phase), 0);
     for (const lot of this.lots) lot.pose(time);

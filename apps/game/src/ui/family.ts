@@ -1,20 +1,20 @@
-import { ageOf, AGES, householdsOf, isMan, isShared, isShod, membersOf, tableLevel } from '@paiol/ano';
+import { ageOf, AGES, healerOf, householdsOf, isMan, isShared, isShod, membersOf, midwifeOf, tableLevel } from '@paiol/ano';
 import type { Family, Farm, Kin, Person, PieceId, Standing, WishId, Year } from '@paiol/ano';
 import type { PieceType } from '@paiol/sim';
 import { isNewPiece, NEW_PIECES } from '@paiol/pecas-novas';
 import { NAMES } from '../build/words';
 import { isNewLine } from '../year/stores';
 import { aboutOf, TRADE_NAMES, tradeOf } from '../year/newcomers';
-import type { Chore } from '../world/household';
+import type { Chore, Errand } from '../world/household';
 import { dateName, nextIdea, wishName } from './calendar';
 import { dollsOf } from './dolls';
 import { CLOSE, copyOf } from './panels';
 import type { Panels } from './panels';
 
 /** What someone is up to; `type` is the piece where it happens, when there is one. */
-export interface Doing { one: number; chore: Chore | null; type: PieceType | null; onWay: boolean }
+export interface Doing { one: number; chore: Chore | null; type: PieceType | null; onWay: boolean; errand: Errand | null }
 
-const KIN: Record<Kin, string> = { mother: 'mãe', father: 'pai', grandmother: 'avó', grandfather: 'avô', aunt: 'tia', uncle: 'tio', sister: 'irmã', daughter: 'filha', son: 'filho', niece: 'sobrinha', nephew: 'sobrinho', granddaughter: 'neta', grandson: 'neto' };
+const KIN: Record<Kin, string> = { mother: 'mãe', father: 'pai', grandmother: 'avó', grandfather: 'avô', aunt: 'tia', uncle: 'tio', sister: 'irmã', daughter: 'filha', son: 'filho', niece: 'sobrinha', nephew: 'sobrinho', granddaughter: 'neta', grandson: 'neto', 'daughter-in-law': 'nora', 'son-in-law': 'genro' };
 const capital = (text: string): string => `${text[0]!.toUpperCase()}${text.slice(1)}`;
 /** How they are called on the card, and what goes beside it: "Zefa", "filha, 8 anos". */
 function introduce(person: Person, months: number, family: Family): readonly [string, string] {
@@ -22,6 +22,7 @@ function introduce(person: Person, months: number, family: Family): readonly [st
   // Without children yet, they are a couple.
   const couple = (person.kin === 'mother' || person.kin === 'father') && family.people.every((p) => p.born === undefined || p.born > months);
   const kin = couple ? (isMan(person) ? 'marido' : 'mulher') : KIN[person.kin];
+  if (!person.name && age !== null && age < AGES.walks) return ['Bebê', age ? '1 ano' : 'de colo'];
   if (!person.name) return [age !== null && age < AGES.youth ? 'Criança' : capital(kin), age === null ? '' : `${age} anos`];
   const old = age === null || age >= AGES.grown ? '' : age < 1 ? ', de colo' : age === 1 ? ', 1 ano' : `, ${age} anos`;
   return [person.name, `${kin}${old}`];
@@ -40,7 +41,7 @@ const pieceFor = (wish: WishId): PieceType | null => (wish in HOW ? null : wish 
 /** What stands for the wish in a small picture. */
 export const pictureFor = (wish: WishId): string => pieceFor(wish) ?? (wish === 'full-paiol' ? 'paiol' : wish === 'plentiful-table' ? 'table' : 'pottery');
 
-const FEMININE: readonly string[] = ['house', 'porch', 'outdoor-kitchen', 'garden', 'mango-tree', 'field', 'orange-tree', 'banana', 'fence', 'bonfire', 'chapel', 'privy', 'sweet-kitchen', 'dairy', 'carpentry', 'big-tree', 'spout', 'pottery', 'store', 'smithy', 'shoe-shop', 'village-chapel', 'church', 'feast-bonfire', 'yard-table', 'yard-hammock', 'town-house', 'school', 'bakery', 'apothecary', 'market-stall', 'hand-pump', 'pumpkin-vine', 'jar-table'];
+const FEMININE: readonly string[] = ['house', 'porch', 'outdoor-kitchen', 'garden', 'mango-tree', 'field', 'orange-tree', 'banana', 'fence', 'bonfire', 'chapel', 'privy', 'sweet-kitchen', 'dairy', 'carpentry', 'big-tree', 'spout', 'pottery', 'store', 'smithy', 'shoe-shop', 'village-chapel', 'church', 'feast-bonfire', 'yard-table', 'yard-hammock', 'town-house', 'school', 'library', 'bakery', 'apothecary', 'market-stall', 'hand-pump', 'pumpkin-vine', 'jar-table'];
 const PLURAL: readonly string[] = ['flowers', 'food-stall', 'sweet-stall', 'stumps'];
 function placeName(type: PieceType, onWay: boolean): string {
   if (type === 'house' || type === 'room') return onWay ? 'voltando para casa' : 'em casa';
@@ -49,9 +50,28 @@ function placeName(type: PieceType, onWay: boolean): string {
 }
 /** At the green corn with the neighbours. */
 const AT_PAMONHADA: Partial<Record<Chore, string>> = { husk: 'descascando milho', grate: 'ralando milho', tie: 'amarrando pamonha', stir: 'cuidando do tacho', eat: 'comendo pamonha', 'sit-eat': 'comendo pamonha', squat: 'cuidando do fogo' };
-function doingName({ chore, type, onWay }: Doing): string {
+/** On the way, and once there. */
+const ERRANDS: Record<Errand, readonly [string, string]> = {
+  birth: ['indo ver o bebê que vai nascer', 'esperando o bebê nascer'], newborn: ['indo receber a visita', 'recebendo visita'], visit: ['indo visitar o bebê', 'visitando o bebê'],
+  company: ['indo visitar os vizinhos', 'fazendo uma visita'], hosting: ['indo receber a visita', 'recebendo visita com café'],
+  herbs: ['indo cuidar das ervas', 'cuidando das ervas'], blessing: ['indo benzer', 'benzendo'], wedding: ['indo para o casamento', 'no casamento'],
+};
+/** Children at school and around it. */
+function atSchool({ chore, type }: Doing): string | null {
+  if (type === 'school') return chore === 'away' || chore === 'sit' ? 'na aula' : chore === 'dance' ? 'brincando de roda' : null;
+  if (type === 'ball-field') return chore === 'walk' ? 'jogando bola' : null;
+  if (type === 'playground') return chore === 'rest' ? null : 'brincando no parquinho';
+  return type === 'library' && chore === 'sit' ? 'lendo na biblioteca' : null;
+}
+function doingName(doing: Doing): string {
+  const { chore, type, onWay, errand } = doing;
+  if (errand) return ERRANDS[errand][onWay ? 0 : 1];
+  const school = atSchool(doing);
+  if (school) return onWay ? placeName(type!, true) : school;
   if (chore === 'away') return onWay ? 'indo dormir' : 'dormindo';
   if (chore && AT_PAMONHADA[chore]) return onWay ? 'indo para a pamonhada' : AT_PAMONHADA[chore];
+  if (chore === 'drink') return onWay ? 'indo tomar um cafezinho' : 'tomando um cafezinho na venda';
+  if (chore === 'serve') return onWay ? 'levando o tabuleiro de quitandas' : 'vendendo quitandas';
   if (chore === 'lie' && !onWay) return 'dormindo';
   return type ? placeName(type, onWay) : 'passeando';
 }
@@ -137,8 +157,11 @@ export function createFamilyCard(root: HTMLElement, panels: Panels, actions: { c
       const { wishes, granted, standing } = first ? year : home;
       const now = new Map(doings(first ? '' : name).map((d) => [d.one, doingName(d)] as const));
       const up = membersOf(family, year.months).map((m) => m.one);
+      const [healer, midwife] = [healerOf(year), midwifeOf(year)].map((s) => (s?.family === name ? s.one : -1));
       const today = family.people.flatMap((person, one): (readonly [string, string])[] => {
-        const [who, what] = introduce(person, year.months, family);
+        if (person.left !== undefined) return [];
+        const [who, kin] = introduce(person, year.months, family);
+        const what = [kin, one === healer ? 'benzedeira' : one === midwife ? 'parteira' : ''].filter(Boolean).join(', ');
         if (up.includes(one)) return [[who, [what, now.get(one) ?? 'chegando'].filter(Boolean).join(', ')]];
         // A baby goes wherever the mother goes; one still to be born is nobody's news.
         return (person.born ?? 0) <= year.months ? [[who, what]] : [];

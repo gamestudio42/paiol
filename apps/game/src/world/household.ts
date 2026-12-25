@@ -2,10 +2,12 @@ import { isNewPiece, NEW_PIECES } from '@paiol/pecas-novas';
 import type { NewPieceType, Piece, Spot } from '@paiol/pecas-novas';
 import { DOOR_X, footprintOf, hasInside, homeOf, kitchenSide, poseOf, sizeOf, toLocal, toWorld } from '@paiol/sim';
 import type { PieceId, PlacedPiece, Point, Pose, World } from '@paiol/sim';
+import type { Gesture } from '@paiol/gente-bichos';
 import { FOOD_PIECES } from '@paiol/pecas-comida';
 import { builderSpots, FEAST_PIECES } from '@paiol/pecas-festa';
 import { feastAt, headOf, membersOf, raisedOf, routineOf } from '@paiol/ano';
-import type { Assignment, Farm, Field, Kin, Person, Tool, Year } from '@paiol/ano';
+import type { Assignment, Farm, Field, Kin, Person, Year } from '@paiol/ano';
+import type { Tool } from '@paiol/gente-bichos';
 import { isFeastPiece, isFoodPiece, isNewLine, isPath } from '../year/stores';
 import { rowsOf } from './crops';
 import { CHIMNEY, FLOOR, houseRoofAt, kitchenRoofAt, porchSeat, roomRoofAt } from './buildings';
@@ -20,8 +22,25 @@ import type { WalkMap } from './walk';
 import { FITTING, grownBy, isWorkshop, WORKSHOPS } from './workshops';
 
 export type Chore = 'feed' | 'hoe' | 'sit' | 'swing' | 'reach' | 'rest' | 'walk' | 'lie' | 'pick' | 'water' | 'shovel' | 'chop' | 'hammer' | 'dance' | 'away' | 'gather' | 'milk'
-  | 'husk' | 'grate' | 'tie' | 'stir' | 'eat' | 'sit-eat' | 'squat' | 'talk';
+  | 'husk' | 'grate' | 'tie' | 'stir' | 'eat' | 'sit-eat' | 'squat' | 'talk' | 'drink' | 'serve' | 'bless' | 'clap' | 'reap' | 'pound' | 'sift';
 export type Who = 'mother' | 'father' | 'grandmother' | 'child';
+
+export type Errand = 'birth' | 'newborn' | 'visit' | 'company' | 'hosting' | 'herbs' | 'blessing' | 'wedding';
+
+/** Someone who swings, runs or hops. */
+export interface Motion {
+  x: number;
+  y: number;
+  z: number;
+  turn: number;
+  /** Leaning back, in radians. */
+  tilt?: number;
+  gesture?: Gesture;
+  /** Metres per second of the feet. */
+  pace?: number;
+  /** The moment of the gesture, when it has to keep up with something. */
+  t?: number;
+}
 
 /** Something a piece gives someone to do. */
 export interface Post {
@@ -38,13 +57,18 @@ export interface Post {
   /** How much they like it. */
   taste: number;
   /** What they carry there and use. */
-  tool: Tool | null;
+  tool: Tool | 'mug' | 'tray' | null;
   /** Only at this time of the day; nobody goes there otherwise. */
-  when?: 'meal' | 'talk' | 'sleep' | 'feast';
+  when?: 'meal' | 'talk' | 'sleep' | 'feast' | 'school';
   /** Seconds there, when it is not up to them. */
   stay?: number;
   /** A place at the table. */
   table?: boolean;
+  /** What takes them there, when it is not work. */
+  errand?: Errand;
+
+  /** Where they are from one moment to the next, for what is not done standing still: asked once there, on every frame. */
+  moves?: () => Motion;
 }
 
 const MANGO_SWING = { x: 2.55, z: 1.6, turn: 0.9 } as const;
@@ -258,7 +282,7 @@ function fieldPosts(world: World, field: Field, a: Assignment, days: number, cre
   // Two people share a row, each from one end.
   const share = 0.08 + 0.4 * (at % 1);
   const x = row.from + (row.to - row.from) * (a.who === 'father' ? share : 1 - share);
-  const chore = a.task === 'harvest' ? (a.tool === 'mattock' ? 'hoe' : 'pick') : a.task === 'manure' ? 'shovel' : 'hoe';
+  const chore = a.task === 'harvest' ? (a.tool === 'mattock' ? 'hoe' : a.tool === 'sickle' ? 'reap' : 'pick') : a.task === 'manure' ? 'shovel' : 'hoe';
   const pose = poseOf(world, piece.id);
   const side = days % 2 && a.task === 'weed' ? 1 : -1;
   return [{ who: a.who, chore, piece: piece.id, access, at: onGround(pose, x, row.z + side * 0.62, side < 0 ? 0 : Math.PI), taste: 1, tool: a.tool, stay: 9 }];
@@ -466,6 +490,8 @@ export function dutiesOf(world: World, walk: WalkMap, year: Year, farm: Farm, po
         const wait = nth ? 0.55 + 0.75 * Math.ceil(nth / 2) : 0;
         return [{ who: a.who, chore: nth ? 'rest' : spot.chore, piece: shop.id, access, at: onGround(poseOf(village, shop.id), spot.x - grownBy(shop) / 2 + (nth ? (nth % 2 ? 0.35 : -0.35) : 0), spot.z + wait, nth ? Math.PI : spot.turn), taste: 1, tool: null, stay: 60 }];
       }
+      // The places at school are given out by `school.ts`.
+      case 'school':
       case 'play': return [];
       case 'coffee':
       case 'supper': {

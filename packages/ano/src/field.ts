@@ -15,7 +15,7 @@ export const clamp = (v: number, min = 0, max = 1): number => Math.min(max, Math
 export function newField(id: PieceId, area: number, others = 0): Field {
   const [a, b, c] = DEFAULT_PLAN;
   // The first three share the staples; the next ones bring what else a farm grows.
-  const plans: readonly Plan[] = [DEFAULT_PLAN, [b, c, a], [c, a, b], ['cane', 'peanut', 'rest'], ['pumpkin', 'corn', 'beans'], ['peanut', 'cane', 'rest']];
+  const plans: readonly Plan[] = [DEFAULT_PLAN, [b, c, a], [c, a, b], ['rice', 'beans', 'rest'], ['cane', 'peanut', 'rest'], ['pumpkin', 'corn', 'beans'], ['peanut', 'cane', 'rest']];
   return {
     id,
     area,

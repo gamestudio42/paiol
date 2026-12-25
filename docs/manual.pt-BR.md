@@ -145,10 +145,15 @@ três anos. Depois o plano se repete.
 | Cana roxa | outubro e novembro | de maio a novembro, aos poucos | cansa |
 | Abóbora | outubro a dezembro | março a maio | cansa um pouco |
 | Mandioca | outubro e novembro | de maio a novembro, aos poucos | cansa um pouco |
+| Arroz | outubro a dezembro | março e abril | cansa um pouco |
 | Descanso | | | recupera mais |
 
 Repetir a mesma cultura rende menos. Trocar milho por feijão, ou deixar a terra descansar, traz a força de volta. O chiqueiro
 transforma sobras em adubo, e o adubo volta para a roça cansada.
+
+O **arroz** é colhido com foicinha e guardado em casca. Alguns dias por mês, uma das casas seca o arroz no terreiro e soca no pilão, sem tirar
+ninguém da roça. O monjolo também tira a casca. Com feijão na despensa, a mesa tem arroz com feijão. Em dezembro, janeiro, junho, no mês do
+padroeiro e em casamento, havendo leite, sai arroz-doce.
 
 ![A horta, com canteiros de alface, berinjela, tomate e pimenta](screenshots/garden.jpg)
 
@@ -175,12 +180,15 @@ A família come um pouco de cada coisa, sempre o mais velho primeiro. Quanto mai
 
 | Construção | Faz | Precisa de | Quando |
 | --- | --- | --- | --- |
-| Monjolo | Farinha | milho ou mandioca sobrando | o ano todo, sozinho |
+| Monjolo | Farinha e arroz limpo | milho ou mandioca sobrando; arroz em casca | o ano todo, sozinho |
 | Queijaria | Queijo e manteiga | pasto | o ano todo |
 | Casa do tacho | Doces, conservas e cocada | fruta, abóbora, amendoim, cana, pimenta, chuchu ou verdura sobrando; coco para a cocada | o ano todo |
 | Café | Café | nada | maio a setembro |
 | Defumador | Linguiça e toucinho | chiqueiro | maio e julho |
 | Varal de carne | Carne de sol | pasto | abril e agosto |
+
+Com farinha em casa, o **forno** e a **padaria** fazem pão, e também bolo quando há ovos ou leite e torta quando há fruta. A venda tem
+mesinhas para um cafezinho, e as doceiras levam o tabuleiro ao largo e às festas. Tudo acontece sozinho.
 
 Os potinhos de doce, de pimenta e de conserva aparecem às vezes na janela das casas, junto com um queijo ou a manteiga. Eles também são
 enfeite: **Mesa de potinhos**, no terreiro, e **Prateleira**, dentro de casa.
@@ -227,6 +235,19 @@ quem chamar e ponha a casa. Cada família tem um ofício:
 | Açougueiros | Carne fresca, e mais linguiça e carne de sol |
 | Curtidores | Fazem o couro dos sapatos |
 | Sapateiros | Calçam cada família da vila |
+
+A vila também vive a sua vida: a **parteira** é chamada quando um bebê vai nascer, a **benzedeira** cuida das ervas e visita as casas, e de
+vez em quando dois jovens se casam na igreja ou na capela do largo, com mesa e música. Com os anos aparecem cabelos brancos e bengalas,
+mas ninguém morre. Tudo acontece sozinho.
+
+Depois da festa, os noivos querem uma casa só deles. O aviso aparece em **Notícias**: clique em **Escolher** e ponha a casa onde quiser. Até
+lá, cada um continua com a família. São até três casas de noivos, e se alguém ficaria sozinho, o casal mora junto com essa pessoa.
+
+De vez em quando, uma família visita a outra: a dona da casa recebe na porta com café e quitanda, e as crianças brincam ao lado.
+
+Com uma **escola** no largo, chega a professora Adelaide, e as crianças de 6 a 12 anos vão para a aula: dentro nas águas, no quintal na
+seca. No recreio elas usam a **biblioteca**, o **campinho** e o **parquinho** que estiverem por perto; sem eles, brincam de roda. Dezembro e
+janeiro são férias. A escola não custa nada e não atrapalha o trabalho da casa.
 
 Na época da colheita, os vizinhos vêm ajudar: é o **mutirão**. Com mais vizinhos, aparece **A mata pode abrir**, e uma
 clareira nova vira sítio, com espaço para casa, roça e pasto. São três ao todo.

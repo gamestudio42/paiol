@@ -84,6 +84,7 @@ const WISHES: readonly WishDefinition[] = [
   { id: 'dairy', after: 7, taste: 'animals', needs: 'pasture' },
   { id: 'sweet-kitchen', after: 7, taste: 'orchard', needs: 'orange-tree' },
   { id: 'coffee-yard', after: 7, taste: 'comfort' },
+  { id: 'bakery', after: 9, taste: 'comfort', needs: 'monjolo' },
   { id: 'jerky-rack', after: 9, needs: 'pasture' },
   {
     id: 'chapel',

@@ -2,8 +2,8 @@ import { ageOf, AGES, isMan } from '@paiol/ano';
 import type { Family, Person } from '@paiol/ano';
 import type { Who as Body } from '@paiol/gente-bichos';
 
-/** Which body and clothes someone has, for `lookOf`. */
-export interface Figure { readonly body: Body; readonly nth: number; readonly age?: number }
+/** Which body and clothes someone has, for `lookOf`. Who married into the house has the looks of another `family`. */
+export interface Figure { readonly body: Body; readonly nth: number; readonly age?: number; readonly family?: string }
 
 const growing = (p: Person): boolean => p.born !== undefined;
 const adultBody = ({ kin }: Person): Body => {
@@ -24,6 +24,7 @@ export function figureOf({ people }: Pick<Family, 'people'>, one: number, months
     const body = person.kin === 'sister' || person.kin === 'aunt' ? (people.some((p) => p.kin === 'mother') || nth ? 'aunt' : 'mother') : adultBody(person);
     return { body, nth: Math.max(0, nth - (person.kin === 'sister' ? 1 : 0)) };
   }
-  const nth = people.slice(0, one).filter((p) => growing(p) && isMan(p) === man).length;
-  return { body: age >= AGES.youth ? (man ? 'lad' : 'lass') : man ? 'boy' : 'girl', nth, age: Math.max(0, age) };
+  const { from } = person;
+  const nth = from?.nth ?? people.slice(0, one).filter((p) => growing(p) && !p.from && isMan(p) === man).length;
+  return { body: age >= AGES.youth ? (man ? 'lad' : 'lass') : man ? 'boy' : 'girl', nth, age: Math.max(0, age), ...(from ? { family: from.family } : {}) };
 }

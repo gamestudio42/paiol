@@ -1,6 +1,6 @@
 import { DAYLIGHT, lightAt, monthOf } from './calendar';
 import { LIGHT, MASS_AT_CHAPEL, SECONDS_PER_MONTH } from './numbers';
-import { feastMonth, roofedChurch } from './church';
+import { altarOf, feastMonth, roofedChurch } from './church';
 import type { Farm, Feast, Year } from './types';
 
 /** These only see a visiting priest. */
@@ -27,7 +27,7 @@ export function nextTurn(seconds: number, slack: number): number {
  * so no work stops. The quermesse takes the evening of the patron's month and leaves the other feasts
  * of that month their part of it.
  */
-export function feastAt(year: Pick<Year, 'months' | 'seconds' | 'church'>, farm: Farm): Feast | null {
+export function feastAt(year: Pick<Year, 'months' | 'seconds' | 'church'> & Partial<Pick<Year, 'wedding'>>, farm: Farm): Feast | null {
   const { light, through } = lightAt(year.seconds);
   if (light === 'day') return null;
   const month = monthOf(year.months);
@@ -35,6 +35,8 @@ export function feastAt(year: Pick<Year, 'months' | 'seconds' | 'church'>, farm:
   const evening = light === 'dusk' || light === 'night';
   const church = roofedChurch(year, farm) !== null;
   const chapel = CHAPELS.some((type) => has(farm, type));
+
+  if (evening && year.wedding?.at === year.months && altarOf(year, farm)) return 'wedding';
 
   const patronal = feastMonth(year, farm) === month;
 

@@ -1,5 +1,5 @@
 import type { Outside } from '@paiol/sim';
-import type { Newcomer, Trade } from '@paiol/ano';
+import type { Betrothed, Neighbour, Newcomer, Trade, Wedding } from '@paiol/ano';
 import { isMan } from '@paiol/ano';
 import { SKIN, STRAW } from '../world/palette';
 
@@ -23,12 +23,15 @@ export const NEWCOMER_LOOKS: Readonly<Record<string, { outside: Outside; wear: W
   Machado: { outside: { wall: 'yellow', trim: 'violet' }, wear: { skin: SKIN[1], mother: { shirt: '#c9d8b0', skirt: '#6a4f86' }, father: { shirt: '#c98a45', trousers: '#3f4d63', hat: STRAW[2] }, child: { shirt: '#d8342b', trousers: '#5c4a3a' } } },
 };
 
+/** The paint of a new house. A couple that has both names takes the one of her family, or else of his. */
+export const outsideOf = (name: string): Outside => (name.split(' ').map((n) => NEWCOMER_LOOKS[n]).find((look) => look) ?? NEWCOMER_LOOKS.Tavares!).outside;
+
 /** The trade in a word, and what it brings to the village. */
 export const TRADE_NAMES: Readonly<Record<Trade, readonly [string, string]>> = {
   carpenter: ['Carpinteiro', 'Reforça o paiol, e o milho dura mais'],
   potter: ['Oleiro', 'Faz telha para trocar os telhados de palha'],
   cheese: ['Queijeiros', 'Rendem mais queijo para todo mundo'],
-  sweets: ['Doceiros', 'Rendem mais doce para todo mundo'],
+  sweets: ['Doceiros', 'Rendem mais doce e quitanda, e levam o tabuleiro ao largo'],
   coffee: ['Gente do café', 'Rendem mais café para todo mundo'],
   sausage: ['Mestres da linguiça', 'Rendem mais linguiça para todo mundo'],
   shopkeeper: ['Vendeiros', 'Abrem uma venda, com troca o ano todo'],
@@ -40,9 +43,10 @@ export const TRADE_NAMES: Readonly<Record<Trade, readonly [string, string]>> = {
 };
 
 /** Only women in the house: the trade goes by their name. */
-export const tradeOf = ({ trade, people }: Newcomer): string => {
+export const tradeOf = ({ trade, people, couple }: Newcomer & Pick<Partial<Neighbour>, 'couple'>): string => {
+  if (couple) return 'Gente daqui mesmo';
   const [name] = TRADE_NAMES[trade];
-  return people.some((p) => isMan(p)) ? name : name.replace(/eiros$/, 'eiras');
+  return people.some((p) => isMan(p) && p.left === undefined) ? name : name.replace(/eiros$/, 'eiras');
 };
 
 /** Who they are, in a line or two. */
@@ -60,5 +64,8 @@ const ABOUT: Readonly<Record<string, string>> = {
   Prado: 'Joana e Cosme chegaram com dois filhos bem pequenos.',
   Machado: 'Firmina ficou viúva, toca o monjolo e criou três filhos com ele.',
 };
-/** Null for a family that came before its people had names. */
-export const aboutOf = ({ name, people }: Newcomer): string | null => (people.some((p) => p.name) ? ABOUT[name] ?? null : null);
+const nameOf = ({ family, person }: Betrothed): string => person.name ?? `${isMan(person) ? 'o filho' : 'a filha'} da família ${family}`;
+export const coupleOf = ({ bride, groom }: Pick<Wedding, 'bride' | 'groom'>): string => { const text = `${nameOf(bride)} e ${nameOf(groom)}`; return `${text[0]!.toUpperCase()}${text.slice(1)}`; };
+
+/** Null for a family that came before its people had names, or once a wedding changed who lives there. */
+export const aboutOf = ({ name, people, couple }: Newcomer & Pick<Partial<Neighbour>, 'couple'>): string | null => (couple ? `${coupleOf(couple)} se casaram aqui e têm casa própria.` : people.some((p) => p.name) && people.every((p) => p.wed === undefined) ? ABOUT[name] ?? null : null);

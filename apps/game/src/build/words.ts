@@ -152,7 +152,8 @@ export const SHELVES: readonly Shelf<PieceType>[] = [
   ] },
   { name: 'Largo', rows: [
     { title: 'Fé', items: ['church', 'village-chapel', 'wayside-cross', 'nativity'] },
-    { title: 'Casas e lojas', items: ['town-house', 'two-floor-house', 'school', 'bakery', 'apothecary', 'haberdashery', 'inn'] },
+    { title: 'Casas e lojas', items: ['town-house', 'two-floor-house', 'bakery', 'apothecary', 'haberdashery', 'inn'] },
+    { title: 'Escola e crianças', items: ['school', 'library', 'ball-field', 'playground'] },
     { title: 'Praça', items: ['big-tree', 'spout', 'bandstand', 'fountain', 'street-lamp', 'square-bench', 'market-stall', 'notice-board', 'hand-pump', 'planter', 'town-clock', 'buggy', 'milk-cart'] },
   ] },
   { name: 'Festa', rows: [

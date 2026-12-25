@@ -169,13 +169,20 @@ export interface Wearing {
   readonly nth?: number;
   /** Carries the baby of the house on the back. */
   readonly baby?: boolean;
+  /** What the years did: a few grey hairs, or all of them, and a bent back. */
+  readonly grey?: 0 | 1 | 2;
+  readonly old?: boolean;
+  /** A baby is on the way. */
+  readonly expecting?: boolean;
+  /** The bride or the groom. */
+  readonly wedding?: boolean;
 }
 
+const blend = (color: string, other: string, share: number): string =>
+  `#${[1, 3, 5].map((i) => Math.round(parseInt(color.slice(i, i + 2), 16) * (1 - share) + parseInt(other.slice(i, i + 2), 16) * share).toString(16).padStart(2, '0')).join('')}`;
 /** Cloth washed many times over. */
-function washed(color: string): string {
-  const mixed = [1, 3, 5].map((i) => Math.round(parseInt(color.slice(i, i + 2), 16) * 0.8 + [0xd9, 0xcb, 0xb0][(i - 1) / 2]! * 0.2));
-  return `#${mixed.map((v) => v.toString(16).padStart(2, '0')).join('')}`;
-}
+const washed = (color: string): string => blend(color, '#d9cbb0', 0.2);
+const greying = (hair: string): string => blend(hair, HAIR.grey, 0.6);
 
 /** What someone wears now: from bare feet and mended clothes to shoes and feast clothes. */
 export function dressed(base: Look, { standing = 'settled', feet = 'bare', feast = false }: Wearing = {}): Look {
@@ -217,13 +224,21 @@ export function dressed(base: Look, { standing = 'settled', feet = 'bare', feast
   }
 }
 
-/** Someone of a family of the game, dressed for now. A name it does not know borrows the looks of another family. */
+/** For the day of the wedding, whatever they have at home. */
+function married({ scarf: _s, apron: _a, vest: _v, braces: _b, hat: _h, patches: _p, print: _r, baby: _y, kerchief: _k, shawl: _w, ...plain }: Look): Look {
+  if (plain.skirt) return { ...plain, top: WHITE, bottom: '#f8f3ea', skirt: 0.68, sleeves: 'long', collar: 'ruffle', hem: WHITE, belt: '#f0dfe0', cut: 'bun', veil: '#fdfaf4', flower: WHITE };
+  return { ...plain, top: WHITE, bottom: '#2f3340', legs: 'long', sleeves: 'long', collar: 'closed', jacket: '#3a3f4d', kerchief: '#f0dfe0' };
+}
+
+/** Someone of a family of the game, dressed for now. A couple with both names goes by the last one, and a name it does not know borrows the looks of another family. */
 export function lookOf(family: string, who: Who, wearing: Wearing = {}): Look {
   const names = Object.keys(FAMILIES);
-  const people = FAMILIES[family] ?? FAMILIES[names[[...family].reduce((n, c) => n + c.charCodeAt(0), 0) % names.length]!]!;
-  const { age, nth = 0, baby = false } = wearing;
+  const people = FAMILIES[family] ?? FAMILIES[family.split(' ').at(-1)!] ?? FAMILIES[names[[...family].reduce((n, c) => n + c.charCodeAt(0), 0) % names.length]!]!;
+  const { age, nth = 0, baby = false, grey = 0, expecting = false } = wearing;
   const known = who === 'mother' || who === 'father' || who === 'grandmother' || who === 'child' ? people[who] : kinOf(people, who, nth);
   const { baby: own, ...base } = known;
   const { skin, hair } = people.child;
-  return dressed({ ...base, ...(age === undefined ? {} : { scale: sizeAt(age) }), ...(baby ? { baby: own ?? { skin, hair, cloth: people.child.top } } : {}) }, wearing);
+  const years = { ...(grey ? { hair: grey > 1 ? HAIR.white : greying(base.hair) } : {}), ...(wearing.old ? { old: true } : {}), ...(expecting ? { expecting } : {}) };
+  const look = dressed({ ...base, ...years, ...(age === undefined ? {} : { scale: sizeAt(age) }), ...(baby ? { baby: own ?? { skin, hair, cloth: people.child.top } } : {}) }, wearing);
+  return wearing.wedding ? married(look) : look;
 }

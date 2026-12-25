@@ -5,6 +5,7 @@ import type { LinePiece, Point } from './fences';
 import { FURNITURE } from './furniture';
 import { GARDEN } from './garden';
 import { ORCHARD } from './orchard';
+import { SCHOOL_YARD } from './school-yard';
 import { SIMPLE } from './simple';
 import type { Furnishing, Kit, Look, Move, Part, Piece, Season } from './types';
 import { VILLAGE } from './village';
@@ -12,8 +13,9 @@ import { YARD } from './yard';
 
 export type { Brush, Furnishing, Group, Kit, Look, Piece, Season, Source, Spot, Sprout } from './types';
 
-export const NEW_PIECES = { ...ORCHARD, ...GARDEN, ...YARD, ...GATES, ...VILLAGE, ...ART } as const satisfies Record<string, Piece>;
+export const NEW_PIECES = { ...ORCHARD, ...GARDEN, ...YARD, ...GATES, ...VILLAGE, ...SCHOOL_YARD, ...ART } as const satisfies Record<string, Piece>;
 export { NEW_LINES };
+export { PLAY } from './school-yard';
 export type { LinePiece, Point } from './fences';
 export type NewPieceType = keyof typeof NEW_PIECES;
 export const isNewPiece = (type: string): type is NewPieceType => Object.hasOwn(NEW_PIECES, type);
@@ -105,15 +107,19 @@ function drawn(kit: Kit, draw: (b: ReturnType<Kit['brush']>) => void, seed: numb
   return mesh;
 }
 
-const MOVES: Readonly<Record<Move, (mesh: THREE.Object3D, t: number) => void>> = {
-  swing: (mesh, t) => { mesh.rotation.x = Math.sin(t * 1.9) * 0.16; },
-  seesaw: (mesh, t) => { mesh.rotation.z = Math.sin(t * 1.3) * 0.12; },
+/** The angle of a swing and of a seesaw. `lively` is 0 in the breeze and 1 with children on them. */
+export const swingAt = (t: number, lively = 0): number => Math.sin(t * 1.9) * (0.16 + lively * 0.28);
+export const seesawAt = (t: number, lively = 0): number => Math.sin(t * 1.3) * (0.12 + lively * 0.1);
+
+const MOVES: Readonly<Record<Move, (mesh: THREE.Object3D, t: number, lively: number) => void>> = {
+  swing: (mesh, t, lively) => { mesh.rotation.x = swingAt(t, lively); },
+  seesaw: (mesh, t, lively) => { mesh.rotation.z = seesawAt(t, lively); },
   wheel: (mesh, t) => { mesh.rotation.y = t * 0.5; },
   spin: (mesh, t) => { mesh.rotation.y = t * 3.2; },
   vane: (mesh, t) => { mesh.rotation.y = Math.sin(t * 0.37) * 0.7 + Math.sin(t * 0.91) * 0.25; },
 };
 
 /** Moves what moves under `root`: call it on every frame, with a different start for each piece. */
-export function moveNewPiece(root: THREE.Object3D, time: number): void {
-  for (const child of root.children) if (child.name.startsWith(MOVING)) MOVES[child.name.slice(MOVING.length) as Move](child, time);
+export function moveNewPiece(root: THREE.Object3D, time: number, lively = 0): void {
+  for (const child of root.children) if (child.name.startsWith(MOVING)) MOVES[child.name.slice(MOVING.length) as Move](child, time, lively);
 }

@@ -1,4 +1,4 @@
-import { ageOf, AGES } from '@paiol/ano';
+import { ageOf, AGES, isMan } from '@paiol/ano';
 import type { Family } from '@paiol/ano';
 import { figureOf } from '../world/kin';
 
@@ -18,6 +18,8 @@ const PLACES: Readonly<Record<string, Readonly<Record<string, number>>>> = {
   Prado: { mother: 54, father: 55, boy: 56, girl: 57, baby: 66 },
   Machado: { mother: 58, girl: 59, boy: 60, 'girl 1': 61, father: 62, grandmother: 63 },
 };
+/** For the families without a baby of their own in the sheet, one with the same skin. The others have a small child in the arms. */
+const BABIES: Readonly<Record<string, number>> = { Silva: 64, Assis: 64, Machado: 64, Conceição: 65 };
 const ACROSS = 12;
 /** Of one doll in the sheet, on the screen. */
 const SIZE = { width: 96, height: 188 } as const;
@@ -28,16 +30,18 @@ const tall = (age: number | undefined): number => (age === undefined || age >= A
 
 /** The family side by side, as they are now: the old ones, the grown ones, and the children as a little stair. */
 export function dollsOf(family: Family, months: number): HTMLElement {
-  const places = PLACES[family.name] ?? PLACES.Silva!;
   const box = Object.assign(document.createElement('span'), { className: 'dolls' });
   const all = family.people.flatMap((person, one) => {
     const years = ageOf(person, months);
-    if (years !== null && years < 0) return [];
-    const { body, nth, age } = figureOf(family, one, months);
+    if ((years !== null && years < 0) || person.left !== undefined) return [];
+    const { body, nth, age, family: from = family.name } = figureOf(family, one, months);
+    const places = PLACES[from] ?? PLACES[from.split(' ').at(-1)!] ?? PLACES.Silva!;
     const baby = years !== null && years < AGES.walks;
     const kind = baby ? 'baby' : body === 'lad' ? 'boy' : body === 'lass' ? 'girl' : body;
-    const place = places[nth ? `${kind} ${nth}` : kind] ?? places[kind] ?? places.mother!;
-    return [{ place, baby, size: baby ? 1 : tall(age), rank: age === undefined ? (kind.startsWith('grand') ? 0 : 1) : 30 - age }];
+    const child = isMan(person) ? 'boy' : 'girl';
+    const own = baby ? places.baby ?? BABIES[from] : places[nth ? `${kind} ${nth}` : kind] ?? places[kind];
+    const place = own ?? places[child] ?? places.boy ?? places.girl ?? places.mother!;
+    return [{ one, place, baby, mother: person.mother, size: baby ? (own === undefined ? 0.36 : 1) : tall(age), rank: age === undefined ? (kind.startsWith('grand') ? 0 : 1) : 30 - age }];
   }).sort((a, b) => a.rank - b.rank);
   const standing = all.filter((d) => !d.baby);
   const wide = standing.reduce((sum, d) => sum + d.size * 70, 26);
@@ -51,15 +55,16 @@ export function dollsOf(family: Family, months: number): HTMLElement {
     doll.style.transform = `scale(${(size * fit).toFixed(3)})`;
     box.append(doll);
   };
-  let lap = FRAME / 2;
+  const middles = new Map<number, number>();
   for (const doll of standing) {
     const width = doll.size * 70 * fit;
     put(doll, x + width / 2, 4);
-    if (doll.place === places.mother) lap = x + width / 2;
+    middles.set(doll.one, x + width / 2);
     x += width;
   }
   // In the arms of the mother.
-  for (const baby of all) if (baby.baby) put(baby, lap, 4 + 30 * fit);
+  const first = family.people.findIndex((p) => p.kin === 'mother');
+  for (const baby of all) if (baby.baby) put(baby, middles.get(baby.mother ?? first) ?? FRAME / 2, 4 + (baby.size < 1 ? 22 : 30) * fit);
   box.setAttribute('role', 'img');
   box.setAttribute('aria-label', `A família ${family.name} em boneco de pano`);
   return box;

@@ -7,7 +7,7 @@ import { moveFood } from '@paiol/pecas-comida';
 import { moveFeast } from '@paiol/pecas-festa';
 import { isNewPiece, moveNewPiece } from '@paiol/pecas-novas';
 import { AT_ITS_BEST, hasWindows, isFeastPiece, isFoodPiece } from '../year/stores';
-import type { Stores, StoresOf, Treat } from '../year/stores';
+import type { Dish, Stores, StoresOf, Treat } from '../year/stores';
 import { FieldView, growingOf } from './crops';
 import { tendGarden } from './garden';
 import { Dust } from './dust';
@@ -120,6 +120,8 @@ export class Property {
   /** What is in the hands of the player keeps its look until it is let go. */
   private held = false;
   private time = 0;
+  /** How lively the swings of a piece are, 0 to 1: children set them going. */
+  readonly lively = new Map<PieceId, number>();
   /** Bells and lit windows of the church. */
   readonly mood = { ringing: 0, night: false };
   onLand: (piece: PlacedPiece) => void = () => {};
@@ -188,7 +190,7 @@ export class Property {
     this.storesOf = stores;
     if (!this.world || this.held) return;
     for (const [id, { view, piece, pose }] of this.shown) {
-      if (piece.type === 'garden' || piece.type === 'paiol' || piece.type === 'mango-tree' || piece.type === 'orange-tree' || isNewPiece(piece.type) || hasWindows(piece.type) || isFoodPiece(piece.type) || isFeastPiece(piece.type)) view.wear(lookOf(this.world, piece, pose, stores(id, piece.type)));
+      if (piece.type === 'garden' || piece.type === 'paiol' || piece.type === 'store' || piece.type === 'mango-tree' || piece.type === 'orange-tree' || isNewPiece(piece.type) || hasWindows(piece.type) || isFoodPiece(piece.type) || isFeastPiece(piece.type)) view.wear(lookOf(this.world, piece, pose, stores(id, piece.type)));
     }
     if (this.homes.size) this.buildHomes();
   }
@@ -213,7 +215,7 @@ export class Property {
   }
 
   private buildHomes(): void {
-    const extras = (id: PieceId): [boolean, boolean, readonly Treat[]] => { const { blooms, curtains, treats } = this.storesFor(id); return [blooms, curtains, treats]; };
+    const extras = (id: PieceId): [boolean, boolean, readonly Treat[], readonly Dish[]] => { const { blooms, curtains, treats, dishes } = this.storesFor(id); return [blooms, curtains, treats, dishes]; };
     const { world } = this;
     const house = this.house && world?.pieces[this.house] ? this.house : null;
     const ids = world && house ? groupOf(world, house).filter((id) => hasInside(world.pieces[id]!) || world.pieces[id]!.type === 'porch') : [];
@@ -328,6 +330,11 @@ export class Property {
     return down.intersectObject(shown.view.body, true)[0]?.point.y ?? null;
   }
 
+  /** The time by which the parts of a piece move. */
+  clockOf(id: PieceId): number {
+    return this.time + (Number(id.slice(1)) || 0) * 1.7;
+  }
+
   /** The space a piece takes where it belongs, whichever way it is turned, so what floats over it stays still. */
   boxOf(id: PieceId): THREE.Box3 {
     const box = new THREE.Box3();
@@ -354,7 +361,7 @@ export class Property {
       const { view, glide, pose } = shown;
       if (shown.piece.type === 'garden' && this.when !== null) tendGarden(view.body, this.when);
       if (isFoodPiece(shown.piece.type)) moveFood(view.body, this.time + (Number(id.slice(1)) || 0) * 1.7);
-      if (isNewPiece(shown.piece.type)) moveNewPiece(view.body, this.time + (Number(id.slice(1)) || 0) * 1.7);
+      if (isNewPiece(shown.piece.type)) moveNewPiece(view.body, this.clockOf(id), this.lively.get(id));
       if (isFeastPiece(shown.piece.type)) moveFeast(view.body, this.time, this.mood);
       if (shown.fall !== null) {
         shown.fall += dt;

@@ -53,7 +53,8 @@ class Tailor {
     const wide = 1 + (girth - 1) * (1 - smooth(0.36, 0.5, y));
     // Whoever is stout is so at the belly first.
     const belly = Math.max(0, girth - 1) * 0.32 * smooth(-0.1, 0.08, y) * (1 - smooth(0.16, 0.36, y));
-    return [mix(a[1], b[1], t) * wide, mix(a[2], b[2], t) * wide + belly, mix(a[3], b[3], t) * wide];
+    const child = this.look.expecting ? 0.115 * smooth(-0.1, 0.1, y) * (1 - smooth(0.16, 0.34, y)) : 0;
+    return [mix(a[1], b[1], t) * wide + child * 0.12, mix(a[2], b[2], t) * wide + belly + child, mix(a[3], b[3], t) * wide];
   }
 
   /** A point on the clothes. `a` turns from the front to the left side. */
@@ -306,7 +307,19 @@ class Tailor {
       this.hair(k);
       if (look.scarf) this.scarf(k);
       if (look.hat) this.hat(k);
+      if (look.veil) this.veil(k, look.veil);
     });
+  }
+
+  /** From the crown of the head to the middle of the back, wider as it falls. */
+  private veil(k: number, color: string): void {
+    const { c } = this;
+    c.sheet((u, v) => {
+      const a = Math.PI + (u - 0.5) * mix(2.9, 2.2, v);
+      const out = mix(0.142, 0.235, v ** 0.8) + (Math.round(u * 10) % 2 ? 0.012 * v : 0);
+      return [Math.sin(a) * out * k, mix(0.27, -0.52, v) * k, (Math.cos(a) * out * (1 + v * 0.1) - 0.02) * k];
+    }, 10, 5, color, 0.02);
+    for (let i = 0; i < 9; i++) { const a = -1.9 + i * 0.475; c.ball(0.027 * k, i % 3 ? WHITE : FLOWERS[i % 4]!, Math.sin(a) * 0.135 * k, (0.262 + Math.cos(a) * 0.02) * k, Math.cos(a) * 0.118 * k, [1, 0.9, 1], 0); }
   }
 
   private face(k: number): void {

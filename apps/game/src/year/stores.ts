@@ -1,4 +1,4 @@
-import { craftLook, feastMonth, hasGood, householdsOf, monthOf, paiolLook, plantsOf, raisedOf, standingOf, stockOf, treeLook } from '@paiol/ano';
+import { craftLook, feastMonth, hasBaked, hasGood, householdsOf, monthOf, paiolLook, plantsOf, raisedOf, standingOf, stockOf, treeLook } from '@paiol/ano';
 import type { Farm, GardenPlant, Jar, Year } from '@paiol/ano';
 import { FOOD_PIECES } from '@paiol/pecas-comida';
 import type { FoodPieceType } from '@paiol/pecas-comida';
@@ -19,6 +19,8 @@ export interface Stores {
   curtains: boolean;
   /** Jars, a cheese or some butter on the kitchen window, now and then. */
   treats: readonly Treat[];
+  /** What is on the plates inside, besides the usual. */
+  dishes: readonly Dish[];
   /** A lamp by the door. */
   lamp: boolean;
   /** Parts of the church that are ready, 0 to 6. */
@@ -28,9 +30,10 @@ export interface Stores {
   /** What grows in a garden; null is a bit of everything. */
   beds: readonly GardenPlant[] | null;
 }
-export const AT_ITS_BEST: Stores = { fill: 0.68, old: 0, tree: 'fruit', blooms: false, curtains: false, lamp: false, treats: [], raised: 6, month: null, beds: null };
+export const AT_ITS_BEST: Stores = { fill: 0.68, old: 0, tree: 'fruit', blooms: false, curtains: false, lamp: false, treats: [], dishes: [], raised: 6, month: null, beds: null };
 /** What may stand on a window sill. */
 export type Treat = Jar | 'cheese' | 'butter';
+export type Dish = 'rice-and-beans' | 'rice-pudding';
 export type StoresOf = (id: PieceId, type: PieceType) => Stores;
 
 export const isNewLine = (type: string): type is NewLineType => Object.hasOwn(NEW_LINES, type);
@@ -62,6 +65,8 @@ function treatsOf(year: Year, farm: Farm, id: PieceId): readonly Treat[] {
 export function storesOf(year: Year, farm: Farm): StoresOf {
   const month = monthOf(year.months);
   const festive = month === 12 || month === 1 || month === 6 || month === feastMonth(year, farm);
+  const { 'white-rice': rice = 0, beans = 0, 'rice-pudding': pudding = 0 } = stockOf(year);
+  const dishes: Dish[] = [...(rice >= 0.5 && beans >= 0.5 ? ['rice-and-beans' as const] : []), ...(pudding >= 0.5 ? ['rice-pudding' as const] : [])];
   const homes = new Map(farm.pieces.map((p) => [p.id, p.home]));
   return (id, type) => {
     if (type === 'paiol') {
@@ -71,9 +76,11 @@ export function storesOf(year: Year, farm: Farm): StoresOf {
     }
     if (type === 'garden') return { ...AT_ITS_BEST, beds: plantsOf(year, id) };
     if (isFoodPiece(type)) return { ...AT_ITS_BEST, fill: craftLook(year, farm, type) };
+    // Bread or cake on the tables, when there is some.
+    if (type === 'store') return { ...AT_ITS_BEST, fill: hasBaked(year) ? 1 : 0 };
     // Everything is out for the feasts of the month: Christmas and Reis, São João, the patron.
     if (isFeastPiece(type)) return { ...AT_ITS_BEST, fill: festive ? 1 : ORDINARY[type] ?? 0.25, raised: raisedOf(year) };
-    if (hasWindows(type)) return { ...AT_ITS_BEST, blooms: standingOf(year, homes.get(id) ?? null) !== 'new', curtains: hasGood(year, 'cloth', homes.get(id) ?? null), lamp: hasGood(year, 'lamp', homes.get(id) ?? null), treats: type === 'house' ? treatsOf(year, farm, id) : [] };
+    if (hasWindows(type)) return { ...AT_ITS_BEST, blooms: standingOf(year, homes.get(id) ?? null) !== 'new', curtains: hasGood(year, 'cloth', homes.get(id) ?? null), lamp: hasGood(year, 'lamp', homes.get(id) ?? null), treats: type === 'house' ? treatsOf(year, farm, id) : [], dishes };
     return { ...AT_ITS_BEST, month, tree: treeLook(type, month) ?? 'fruit' };
   };
 }

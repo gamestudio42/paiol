@@ -32,7 +32,7 @@ export interface Farm {
   readonly all?: readonly Placed[];
 }
 
-export type Crop = 'corn' | 'beans' | 'peanut' | 'cane' | 'pumpkin' | 'cassava';
+export type Crop = 'corn' | 'beans' | 'peanut' | 'cane' | 'pumpkin' | 'cassava' | 'rice';
 /** What grows in the beds of a garden. On the table the peppers are `pepper`, and all the rest `greens`. */
 export type GardenPlant = 'lettuce' | 'kale' | 'carrot' | 'eggplant' | 'tomato' | 'cherry-tomato' | 'oregano' | 'coriander' | 'chili' | 'goat-pepper';
 /** What was picked, when a food has several kinds. The cumari grows wild. */
@@ -42,7 +42,8 @@ export type Turn = Crop | 'rest';
 export type Plan = readonly [Turn, Turn, Turn];
 
 /** Made by hand from what the farm gives, and kept for the lean months. */
-export type MadeFood = 'flour' | 'sausage' | 'jerky' | 'cheese' | 'butter' | 'sweets' | 'cocada' | 'preserves' | 'coffee' | 'meat' | 'pamonha';
+export type MadeFood = 'flour' | 'sausage' | 'jerky' | 'cheese' | 'butter' | 'sweets' | 'cocada' | 'preserves' | 'coffee' | 'meat' | 'pamonha' | 'bread' | 'cake' | 'pie' | 'white-rice' | 'rice-pudding';
+/** The crop `rice` is still in its husk, and nobody eats it before the pestle. */
 export type Food = Crop | 'greens' | 'chayote' | 'mango' | 'orange' | 'banana' | 'guava' | 'fig' | 'pepper' | 'milk' | 'eggs' | MadeFood;
 /** What a jar on the shelf has inside, named after what went in the pot. */
 export type Jar = 'pumpkin' | 'fig' | 'guava' | 'orange' | 'banana' | 'mango' | 'peanut' | 'cane' | 'pepper' | 'chayote' | 'greens';
@@ -103,7 +104,7 @@ export interface Lot {
 export type Who = 'mother' | 'father' | 'grandmother' | 'child';
 /** What someone is to the others of the house. */
 export type Kin = 'mother' | 'father' | 'grandmother' | 'grandfather' | 'aunt' | 'uncle' | 'sister'
-  | 'daughter' | 'son' | 'niece' | 'nephew' | 'granddaughter' | 'grandson';
+  | 'daughter' | 'son' | 'niece' | 'nephew' | 'granddaughter' | 'grandson' | 'daughter-in-law' | 'son-in-law';
 
 export interface Person {
   /** The first family has none: they are the player's. */
@@ -113,6 +114,31 @@ export interface Person {
   readonly born?: number;
   /** Runs the trade of the house. */
   readonly head?: true;
+  /** The month of the wedding, for who grew up here and married. */
+  readonly wed?: number;
+  /** The month they went to live with the family of who they married. They stay on the list, so nobody changes place. */
+  readonly left?: number;
+  /** Where who married into the family comes from, and which of its people they were. Without `one`, from a farm nearby, dressed like that family. `nth` is their place among the brothers or the sisters. */
+  readonly from?: { readonly family: string; readonly nth: number; readonly one?: number };
+  /** Which of `people` the mother is, when it is not the first mother of the house. */
+  readonly mother?: number;
+}
+
+/** One of the two who marry. `family` is null for who comes from a farm nearby, and then `like` is a family that dresses as they do. */
+export interface Betrothed {
+  readonly family: string | null;
+  readonly one: number;
+  readonly person: Person;
+  readonly like?: string;
+}
+/** Two young people of the village, or one of them and someone from nearby. It comes about by itself. */
+export interface Wedding {
+  /** The month of the feast, counted as `Year.months`. */
+  readonly at: number;
+  readonly bride: Betrothed;
+  readonly groom: Betrothed;
+  /** The family they go to live with, when they do not get a house of their own. */
+  readonly home: string;
 }
 export type Taste = 'orchard' | 'animals' | 'workshop' | 'comfort';
 
@@ -145,6 +171,8 @@ export interface Neighbour extends Newcomer {
   /** Months lived here with a good table, and with a plentiful one. */
   readonly goodMonths: number;
   readonly plentyMonths: number;
+  /** The two who grew up here, married and asked for a house of their own. Until it stands, each one stays where they were. */
+  readonly couple?: Pick<Wedding, 'bride' | 'groom'>;
 }
 
 export type Task =
@@ -170,6 +198,8 @@ export type Task =
   | 'pamonhada'
   /** The whole family at the shoemaker's, for the first pair of each one. */
   | 'fitting'
+  /** In class, or at recess. */
+  | 'school'
   | 'play'
   | 'coffee'
   | 'supper'
@@ -192,7 +222,9 @@ export type Tool =
   | 'pail'
   /** An ear of green corn half husked, and a pamonha. */
   | 'ear'
-  | 'pamonha';
+  | 'pamonha'
+  | 'sickle'
+  | 'book';
 
 export interface Assignment {
   /** Which of the family's `people`. */
@@ -277,6 +309,7 @@ export type WishId =
   | 'sweet-kitchen'
   | 'dairy'
   | 'coffee-yard'
+  | 'bakery'
   | 'carpentry'
   | 'pottery'
   | 'store'
@@ -366,6 +399,8 @@ export interface Year {
   readonly store: Counter | null;
   readonly church: Church;
   readonly shoes: Shoes;
+  /** Already announced, until the couple goes home. */
+  readonly wedding: Wedding | null;
 }
 
 export type YearCommand =
@@ -410,9 +445,17 @@ export type YearEvent =
   /** The muleteer comes to the largo. He never asks for a hurry, and comes back in a few months. */
   | { readonly kind: 'trader' }
   | { readonly kind: 'offer'; readonly names: readonly string[] }
-  | { readonly kind: 'arrived'; readonly family: string }
+  | { readonly kind: 'arrived'; readonly family: string; readonly couple?: Pick<Wedding, 'bride' | 'groom'> }
+  /** After the feast, two who married ask for a house. */
+  | { readonly kind: 'own-house'; readonly wedding: Wedding }
   /** A baby. */
-  | { readonly kind: 'born'; readonly family: string; readonly person: Person }
+  /** The midwife was the one who helped, when there is one. */
+  | { readonly kind: 'born'; readonly family: string; readonly person: Person; readonly midwife?: Person }
+  /** The midwife goes to a house where a baby is on the way. */
+  | { readonly kind: 'called'; readonly family: string; readonly midwife: Person }
+  /** Two people are going to marry next month; and then it is the day. */
+  | { readonly kind: 'engaged'; readonly wedding: Wedding }
+  | { readonly kind: 'wedding'; readonly wedding: Wedding }
   /** A family does better than before. */
   | { readonly kind: 'step'; readonly standing: Standing; readonly family?: string }
   /** Neighbours come to help with a harvest. */
@@ -428,6 +471,6 @@ export type YearEvent =
   | { readonly kind: 'fitting'; readonly family: string }
   | { readonly kind: 'shod'; readonly family: string };
 
-export type Feast = 'mass' | 'folia' | 'reis' | 'sao-joao' | 'quermesse';
+export type Feast = 'mass' | 'folia' | 'reis' | 'sao-joao' | 'quermesse' | 'wedding';
 
 export type Mutable<T> = { -readonly [K in keyof T]: T[K] };

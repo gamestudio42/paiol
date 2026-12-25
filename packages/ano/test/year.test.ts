@@ -32,6 +32,7 @@ import {
   gardenLook,
   ripeInGarden,
   routineOf,
+  schoolAt,
   SECONDS_PER_MONTH,
   skiesOf,
   stockOf,
@@ -906,4 +907,28 @@ test('a field that is stretched keeps what grows there, and another one starts a
   const without = pass(grown, farmWith(), 0).year;
   assert.equal(pass(without, farmWith(field), 0).year.fields.p2!.growth, growth, 'undone and done again');
   assert.equal(pass(without, farmWith(piece('p2', 'field', 20)), 0).year.fields.p2!.crop, null, 'another land with the same name');
+});
+
+test('children from six to twelve go to school, and the holidays are theirs', () => {
+  const year = createYear();
+  const school = piece('p9', 'school', 68);
+  const coop = piece('p8', 'coop', 6);
+  const day = (months: number, days: number, more: Partial<Year> = {}): Year => ({ ...year, months, days, seconds: SECONDS_PER_MONTH * 0.3, ...more });
+  const tasks = (now: Year, farm: Farm): string[] => routineOf(now, farm).filter((a) => a.who === 'child').map((a) => a.task);
+  const farm = farmWith(coop, school);
+  // October, in class and at recess.
+  assert.deepEqual(tasks(day(0, 5), farm), ['school']);
+  assert.deepEqual(schoolAt(day(0, 5), farm), { school: 'p9', part: 'lesson' });
+  assert.equal(schoolAt(day(0, 12), farm)?.part, 'recess');
+  // There is still time for the hens.
+  assert.notDeepEqual(tasks(day(0, 24), farm), ['school']);
+  // December and January, or no school.
+  for (const months of [2, 3]) assert.equal(schoolAt(day(months, 5), farm), null);
+  assert.ok(!tasks(day(0, 5), farmWith(coop)).includes('school'));
+  // A small one stays at home, and a big one works.
+  const aged = (years: number): Partial<Year> => ({ family: { ...year.family, people: [{ kin: 'mother' }, { kin: 'son', born: -years * 12 }] } });
+  assert.ok(!tasks(day(0, 5, aged(4)), farm).includes('school'));
+  assert.ok(!routineOf(day(0, 5, aged(13)), farm).some((a) => a.task === 'school'));
+  // The school of the village serves the family of another house too.
+  assert.deepEqual(tasks(day(0, 5), { pieces: [house], all: [house, school] }), ['school']);
 });

@@ -1,6 +1,6 @@
 import { monthOf } from './calendar';
 import { hasTrade, isSpecialty, type Household } from './families';
-import { CRAFTS, HOMEMADE, LEATHER, VILLAGE, type Recipe } from './numbers';
+import { CRAFTS, HOMEMADE, LEATHER, OVEN, PINCH, VILLAGE, type Recipe } from './numbers';
 import { potsOf } from './trader';
 import { amountOf, store, type LotDraft } from './store';
 import type { Farm, Food, Jar, MadeFood, Placed, Year } from './types';
@@ -40,6 +40,7 @@ function lacking(now: Now, type: string, recipe: Recipe): Idle | null {
   if (amountOf(now.lots, recipe.makes) >= shelfOf(now, type, recipe)) return 'shelf-full';
   if (recipe.coconuts && now.goods.coconut < recipe.coconuts) return 'needs-food';
   if (recipe.from && spare(now.lots, recipe.from, recipe.leaves) < 0.05) return 'needs-food';
+  if (recipe.with && spare(now.lots, recipe.with, 0) < PINCH) return 'needs-food';
   return null;
 }
 
@@ -98,12 +99,13 @@ export function makeFood(now: Making, farm: Farm, type: string): Batch | null {
   const taken = recipe.from ? takeFrom(now.lots, recipe.from, recipe.leaves, perDay) : null;
   const used = taken ? [...taken.values()].reduce((sum, amount) => sum + amount, 0) : perDay * source;
   if (used <= 0) return null;
+  if (recipe.with) takeFrom(now.lots, recipe.with, 0, PINCH);
   if (recipe.coconuts) now.goods = { ...now.goods, coconut: now.goods.coconut - recipe.coconuts };
   store(now.lots, farm, recipe.makes, used * recipe.gives);
   return { food: recipe.makes, jars: taken && IN_JARS.includes(recipe.makes) ? ([...taken.keys()] as Jar[]) : [] };
 }
 
-/** A cheese, a bit of butter or a plate of cocada, now and then, in the kitchens of the houses. */
+/** A cheese, a bit of butter, a plate of cocada or something from the oven, now and then, in the houses. */
 export function makeAtHome(now: Making, farm: Farm, homes: readonly Household[]): Batch[] {
   const batches: Batch[] = [];
   const done = (food: MadeFood, amount: number): void => {
@@ -117,6 +119,17 @@ export function makeAtHome(now: Making, farm: Farm, homes: readonly Household[])
       if (!home.farm.pieces.some((p) => p.type === 'pasture') || amountOf(now.lots, food) >= most) continue;
       const used = takeFrom(now.lots, ['milk'], leaves, milk).get('milk') ?? 0;
       if (used > 0.2) done(food, used * gives);
+    }
+  }
+  for (const { makes, days, with: also } of OVEN.bakes) {
+    if (!days.includes(now.days)) continue;
+    for (const home of homes) {
+      if (!home.farm.pieces.some((p) => p.type === 'oven') || amountOf(now.lots, makes) >= OVEN.most) continue;
+      if (also && spare(now.lots, also, 0) < PINCH) continue;
+      const used = takeFrom(now.lots, ['flour'], OVEN.leaves, OVEN.flour).get('flour') ?? 0;
+      if (used <= 0.2) continue;
+      if (also) takeFrom(now.lots, also, 0, PINCH);
+      done(makes, used * OVEN.gives);
     }
   }
   const { days, coconuts, gives, most } = HOMEMADE.cocada;
@@ -137,3 +150,11 @@ export function craftLook(year: Year, farm: Farm, type: string): number {
   const busy = idleReason(year, farm, type) === null ? 0.5 : 0;
   return Math.min(1, Math.max(kept, busy));
 }
+
+/** What goes on the tray of the woman who sells in the largo. */
+const TRAY: readonly Food[] = ['bread', 'cake', 'pie', 'cocada', 'rice-pudding'];
+/** The family that sweetens the village also takes a tray to the largo and to the feasts, when there is something to put on it. */
+export const trayOf = (year: Pick<Year, 'families' | 'lots'>): string | null =>
+  (spare(year.lots, TRAY, 0) >= 1 && year.families.find((f) => f.house !== null && f.trade === 'sweets')?.name) || null;
+/** Something baked is in the house, for the tables of the store. */
+export const hasBaked = (year: Pick<Year, 'lots'>): boolean => spare(year.lots, ['bread', 'cake', 'pie'], 0) >= 0.5;

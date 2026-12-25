@@ -28,7 +28,7 @@ const head = (kin: Kin, name: string): Person => ({ name, kin, head: true });
 /** Who may come, in the order they hear about the place. A family not picked asks again later. No two houses are alike. */
 export const NEWCOMERS: readonly Newcomer[] = [
   { name: 'Nogueira', trade: 'carpenter', taste: 'workshop', people: [grown('mother', 'Rosa'), grown('father', 'Joaquim'), aged('son', 'Tião', 11), aged('daughter', 'Zefa', 8), aged('son', 'Bento', 5), aged('daughter', 'Lia', 0.6)] },
-  { name: 'Rezende', trade: 'cheese', taste: 'animals', people: [head('mother', 'Luzia'), aged('son', 'Antero', 14), aged('daughter', 'Cecília', 9)] },
+  { name: 'Rezende', trade: 'cheese', taste: 'animals', people: [head('mother', 'Luzia'), aged('son', 'Antero', 17), aged('daughter', 'Cecília', 9)] },
   { name: 'Tavares', trade: 'shopkeeper', taste: 'comfort', people: [head('sister', 'Amélia'), grown('sister', 'Olívia'), aged('niece', 'Dora', 7)] },
   { name: 'Bianchi', trade: 'potter', taste: 'workshop', people: [grown('mother', 'Carmela'), grown('father', 'Pietro'), grown('grandfather', 'Giuseppe'), aged('son', 'Nino', 10)] },
   { name: 'Borges', trade: 'blacksmith', taste: 'workshop', people: [grown('mother', 'Inês'), grown('father', 'Jorge'), aged('daughter', 'Clara', -1.5)] },
@@ -48,7 +48,7 @@ const SHARED: ReadonlySet<string> = new Set([
 ]);
 
 /** What feeds or serves everyone: nobody asks for a second one because the first stands by another house. */
-const FOR_ALL: ReadonlySet<string> = new Set([...Object.values(TRADES), 'jerky-rack']);
+const FOR_ALL: ReadonlySet<string> = new Set([...Object.values(TRADES), 'jerky-rack', 'bakery']);
 /** The place already has one of these, as far as the family of this farm cares. */
 export const stands = (farm: Farm, type: string): boolean => ((FOR_ALL.has(type) && farm.all) || farm.pieces).some((p) => p.type === type);
 
@@ -94,7 +94,8 @@ export const yearFor = (year: Year, { family }: Household): Year => ({ ...year, 
 
 /** Someone here has this as their trade, so it gives plenty. */
 export const isSpecialty = (year: People, type: string): boolean =>
-  year.families.some((f) => f.house !== null && TRADES[f.trade] === type);
+  // Whoever knows sweets also has a hand for dough.
+  year.families.some((f) => f.house !== null && (TRADES[f.trade] === type || (type === 'bakery' && f.trade === 'sweets')));
 
 /** The trade is only at work once its place stands. */
 export function hasTrade(year: People, farm: Farm, trade: Trade): boolean {
@@ -111,7 +112,7 @@ export function improved(year: People, given: Farm): Farm {
 /** Who asks to come now: two at a time, so there is a choice. */
 export function newOffers(year: Year, tableIsGood: boolean): string[] {
   const { families, months, offers } = year;
-  if (offers.length || families.length >= VILLAGE.most || families.some((f) => !f.house)) return [];
+  if (offers.length || families.filter((f) => !f.couple).length >= VILLAGE.most || families.some((f) => !f.house)) return [];
   if (!tableIsGood || !(year.neighbours || year.goodMonths >= VILLAGE.goodMonths)) return [];
   const last = Math.max(-Infinity, ...families.map((f) => f.since ?? months));
   if (months - last < VILLAGE.gap) return [];
@@ -129,9 +130,11 @@ const LIKES: Readonly<Record<Taste, readonly WishId[]>> = {
 };
 /** Whoever lives on a clearing also wants to work the land. */
 const LAND: readonly WishId[] = ['field', 'pasture', 'paiol'];
-const wishesOf = ({ trade, taste }: Newcomer, farm: Farm): WishId[] => {
+const wishesOf = ({ trade, taste, couple }: Neighbour, farm: Farm): WishId[] => {
   const land = farm.pieces.some((p) => p.type === 'house' && p.wide) ? LAND : [];
-  return [...new Set<WishId>([TRADES[trade] as WishId, ...land, ...YARD, ...LIKES[taste], 'room', 'outdoor-kitchen'])];
+  // Only with someone grinding flour.
+  const oven: readonly WishId[] = trade === 'sweets' && stands(farm, 'monjolo') ? ['bakery'] : [];
+  return [...new Set<WishId>([...(couple ? [] : [TRADES[trade] as WishId, ...oven]), ...land, ...YARD, ...LIKES[taste], 'room', 'outdoor-kitchen'])];
 };
 
 /** How many clearings the village may have opened by now. */

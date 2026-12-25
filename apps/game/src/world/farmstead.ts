@@ -23,9 +23,11 @@ import type { Life } from './life';
 import { PamonhadaPlace } from './pamonhada';
 import { Pets } from './pets';
 import { Property } from './property';
+import { SchoolPlace } from './school';
 import { Songbirds } from './songbirds';
 import { Troop } from './troop';
 import { Visitors } from './visitors';
+import { WeddingPlace } from './wedding';
 import { WalkMap } from './walk';
 import { WildPeppers } from './wild-peppers';
 import { Wear } from './wear';
@@ -40,6 +42,7 @@ export interface Farmstead {
   troop: Troop;
   pets: Pets;
   birds: Songbirds;
+  school: SchoolPlace;
   visitors: Visitors;
   peppers: WildPeppers;
   /** Shows a state of the world: pieces, ground and the people who live there. */
@@ -68,14 +71,16 @@ export function createFarmstead(): Farmstead {
   const festival = new Festival();
   const troop = new Troop();
   const pamonhada = new PamonhadaPlace();
+  const wedding = new WeddingPlace();
   const pets = new Pets((id, x, z) => property.topOf(id, x, z));
   const birds = new Songbirds(property);
   const visitors = new Visitors(greenery.group, (id, x, z) => property.topOf(id, x, z));
   const peppers = new WildPeppers();
+  const school = new SchoolPlace(property);
   const wear = new Wear();
   const lamps = new Lamps();
   const land = createLand();
-  scene.add(land.mesh, b.mesh(), greenery.group, property.group, life.group, festival.group, troop.group, pamonhada.group, lamps.group, pets.group, birds.group, visitors.group, peppers.group);
+  scene.add(land.mesh, b.mesh(), greenery.group, property.group, life.group, festival.group, troop.group, pamonhada.group, wedding.group, lamps.group, pets.group, birds.group, visitors.group, peppers.group, school.group);
   let before: World | null = null;
   // One lamp at the door and one for the fire: windows glow on their own.
   const lamp = new THREE.PointLight('#ffb45e', 0, 17, 1.6);
@@ -96,6 +101,7 @@ export function createFarmstead(): Farmstead {
     troop,
     pets,
     birds,
+    school,
     visitors,
     peppers,
     show(world, quiet = false) {
@@ -117,6 +123,8 @@ export function createFarmstead(): Farmstead {
       lamps.settle(world);
       troop.settle(walk, quiet);
       pamonhada.settle(world, walk, quiet);
+      wedding.settle(world, walk, quiet);
+      school.settle(world, walk, quiet);
       pets.settle(world, walk, quiet);
       birds.settle(world);
       visitors.settle(world, quiet);
@@ -140,7 +148,11 @@ export function createFarmstead(): Farmstead {
       property.grow(year, atOnce);
       const laid = pamonhada.follow(year, farm);
       if (laid && !atOnce) property.puff(laid.x, laid.z, 6, 4);
-      life.work(year, farm, pamonhada.posts, pamonhada.steam);
+      const party = wedding.follow(year, farm);
+      if (party && !atOnce) property.puff(party.x, party.z, 8, 8);
+      festival.band = wedding.playersAt;
+      festival.bells = wedding.ringing;
+      life.work(year, farm, wedding.posts.length ? wedding.posts : pamonhada.posts, pamonhada.steam, school.follow(year, farm));
       festival.follow(year);
       troop.follow(year);
       const now = `${year.months} ${year.days} ${Math.floor(raisedOf(year) * 2)} ${year.church.patron} ${Object.entries(year.beds).join(' ')}`;
@@ -167,6 +179,8 @@ export function createFarmstead(): Farmstead {
       festival.update(time, dt, haste, light.night);
       troop.update(time, dt, haste);
       pamonhada.update(time, dt, haste);
+      wedding.update(time, dt, haste);
+      school.update(time, dt, haste);
       property.mood.ringing = festival.ringing;
       property.mood.night = light.night > 0.45;
       property.update(dt, turn);

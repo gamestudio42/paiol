@@ -12,7 +12,7 @@ const MATTER: Record<Exclude<PieceType, NewPieceType>, Matter> = {
   'village-chapel': 'stone', church: 'stone', 'wayside-cross': 'wood', nativity: 'wood', 'food-stall': 'wood', 'sweet-stall': 'wood', 'drink-stall': 'wood', auction: 'wood', 'music-stage': 'wood', 'feast-mast': 'wood', 'feast-bonfire': 'wood', carpentry: 'wood', pottery: 'stone', store: 'stone', smithy: 'stone', butchery: 'stone', tannery: 'wood', 'shoe-shop': 'stone', 'lean-to': 'wood', 'big-tree': 'leaf', spout: 'stone',
 };
 /** Among the new ones, most of the yard is of wood and most of the largo is of masonry. */
-const STONE: readonly PieceType[] = ['stone-wall', 'stepping-stones', 'brick-path', 'jars', 'grindstone', 'school', 'bakery', 'apothecary', 'haberdashery', 'town-house', 'two-floor-house', 'fountain'];
+const STONE: readonly PieceType[] = ['stone-wall', 'stepping-stones', 'brick-path', 'jars', 'grindstone', 'school', 'library', 'bakery', 'apothecary', 'haberdashery', 'town-house', 'two-floor-house', 'fountain'];
 const EARTH: readonly PieceType[] = ['compost', 'pond', 'drying-mat', 'sacks'];
 const isKnown = (type: PieceType): type is keyof typeof MATTER => Object.hasOwn(MATTER, type);
 function matterOf(type: PieceType): Matter {

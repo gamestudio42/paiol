@@ -3,11 +3,13 @@ import { CLOTH, DARK_IRON, DARK_WOOD, IRON, OLD_WOOD, STRAW, WHITE, WOOD } from 
 import { Clay } from './clay';
 import { PAMONHA_TOOLS } from './pamonhada';
 import type { PamonhaTool } from './pamonhada';
+import { RICE_TOOLS } from './rice';
+import type { RiceTool } from './rice';
 
 /** The tools of the game's routines, and a few more. */
 export type Tool =
   | 'mattock' | 'hoe' | 'shovel' | 'basket' | 'watering-can' | 'axe' | 'hammer' | 'spoon'
-  | 'eggs' | 'pail' | 'sickle' | 'broom' | 'sieve' | 'mug' | 'jug' | 'bundle' | 'sewing' | 'goad' | 'rosary' | PamonhaTool;
+  | 'eggs' | 'pail' | 'sickle' | 'broom' | 'sieve' | 'mug' | 'jug' | 'bundle' | 'sewing' | 'goad' | 'rosary' | 'tray' | 'cane' | 'book' | PamonhaTool | RiceTool;
 
 interface ToolModel {
   /** Drawn with its working end at +z. The hand that rules it is at the origin. */
@@ -57,7 +59,20 @@ export const TOOLS: Readonly<Record<Tool, ToolModel>> = {
   jug: { carried: 'head', draw: (c) => { c.loft([{ at: [0, 0, 0], w: 0.1, f: 0.1 }, { at: [0, 0.035, 0], w: 0.1, f: 0.1 }], 9, CLOTH[0]).loft([{ at: [0, 0.03, 0], w: 0.07, f: 0.07 }, { at: [0, 0.12, 0], w: 0.15, f: 0.15 }, { at: [0, 0.22, 0], w: 0.14, f: 0.14 }, { at: [0, 0.3, 0], w: 0.06, f: 0.06 }, { at: [0, 0.35, 0], w: 0.08, f: 0.08 }], 11, '#b0643f', { vary: 0.05 }); } },
   bundle: { carried: 'head', draw: (c) => { c.loft([{ at: [0, 0, 0], w: 0.12, f: 0.12 }, { at: [0, 0.08, 0], w: 0.25, f: 0.22 }, { at: [0, 0.18, 0], w: 0.22, f: 0.2 }, { at: [0, 0.26, 0], w: 0.05, f: 0.05 }], 9, WHITE, { vary: 0.05, rough: () => (c.rng() - 0.5) * 0.15 }); for (const s of [-1, 1]) c.triangles([0, 0.25, 0, s * 0.12, 0.34, 0.03, s * 0.1, 0.25, -0.05], CLOTH[4]); c.ball(0.05, CLOTH[4], 0, 0.265, 0, [1, 0.8, 1], 0).ball(0.07, CLOTH[0], 0.13, 0.16, 0.13, [1.3, 0.8, 1], 0); } },
   sewing: { carried: 'hand', draw: (c) => { c.sheet((u, v) => [(u - 0.1) * 0.34, -0.02 - Math.sin(u * 3.1) * 0.03 - v * v * 0.16, 0.02 + v * 0.17], 4, 3, CLOTH[4], 0.1).sheet((u, v) => [(u - 0.1) * 0.2, -0.013 - Math.sin(u * 3.1) * 0.03 - v * 0.03, 0.02 + v * 0.07], 2, 1, CLOTH[1]); } },
+  // The wooden tray of the women who sell in the street: a white cloth, rolls, a corn cake and squares of cocada.
+  tray: { carried: 'head', draw: (c) => {
+    c.loft([{ at: [0, 0, 0], w: 0.1, f: 0.1 }, { at: [0, 0.035, 0], w: 0.1, f: 0.1 }], 9, CLOTH[0]);
+    c.loft([{ at: [0, 0.035, 0], w: 0.27, f: 0.2 }, { at: [0, 0.075, 0], w: 0.31, f: 0.235 }], 14, WOOD[1], { vary: 0.04 }).loft([{ at: [0, 0.07, 0], w: 0.29, f: 0.215 }, { at: [0, 0.082, 0], w: 0.02, f: 0.02 }], 14, WHITE);
+    for (let i = 0; i < 6; i++) c.ball(0.042, ['#d49a4a', '#c98a45', '#e3b56a'][i % 3]!, -0.19 + (i % 3) * 0.075, 0.105 + (i > 2 ? 0.006 : 0), i > 2 ? 0.075 : -0.02, [1, 0.75, 1.25], 1);
+    c.loft([{ at: [0.13, 0.08, 0.02], w: 0.09, f: 0.09 }, { at: [0.13, 0.15, 0.02], w: 0.085, f: 0.085 }], 12, '#e8b23f').loft([{ at: [0.13, 0.15, 0.02], w: 0.082, f: 0.082 }, { at: [0.13, 0.158, 0.02], w: 0.01, f: 0.01 }], 12, '#b9722f');
+    for (let i = 0; i < 4; i++) c.box(0.05, 0.03, 0.04, i % 2 ? '#fffaf0' : '#d99a55', -0.09 + i * 0.062, 0.1, -0.13);
+  } },
+  // For who has walked a lot already.
+  cane: { carried: 'hand', draw: (c) => { c.beam([0, 0.02, 0], [0, -0.8, 0.18], 0.013, OLD_WOOD[0], 6, 0.01).beam([0, 0.025, -0.05], [0, 0.03, 0.06], 0.016, OLD_WOOD[1], 6); } },
   ...PAMONHA_TOOLS,
+  ...RICE_TOOLS,
+  // Open, with the hand under its spine.
+  book: { carried: 'hand', draw: (c) => { for (const s of [-1, 1]) { c.triangles([0, 0, -0.1, s * 0.15, 0.035, -0.1, s * 0.15, 0.035, 0.1, 0, 0, -0.1, s * 0.15, 0.035, 0.1, 0, 0, 0.1], '#a3392c').triangles([0, 0.014, -0.09, s * 0.138, 0.047, -0.09, s * 0.138, 0.047, 0.09, 0, 0.014, -0.09, s * 0.138, 0.047, 0.09, 0, 0.014, 0.09], '#fffaf0'); for (let i = 0; i < 4; i++) c.box(0.085, 0.004, 0.008, '#8b7455', s * 0.07, 0.034, -0.055 + i * 0.035); } } },
   rosary: { carried: 'hand', draw: (c) => { for (let i = 0; i < 12; i++) { const a = (i / 12) * 6.28; c.ball(0.0095, DARK_WOOD, Math.sin(a) * 0.035, -0.075 + Math.cos(a) * 0.075, 0.03, [1, 1, 1], 0); } c.box(0.009, 0.055, 0.007, DARK_WOOD, 0, -0.185, 0.03).box(0.032, 0.009, 0.007, DARK_WOOD, 0, -0.175, 0.03); } },
 };
 const BLUE_RIM = '#3f6fb0';

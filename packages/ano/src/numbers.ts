@@ -49,6 +49,8 @@ export const CROPS: Readonly<Record<Crop, CropDefinition>> = {
     soil: -0.15,
     waits: true,
   },
+  // Upland rice, sown dry with the first rains, as in the hills of São Paulo. It needs no flooded ground.
+  rice: { plant: [10, 11, 12], harvest: [3, 4], growsFor: 115, gives: 5, soil: -0.15 },
 };
 
 export interface GardenCycle {
@@ -99,6 +101,10 @@ export const LIFE: Readonly<Record<Food, { house: number; paiol?: number; raised
   corn: { house: 4, paiol: 10, raised: 18 },
   beans: { house: 4, paiol: 10, raised: 18 },
   peanut: { house: 5, paiol: 10, raised: 18 },
+  // In its husk it keeps until the next harvest.
+  rice: { house: 6, paiol: 13, raised: 18 },
+  'white-rice': { house: 5 },
+  'rice-pudding': { house: 0.5 },
   // Whole pumpkins keep for months on a shelf.
   pumpkin: { house: 5, paiol: 7, raised: 9 },
   cane: { house: 0.5 },
@@ -126,6 +132,9 @@ export const LIFE: Readonly<Record<Food, { house: number; paiol?: number; raised
   // Fresh meat lasts 15 days, and that is all.
   meat: { house: 0.5 },
   pamonha: { house: 0.5 },
+  bread: { house: 0.5 },
+  cake: { house: 0.5 },
+  pie: { house: 0.5 },
 };
 
 export const PAIOL_PER_AREA = 20;
@@ -182,7 +191,11 @@ export interface Recipe {
   readonly shelf: number;
   /** Uses this many of the coconuts of the muleteer a day, instead of food. */
   readonly coconuts?: number;
+  /** A little of any of these goes in too. Without it, something else is made. */
+  readonly with?: readonly Food[];
 }
+/** Portions of what goes `with` a batch. */
+export const PINCH = 0.4;
 
 export interface CraftDefinition extends Recipe {
   /** Made there too, first thing on one day out of `every`, or whenever there is nothing else to make. */
@@ -197,11 +210,15 @@ export interface CraftDefinition extends Recipe {
   readonly alone?: true;
 }
 
+/** What goes in a cake, and in a pie. */
+const CAKE: readonly Food[] = ['eggs', 'milk'];
+const PIE: readonly Food[] = ['guava', 'fig', 'banana', 'orange', 'mango', 'pumpkin'];
+
 /** The months of the pig day and of the salted beef are the cool, dry ones, when meat keeps. */
 export const CRAFTS: Readonly<Record<string, CraftDefinition>> = {
   smokehouse: { makes: 'sausage', leaves: 0, perDay: 40, gives: 1, shelf: 180, needs: ['pigsty'], months: [5, 7], days: [11, 14] },
   'jerky-rack': { makes: 'jerky', leaves: 0, perDay: 20, gives: 1, shelf: 90, needs: ['pasture'], months: [4, 8], days: [18, 21] },
-  monjolo: { makes: 'flour', from: ['corn', 'cassava'], leaves: 20, perDay: 3, gives: 1.15, shelf: 45, alone: true },
+  monjolo: { makes: 'flour', from: ['corn', 'cassava'], leaves: 20, perDay: 3, gives: 1.15, shelf: 45, alone: true, also: [{ makes: 'white-rice', from: ['rice'], leaves: 0, perDay: 8, gives: 1, shelf: 80, every: 3, on: 1 }] },
   dairy: { makes: 'cheese', from: ['milk'], leaves: 0.4, perDay: 6, gives: 1, shelf: 60, needs: ['pasture'], also: [{ makes: 'butter', from: ['milk'], leaves: 0.4, perDay: 6, gives: 0.6, shelf: 24, every: 3, on: 2 }] },
   'sweet-kitchen': {
     makes: 'sweets', from: ['guava', 'fig', 'mango', 'orange', 'banana', 'pumpkin', 'peanut', 'cane'], leaves: 2, perDay: 6, gives: 1.1, shelf: 70,
@@ -213,6 +230,14 @@ export const CRAFTS: Readonly<Record<string, CraftDefinition>> = {
   // Coffee is picked ripe from the bushes at the edge of the woods and dried in the sun.
   'coffee-yard': { makes: 'coffee', leaves: 0, perDay: 4, gives: 1, shelf: 80, months: [5, 6, 7, 8, 9] },
   // The butcher shares out what the families raise. Only the counter is ever shown.
+  // Bread most days, and a cake or a pie when there are eggs or fruit at hand.
+  bakery: {
+    makes: 'bread', from: ['flour'], leaves: 3, perDay: 1.6, gives: 1.6, shelf: 18,
+    also: [
+      { makes: 'cake', from: ['flour'], with: CAKE, leaves: 3, perDay: 1.6, gives: 1.6, shelf: 10, every: 3, on: 1 },
+      { makes: 'pie', from: ['flour'], with: PIE, leaves: 3, perDay: 1.6, gives: 1.6, shelf: 8, every: 6, on: 5 },
+    ],
+  },
   butchery: { makes: 'meat', leaves: 0, perDay: 3, gives: 1, shelf: 16, needs: ['pasture', 'pigsty'] },
 };
 /**
@@ -224,6 +249,16 @@ export const HOMEMADE = {
   butter: { days: [9, 19, 29], milk: 2, leaves: 0.3, gives: 0.6, most: 3 },
   cocada: { days: [2, 17], coconuts: 1, gives: 3, most: 4 },
 } as const;
+/** What comes out of the clay oven of a yard, now and then, where there is flour. Days are those of the month. */
+export const OVEN: { readonly flour: number; readonly leaves: number; readonly gives: number; readonly most: number; readonly bakes: readonly { readonly makes: MadeFood; readonly days: readonly number[]; readonly with?: readonly Food[] }[] } = {
+  flour: 1.5, leaves: 3, gives: 1.6, most: 5,
+  bakes: [{ makes: 'bread', days: [5, 15, 25] }, { makes: 'cake', days: [10, 21], with: CAKE }, { makes: 'pie', days: [27], with: PIE }],
+};
+/**
+ * Rice dries in the yard of one house for these days of the month and is pounded by hand, up to `most` ready for the pot.
+ * On `day` of a month with a feast some of it is cooked in milk: `rice` of each house. Portions; guesses, to tune by playing.
+ */
+export const RICE = { days: [4, 14], perDay: 8, most: 80, pudding: { day: 20, rice: 2, gives: 1.5, most: 24 } } as const;
 /** Coconuts in the ox cart of the first family, in a sack of the muleteer, and the most the village keeps. */
 export const COCONUT = { cart: 6, sack: 8, most: 12 } as const;
 /** Days of the month when the cow is milked where it can be seen. */
@@ -389,6 +424,46 @@ export const PAMONHADA = {
 
 /** Seconds of the year for the shortest song at a door, and what the folia keeps for setbacks on the way. Guesses. */
 export const FOLIA = { song: 8, spare: 4 } as const;
+
+/** The midwife and the healer, in days of the month. Guesses. */
+export const CARE = {
+  /** The midwife goes to the house on this day of the month before a birth, and stays until the baby comes. */
+  called: 24,
+  /** Neighbours come to see the baby. */
+  visits: [3, 9],
+  /** The healer goes to one of the houses. */
+  blessing: [11, 16],
+  /** One family goes to the house of another for coffee and a talk; it may be a long walk. In a village with this many houses, two do. */
+  company: [15, 25],
+  crowded: 7,
+  /** She sees to her herbs. */
+  herbs: [[0, 3], [16, 17], [25, 29]],
+  /** Months before the birth from which it shows. */
+  shows: 5,
+} as const;
+
+/** Weddings, one at a time. Guesses. */
+export const WEDDING = {
+  /** Neither mud nor another big feast. */
+  months: [5, 9] as readonly Month[],
+  /** Months from one couple going home to the next wedding. */
+  gap: 11,
+  grown: 18,
+  /** From this age on, who has nobody in the village marries someone from a farm nearby. */
+  waits: 19,
+  /** The day everyone starts out for the church. */
+  day: 22,
+  /** Months from the wedding to each baby. */
+  babies: [11, 34],
+  /** Houses of couples, besides the families that come from outside, and how many people must stay in each house they leave. */
+  houses: 3,
+  company: 2,
+  /** With this many people in the village, nobody else comes and no more babies are on the way. */
+  most: 72,
+} as const;
+
+/** Years here after which the first grey hairs show, then white ones, a bent back and a cane. Guesses. */
+export const AGING = { grey: 3, white: 8, old: 14, cane: 16, elder: 2 } as const;
 
 /** Months when a priest comes by a place that only has a chapel. Christmas always has its mass. */
 export const MASS_AT_CHAPEL: readonly Month[] = [4, 8];

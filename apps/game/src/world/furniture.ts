@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { NewThingType, ThingType } from '@paiol/sim';
+import type { Dish } from '../year/stores';
 import { buildNewThing, isNewThing } from '@paiol/pecas-novas';
 import { newKit } from './looks';
 import { createRng } from '../core/random';
@@ -216,11 +217,25 @@ const DRAW: Record<Exclude<ThingType, NewThingType>, (b: Builder) => void> = {
   },
 };
 
-/** What a settled family adds to its table: more on the plates, a cake and flowers. */
-export function spread(): THREE.Object3D {
+/** Rice with beans on every plate, and a bowl of rice pudding with cinnamon in the months of the feasts. */
+export function serve(dishes: readonly Dish[]): THREE.Object3D {
+  const b = new Builder(createRng(43));
+  const y = 0.83;
+  if (dishes.includes('rice-and-beans')) for (const x of [-0.45, 0.45]) for (const z of [-0.24, 0.24]) b.ball(0.066, '#fffaf0', x - 0.038, y + 0.012, z, [1, 0.55, 1.15], 1, 0.03).ball(0.058, '#5a2f1d', x + 0.05, y + 0.008, z, [0.9, 0.45, 1.2], 1, 0.08);
+  if (dishes.includes('rice-pudding')) pudding(b, 0.64, y - 0.02, 0, 0.1);
+  return b.mesh();
+}
+export function pudding(b: Builder, x: number, y: number, z: number, r: number): void {
+  b.add(new THREE.CylinderGeometry(r, r * 0.66, r * 0.7, 12).translate(x, y + r * 0.35, z), CLAY).add(new THREE.CylinderGeometry(r * 0.9, r * 0.9, 0.012, 12).translate(x, y + r * 0.71, z), '#fff6e0', 0.02);
+  // Cinnamon, sprinkled in a cross.
+  for (const turn of [0.6, 0.6 + Math.PI / 2]) b.add(new THREE.BoxGeometry(r * 1.4, 0.006, r * 0.2).rotateY(turn).translate(x, y + r * 0.71 + 0.008, z), '#a5602f', 0.08);
+}
+
+/** What a settled family adds to its table: more on the plates, a cake and flowers. `served` leaves the plates as they are. */
+export function spread(served = false): THREE.Object3D {
   const b = new Builder(createRng(41));
   const y = 0.83;
-  for (const [x, z, food] of [[-0.45, 0.24, '#e3b84a'], [0.45, 0.24, '#8a4a2c'], [-0.45, -0.24, '#8a4a2c'], [0.45, -0.24, '#e3b84a']] as const) b.ball(0.075, food, x, y + 0.02, z, [1, 0.5, 1]).ball(0.045, '#5d8a4a', x + 0.05, y + 0.03, z + 0.03, [1, 0.6, 1]);
+  if (!served) for (const [x, z, food] of [[-0.45, 0.24, '#e3b84a'], [0.45, 0.24, '#8a4a2c'], [-0.45, -0.24, '#8a4a2c'], [0.45, -0.24, '#e3b84a']] as const) b.ball(0.075, food, x, y + 0.02, z, [1, 0.5, 1]).ball(0.045, '#5d8a4a', x + 0.05, y + 0.03, z + 0.03, [1, 0.6, 1]);
   b.add(new THREE.CylinderGeometry(0.13, 0.13, 0.09, 10).translate(-0.18, y + 0.04, -0.24), '#c98a45').ball(0.05, '#fbf4e4', -0.18, y + 0.09, -0.24, [2, 0.4, 2], 0);
   b.add(new THREE.CylinderGeometry(0.16, 0.1, 0.07, 9).translate(0.22, y + 0.03, -0.12), WOOD[1]);
   for (let i = 0; i < 4; i++) b.ball(0.055, ['#e0893a', '#f0c23b', '#d8342b', '#e0893a'][i]!, 0.18 + (i % 2) * 0.09, y + 0.1, -0.16 + Math.floor(i / 2) * 0.09);

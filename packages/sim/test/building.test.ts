@@ -80,7 +80,7 @@ test('a piece stands whole in the yard or in the largo, never between them', () 
 });
 
 test('every piece fits in one yard', () => {
-  assert.equal(PALETTE.length, 163);
+  assert.equal(PALETTE.length, 166);
   let world = start();
   world = put(world, 'porch', wall(HOUSE, 'front'));
   world = put(world, 'room', wall(HOUSE, 'right'));

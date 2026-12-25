@@ -122,21 +122,50 @@ function store(b: Builder): void {
   b.box(0.16, 0.24, 0.16, PANE, -0.5, 1.95, front - 0.35, 0).add(new THREE.ConeGeometry(0.2, 0.13, 8).translate(-0.5, 2.13, front - 0.35), '#b08a3a').beam([-0.5, 2.2, front - 0.35], [-0.5, 2.45, front - 0.35], 0.01, INSIDE, 3);
   for (const x of [-1.45, 1.45]) b.add(new THREE.TorusGeometry(0.15, 0.045, 5, 12).translate(x, 1.98, front + 0.16), x < 0 ? '#d8c08a' : STRAW[1]);
   // Outside: sacks on one side, a barrel, and on the other the bench where the talk goes on.
-  sack(b, -2.55, 1.1, 0.27, CORN[0]);
-  sack(b, -2.05, 1.18, 0.24, '#7a3b28');
-  sack(b, -2.32, 1.66, 0.22, '#f3ead6');
-  b.add(new THREE.CylinderGeometry(0.27, 0.27, 0.75, 10).translate(-2.95, 0.38, 1.85), WOOD[0]);
-  for (const y of [0.16, 0.6]) b.add(new THREE.CylinderGeometry(0.29, 0.29, 0.06, 10).translate(-2.95, y, 1.85), '#5a5f62');
+  sack(b, -2.42, 0.98, 0.25, CORN[0]);
+  sack(b, -1.93, 1, 0.23, '#7a3b28');
+  b.add(new THREE.CylinderGeometry(0.27, 0.27, 0.75, 10).translate(-2.95, 0.38, 0.98), WOOD[0]);
+  for (const y of [0.16, 0.6]) b.add(new THREE.CylinderGeometry(0.29, 0.29, 0.06, 10).translate(-2.95, y, 0.98), '#5a5f62');
   b.box(1.3, 0.07, 0.36, WOOD[2], 2.35, 0.45, 0.95);
   for (const s of [-1, 1]) b.box(0.08, 0.45, 0.32, DARK_WOOD, 2.35 + s * 0.52, 0.22, 0.95);
 }
+
+/** The two tables before the store, and how far from the middle of each one the chairs stand. */
+const TABLES = [{ x: 2.32, z: 1.78 }, { x: -2.2, z: 1.78 }] as const;
+const CHAIR = 0.68;
+
+/** A round table with its two chairs, a pot of coffee, the mugs and, when there is some, bread and cake. */
+function coffeeTable(b: Builder, baked: boolean): void {
+  const top = 0.74;
+  b.add(new THREE.CylinderGeometry(0.36, 0.36, 0.05, 14).translate(0, top - 0.025, 0), WOOD[2]).add(new THREE.CylinderGeometry(0.3, 0.3, 0.012, 14).translate(0, top + 0.005, 0), '#fbf4e4');
+  b.post(0.055, top - 0.05, DARK_WOOD, 0, 0, 0, 7);
+  for (let i = 0; i < 3; i++) { const a = i * 2.094 + 0.5; b.beam([0, 0.2, 0], [Math.sin(a) * 0.25, 0.03, Math.cos(a) * 0.25], 0.03, DARK_WOOD, 5); }
+  for (const s of [-1, 1]) {
+    b.box(0.38, 0.05, 0.38, WOOD[s > 0 ? 0 : 2], s * CHAIR, 0.45, 0);
+    for (const z of [-0.15, 0.15]) b.box(0.045, 0.45, 0.045, DARK_WOOD, s * (CHAIR - 0.15), 0.22, z).box(0.045, 0.94, 0.045, DARK_WOOD, s * (CHAIR + 0.17), 0.47, z);
+    for (const y of [0.66, 0.86]) b.box(0.03, 0.09, 0.32, WOOD[0], s * (CHAIR + 0.17), y, 0);
+    // Tin mugs, white with a blue rim.
+    b.add(new THREE.CylinderGeometry(0.035, 0.03, 0.07, 8).translate(s * 0.2, top + 0.045, 0.12), '#fbf4e4').add(new THREE.CylinderGeometry(0.037, 0.037, 0.012, 8).translate(s * 0.2, top + 0.08, 0.12), BLUE);
+  }
+  // The blue pot, with its spout and lid.
+  b.add(new THREE.CylinderGeometry(0.05, 0.08, 0.17, 9).translate(0, top + 0.095, -0.17), BLUE).add(new THREE.ConeGeometry(0.055, 0.05, 9).translate(0, top + 0.2, -0.17), '#fbf4e4').beam([0.06, top + 0.07, -0.17], [0.14, top + 0.16, -0.17], 0.013, BLUE, 5);
+  if (!baked) return;
+  b.add(new THREE.CylinderGeometry(0.13, 0.1, 0.02, 10).translate(0, top + 0.022, 0.06), '#a9cfe0');
+  // A corn cake with a slice gone, and two rolls.
+  b.add(new THREE.CylinderGeometry(0.085, 0.09, 0.07, 12, 1, false, 0.5, 5.2).translate(-0.01, top + 0.067, 0.05), '#e8b23f').add(new THREE.CylinderGeometry(0.08, 0.085, 0.012, 12, 1, false, 0.5, 5.2).translate(-0.01, top + 0.107, 0.05), '#b9722f');
+  for (const x of [-0.05, 0.06]) b.ball(0.035, '#d49a4a', x, top + 0.04, 0.22, [1.3, 0.8, 0.9], 1);
+}
+
+/** Where someone sits for a coffee, two by two. */
+export const COFFEE_SEATS: readonly { x: number; z: number; turn: number; chore: Chore }[] =
+  TABLES.flatMap(({ x, z }) => [1, -1].map((s) => ({ x: x - s * CHAIR, z, turn: (s * Math.PI) / 2, chore: 'drink' as const })));
 
 /** Where customers stand or sit, the best places first. */
 export const STORE_FRONT: readonly { x: number; z: number; turn: number; chore: Chore }[] = [
   { x: 0.75, z: 1.3, turn: Math.PI, chore: 'rest' },
   { x: 2.6, z: 1, turn: -0.25, chore: 'sit' },
   { x: -0.35, z: 1.45, turn: Math.PI - 0.35, chore: 'rest' },
-  { x: 1.6, z: 1.95, turn: Math.PI + 0.7, chore: 'rest' },
+  { x: 0.1, z: 2.2, turn: Math.PI, chore: 'rest' },
 ];
 
 /** Where a family waits for its first shoes, all together: those who try them on sit. */
@@ -221,9 +250,12 @@ function pileUp(b: Builder, type: keyof typeof WORKSHOPS, from: number, to: numb
   for (let i = 0; i < count; i++) b.at(from + ((to - from) * (i + 0.5)) / count, 0, z, 0, () => goods[i % goods.length]!(b));
 }
 
-export function buildWorkshop(type: keyof typeof WORKSHOPS, more = 0): THREE.Object3D[] {
+export function buildWorkshop(type: keyof typeof WORKSHOPS, more = 0, baked = false): THREE.Object3D[] {
   const b = new Builder(createRng(type.length * 31));
-  b.at(-more / 2, 0, 0, 0, () => WORKSHOPS[type].draw(b));
+  b.at(-more / 2, 0, 0, 0, () => {
+    WORKSHOPS[type].draw(b);
+    if (type === 'store') for (const { x, z } of TABLES) b.at(x, 0, z, 0, () => coffeeTable(b, baked));
+  });
   if (more > 0.6) {
     const [end, z, depth] = BODY[type];
     const from = end - more / 2 + 0.45;

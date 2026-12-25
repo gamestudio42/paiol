@@ -8,6 +8,19 @@ Como o número anda:
 - **beta**: todo o conteúdo dentro, só polimento;
 - **1.0**: o lançamento.
 
+## Alfa 0.5.0 (25 de dezembro de 2026)
+
+O seu jogo continua valendo.
+
+- **Forno e padaria.** A farinha vira pão, bolo e torta. A venda tem mesinhas de cafezinho, e as doceiras levam o tabuleiro ao largo e às festas.
+- **Parteira e benzedeira.** A parteira vem quando um bebê vai nascer. A benzedeira cuida das ervas e visita as casas.
+- **Arroz.** Dá para plantar na roça. Ele seca no terreiro, passa pelo pilão e vai para a mesa. Nas festas pode ter arroz-doce.
+- **Casamentos.** Na igreja ou na capela do largo, com mesa e música.
+- **Casa dos noivos.** Quem casa ganha casa própria: você escolhe o lugar, e o casal se muda.
+- **Visitas.** De vez em quando, uma família passa a tarde na casa da outra.
+- **Escola.** Com ela chega a professora Adelaide, e as crianças vão para a aula. Tem também biblioteca, campinho e parquinho.
+- **O tempo passa.** Com os anos aparecem cabelos brancos e bengalas, mas ninguém morre.
+
 ## Alfa 0.4.1 (25 de dezembro de 2026)
 
 O seu jogo continua valendo.

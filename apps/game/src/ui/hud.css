@@ -182,7 +182,7 @@ button.li:hover { color: var(--chita); }
 .kept dt { order: 2; }
 .kept dd { order: 1; font-weight: 700; font-size: 17px; color: var(--t); font-variant-numeric: tabular-nums; }
 /* One stitched picture of each thing: seven to a row, seven rows. */
-.th { display: block; flex: none; width: 56px; height: 56px; background: var(--img-foods) calc(var(--at) * 100% / 6) calc(var(--row) * 100% / 6) / 700% 700%; }
+.th { display: block; flex: none; width: 56px; height: 56px; background: var(--img-foods) calc(var(--at) * 100% / 6) calc(var(--row) * 100% / 7) / 700% 800%; }
 .deal .th { width: 46px; height: 46px; }
 .amounts { display: grid; grid-template-columns: 1fr auto; row-gap: 7px; }
 .amounts dt { padding-right: 8px; }
@@ -276,15 +276,15 @@ button.li:hover { color: var(--chita); }
 @media (prefers-reduced-motion: reduce) { .gesture * { animation: none !important; } .gesture .fence { stroke-dashoffset: 0; } }
 
 /* What to plant, the paints, the church and the map of the woods. */
-#plan-box { width: 566px; }
+#plan-box { width: 630px; }
 .year { font-size: 15px; margin-top: 8px; }
 .year span { color: var(--folha); }
 .crops { display: flex; justify-content: space-between; }
 .pl { width: 70px; height: 84px; border-radius: 14px; font-size: 13px; text-align: center; white-space: nowrap; }
-.pl i { display: block; width: 58px; height: 58px; margin: 0 auto; background: var(--img-crops) calc(var(--at) * -58px) 0 / 406px 58px; }
+.pl i { display: block; width: 58px; height: 58px; margin: 0 auto; background: var(--img-crops) calc(var(--at) * -58px) 0 / 464px 58px; }
 .pl:hover { background: #eef6ee; }
 .pl[aria-pressed='true'] { box-shadow: inset 0 0 0 2.5px var(--folha); background: #e8f3ea; }
-.pl .th { width: 58px; height: 58px; background: var(--img-foods) calc(var(--at) * 100% / 6) calc(var(--row) * 100% / 6) / 700% 700%; }
+.pl .th { width: 58px; height: 58px; background: var(--img-foods) calc(var(--at) * 100% / 6) calc(var(--row) * 100% / 7) / 700% 800%; }
 .pl small { display: block; font-size: 12px; font-weight: 500; color: var(--soft); }
 #beds-box { width: 566px; }
 .greens { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }

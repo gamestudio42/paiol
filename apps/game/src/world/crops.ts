@@ -22,6 +22,7 @@ const SOWN: Record<Crop, { gap: number; sides: readonly number[]; every?: number
   cane: { gap: 1, sides: [0] },
   pumpkin: { gap: 2, sides: [0], every: 2 },
   cassava: { gap: 0.92, sides: [0] },
+  rice: { gap: 0.4, sides: [-0.2, 0.2] },
 };
 
 function beanPlant(): THREE.BufferGeometry {
@@ -36,6 +37,39 @@ function cassavaPlant(): THREE.BufferGeometry {
   for (const [x, z, h] of [[0.16, 0.05, 1.55], [-0.12, 0.13, 1.35], [-0.02, -0.17, 1.7]] as const) {
     plant.limb([x * 0.3, -0.1, z * 0.3], [x * 1.6, h * 0.8, z * 1.6], 0.032, 0.024, 4, '#a98562', 2.4);
     for (const [k, y] of [[0, 0.8], [1, 0.62]] as const) plant.fronds(6 - k, h * y, 0.46, 0.075, 0.34, 0.42, ['#5a9a3b', '#6cab45', '#4d8a35'], x * (1.6 - k * 0.3), z * (1.6 - k * 0.3));
+  }
+  return plant.geometry();
+}
+
+/** A clump of thin blades, with heads of grain that bend over. */
+function ricePlant(): THREE.BufferGeometry {
+  const plant = new Plant(49);
+  const up = new THREE.Vector3();
+  const sway = (y: number): number => Math.max(0, y / 1.1) ** 2;
+  /** A strip that leaves the ground at `a` and bows outwards, from `from` to `to` of its length. */
+  const strip = (a: number, long: number, bow: number, half: number, colors: readonly string[], from = 0, to = 1, pieces = 3): void => {
+    const [c, s] = [Math.cos(a), Math.sin(a)];
+    const at = (t: number, side: number): THREE.Vector3 => {
+      const out = 0.03 + bow * t * t;
+      const w = half * Math.sin(Math.PI * Math.min(1, 0.2 + ((t - from) / (to - from)) * 0.8)) * side;
+      return new THREE.Vector3(c * out - s * w, long * (t - bow * 0.62 * t ** 4), s * out + c * w);
+    };
+    up.set(c * 0.5, 0.85, s * 0.5).normalize();
+    for (let k = 0; k < pieces; k++) {
+      const [t0, t1] = [from + ((to - from) * k) / pieces, from + ((to - from) * (k + 1)) / pieces];
+      const color = colors[k % colors.length]!;
+      const light = 0.78 + 0.3 * t1;
+      plant.triangle(at(t0, -1), at(t0, 1), at(t1, 1), up.clone(), color, light, 1, sway);
+      if (k < pieces - 1) plant.triangle(at(t0, -1), at(t1, 1), at(t1, -1), up.clone(), color, light * 0.94, 1, sway);
+    }
+  };
+  for (let i = 0; i < 13; i++) strip(i * 2.4, 0.62 + (i % 4) * 0.09, 0.2 + (i % 3) * 0.09, 0.02, i % 2 ? ['#6fa63c', '#7fb648', '#8cc152'] : ['#649a36', '#74aa40', '#82b84a']);
+  for (let i = 0; i < 6; i++) {
+    const a = i * 1.05 + 0.4;
+    const long = 0.92 + (i % 3) * 0.07;
+    strip(a, long, 0.3, 0.008, ['#8fae4a'], 0, 0.72, 2);
+    // Two strips across each other, so the head has a body from every side.
+    for (const turn of [0, 0.05]) strip(a + turn, long, 0.3 + turn, 0.04, ['#b7bd55', '#c6c862', '#aeb44e'], 0.68, 1.12, 4);
   }
   return plant.geometry();
 }
@@ -138,7 +172,7 @@ function shape(name: Shape): THREE.BufferGeometry {
       const b = new Builder(createRng(3));
       b.add(new THREE.CylinderGeometry(0.3, 0.3, 1, 7).rotateZ(Math.PI / 2).scale(1, 0.55, 1), '#ffffff', 0.03);
       g = b.geometry();
-    } else g = { corn: cornStalk, beans: beanPlant, peanut: peanutPlant, cane: canePlant, pumpkin: pumpkinVine, pumpkins, cassava: cassavaPlant, weed }[name]();
+    } else g = { corn: cornStalk, beans: beanPlant, peanut: peanutPlant, cane: canePlant, pumpkin: pumpkinVine, pumpkins, cassava: cassavaPlant, rice: ricePlant, weed }[name]();
     made.set(name, g);
   }
   return g;
@@ -300,8 +334,8 @@ export class FieldView {
         const at = (i + 0.5) / spots.length;
         const here = at < shown.sown;
         const stub = here && at < shown.picked;
-        // Picked corn leaves its stubble; the rest comes out whole.
-        const [w, h] = !here ? [0, 0] : stub ? (this.goal.crop === 'corn' ? [0.35, 0.1] : this.goal.crop === 'cane' ? [0.6, 0.06] : [0, 0]) : [wide, size];
+        // Picked corn and cut rice leave their stubble; the rest comes out whole.
+        const [w, h] = !here ? [0, 0] : stub ? (this.goal.crop === 'corn' ? [0.35, 0.1] : this.goal.crop === 'rice' ? [0.42, 0.14] : this.goal.crop === 'cane' ? [0.6, 0.06] : [0, 0]) : [wide, size];
         put(plants, i, s, 0.12, w * s.size, h * s.size);
         if (lying) put(lying, i, s, 0.1, here && !stub ? shown.fruit * s.size : 0, here && !stub ? shown.fruit * s.size : 0);
         const gold = stub ? 1 : clamp(shown.gold * 1.25 - (s.tone - 0.88), 0, 1) * (lying ? 0.35 : 1);
