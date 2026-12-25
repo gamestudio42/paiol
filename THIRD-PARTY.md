@@ -47,8 +47,8 @@ THE SOFTWARE.
 
 ## Recorded sounds
 
-All under CC0 1.0 (public domain), credited as a courtesy, except the canary, which is CC BY 4.0 and asks for the credit. The strings are from *Black And Green Guitars* by Karoryfer Lecolds,
-recorded by Brian Wood: https://github.com/sfzinstruments/karoryfer.black-and-green-guitars. The others are from Freesound.
+All under CC0 1.0 (public domain), credited as a courtesy, except the canary and the marmosets, which are CC BY 4.0 and ask for the credit. The strings are from *Black And Green Guitars* by Karoryfer Lecolds,
+recorded by Brian Wood: https://github.com/sfzinstruments/karoryfer.black-and-green-guitars. The marmosets are from Zenodo and the others are from Freesound.
 
 | File | Recording | By |
 | --- | --- | --- |
@@ -58,9 +58,9 @@ recorded by Brian Wood: https://github.com/sfzinstruments/karoryfer.black-and-gr
 | noite | [Night in the countryside in Brazil](https://freesound.org/s/777702/), Minas Gerais | felix.blume |
 | noite-seca | [Serrinha do Alambari night frogs](https://freesound.org/s/645706/) | MeliaRoger |
 | bem-te-vi-1 e 2 | [Bichofue](https://freesound.org/s/762877/), Cali, Colômbia | paolacruz84 |
-| canario-1, 2 e 3 | [Chinglo, jilguero y otras en la mañana de Abasto](https://freesound.org/s/791284/), Argentina, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), cut and filtered | Guillermo_de_La_Matera |
+| canario-1 a 4 | [Chinglo, jilguero y otras en la mañana de Abasto](https://freesound.org/s/791284/), Argentina, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), cut and filtered | Guillermo_de_La_Matera |
 | seriema-1 e 2 | [Seriema](https://freesound.org/s/560319/), Rio Acima, Minas Gerais | saralana |
-| sagui | [Geoffroy's Tamarin, Single](https://freesound.org/s/871018/), a relative of the marmoset | TheKingOfGeeks360 |
+| sagui-1 a 7 | [MarmAudio](https://doi.org/10.5281/zenodo.15017207) (Zenodo), common marmosets, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), cut, filtered, slowed down, with an added echo and some calls joined | Charly Lamothe, Manon Obliger, Paul Best, Régis Trapeau, Sabrina Ravel, Thierry Artières, Ricard Marxer, Pascal Belin |
 | quero-quero | [quero-quero](https://freesound.org/s/240518/) | filipepin |
 | pomba | [Domestic Dove Coo](https://freesound.org/s/735366/) | haulaway |
 | galo-1 | [galo.wav](https://freesound.org/s/21711/), São Tomé das Letras | matiasromero |

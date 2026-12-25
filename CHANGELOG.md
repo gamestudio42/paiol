@@ -8,6 +8,13 @@ Como o número anda:
 - **beta**: todo o conteúdo dentro, só polimento;
 - **1.0**: o lançamento.
 
+## Alfa 0.2.1 (25 de dezembro de 2026)
+
+O seu terreno continua valendo.
+
+- **Canário com quatro cantos.** Mais longos, e ele canta mais vezes.
+- **Miquinhos com voz de sagui.** Um chama e os outros respondem.
+
 ## Alfa 0.2.0 (25 de dezembro de 2026)
 
 O seu terreno continua valendo.

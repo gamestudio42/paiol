@@ -38,4 +38,4 @@ Os `.ogg` ficam em `apps/game/public/som/` (Opus, 4 MB). Sem `viola.ogg` e `bord
 música é a mesma, com timbre mais simples. Sem os outros, a natureza fica muda. Uma página aberta direto do disco
 (`file://`) não consegue buscar os arquivos e cai nesse mesmo caso.
 
-`ferramentas/viola.py` e `ferramentas/natureza.py` refazem os arquivos a partir das gravações de `CREDITOS.md`.
+`ferramentas/viola.py`, `ferramentas/natureza.py` e `ferramentas/sagui.py` refazem os arquivos a partir das gravações de `CREDITOS.md`.

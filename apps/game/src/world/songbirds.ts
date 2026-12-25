@@ -18,7 +18,7 @@ const BARE: ReadonlySet<string> = new Set(['field', 'pasture', 'room', 'stepping
 /** What each one says, for how long, and the usual wait between one song and the next, in seconds. */
 const SONGS: Readonly<Record<SongbirdKind, { readonly voices: readonly (readonly [voice: Voice, seconds: number])[]; readonly every: number; readonly volume: number }>> = {
   kiskadee: { voices: [['bem-te-vi-1', 1.3], ['bem-te-vi-1', 1.3], ['bem-te-vi-2', 1]], every: 17, volume: 0.5 },
-  canary: { voices: [['canario-1', 4.2], ['canario-2', 5.4], ['canario-3', 3.8]], every: 48, volume: 0.32 },
+  canary: { voices: [['canario-1', 7.9], ['canario-2', 10.6], ['canario-3', 4.8], ['canario-4', 3.7]], every: 36, volume: 0.32 },
 };
 const AWAY = 70;
 
@@ -31,6 +31,8 @@ export class Songbirds {
   private places: PlacedPiece[] = [];
   private readonly residents: Resident[];
   private hidden = false;
+  /** The last one a canary sang, so the next is another. */
+  private lastSong: Voice | null = null;
 
   constructor(private readonly property: Property) {
     this.residents = RESIDENTS.map((kind, i) => {
@@ -103,7 +105,8 @@ export class Songbirds {
         // The first canary decides for the whole band.
         if (r.wait > 0 || (i > FIRST_CANARY && !hide)) this.singNow(r, dt);
         else if (hide) this.hideAway(r);
-        else if (i === FIRST_CANARY) this.moveBand();
+        // Nobody leaves in the middle of a song.
+        else if (i === FIRST_CANARY) { if (!this.canarySings) this.moveBand(); }
         else this.leave(r, this.find(bird.kind));
       }
       if (bird.root.visible) bird.update(time, dt);
@@ -137,11 +140,17 @@ export class Songbirds {
     band.forEach((r, i) => { if (!r.bird.flying) this.leave(r, i && first ? this.find('canary', first.perch) : first, i * 0.22); });
   }
 
+  private get canarySings(): boolean { return this.residents.some(({ bird }) => bird.kind === 'canary' && bird.sings); }
+
   private singNow(r: Resident, dt: number): void {
     if (r.away || this.hidden || (r.quiet -= dt) > 0) return;
+    // One canary at a time: the next one answers a moment after.
+    if (r.bird.kind === 'canary' && this.canarySings) { r.quiet = 1 + Math.random() * 4; return; }
     const { voices, every, volume } = SONGS[r.bird.kind];
-    const [voice, seconds] = voices[Math.floor(Math.random() * voices.length)]!;
-    r.quiet = every * (0.6 + Math.random() * 0.9) * (r.bird.kind === 'canary' ? 1.6 : 1);
+    const fresh = voices.filter(([name]) => name !== this.lastSong);
+    const [voice, seconds] = fresh[Math.floor(Math.random() * fresh.length)]!;
+    if (r.bird.kind === 'canary') this.lastSong = voice;
+    r.quiet = every * (0.6 + Math.random() * 0.9);
     r.wait = Math.max(r.wait, seconds + 1);
     r.bird.sing(seconds);
     this.onSing(voice, volume * (0.8 + Math.random() * 0.2), r.bird.root.position);

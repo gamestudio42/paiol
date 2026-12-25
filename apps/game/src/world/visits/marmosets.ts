@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { Marmoset } from '@paiol/gente-bichos';
+import type { Voice } from '@paiol/musica';
 import type { PlacedPiece, World } from '@paiol/sim';
 import { clamp, lerp } from '../../core/random';
 import { height, woodsEdge } from '../land';
@@ -211,6 +212,11 @@ function raidSteps({ top, coming, leaving, spots }: Raid, order: number, late: n
   return waiting(steps, late);
 }
 
+const TWITTERS: readonly Voice[] = ['sagui-1', 'sagui-2', 'sagui-3'];
+const CHATTER: readonly Voice[] = ['sagui-4', 'sagui-5', 'sagui-6'];
+/** The long one, for whoever is far. */
+const WHISTLE: readonly Voice[] = ['sagui-7'];
+
 /** `plan` finds the way. It takes a moment, so only one of them does it in each frame. */
 interface Climber { readonly body: Marmoset; readonly little: Marmoset | null; readonly plan: () => Step[]; steps: readonly Step[] | null; step: number; since: number; turned: boolean }
 
@@ -218,6 +224,8 @@ class Troop implements Visit {
   readonly group = new THREE.Group();
   private readonly climbers: Climber[];
   private quiet = 2.5;
+  /** Who still has something to say, and in how long. */
+  private answers: { after: number; voices: readonly Voice[]; who: Climber }[] = [];
   private readonly basis = new THREE.Matrix4();
   private readonly want = new THREE.Quaternion();
   /** The piece they climb. */
@@ -267,13 +275,29 @@ class Troop implements Visit {
       this.move(c, step, time, dt);
       c.little?.pose('ride', time);
     }
-    if ((this.quiet -= dt) < 0 && left) {
-      this.quiet = between(5, 11);
-      const seen = this.climbers.filter((c) => c.body.root.visible);
-      const who = seen.find((c) => c.steps?.[c.step]?.do === 'call') ?? seen[Math.floor(Math.random() * seen.length)];
-      if (who) this.scene.say('sagui', between(0.22, 0.34), who.body.root.position);
-    }
+    if (left) this.talk(dt);
     return left === 0;
+  }
+
+  /** One calls and the others answer, each from its own place. */
+  private talk(dt: number): void {
+    const due = this.answers.filter((a) => (a.after -= dt) <= 0);
+    this.answers = this.answers.filter((a) => a.after > 0);
+    for (const { voices, who } of due) {
+      if (who.body.root.visible) this.scene.say(voices[Math.floor(Math.random() * voices.length)]!, between(0.2, 0.32), who.body.root.position);
+    }
+    if ((this.quiet -= dt) > 0) return;
+    const seen = this.climbers.filter((c) => c.body.root.visible).sort(() => Math.random() - 0.5);
+    if (!seen.length) return;
+    const caller = seen.find((c) => c.steps?.[c.step]?.do === 'call') ?? seen[0]!;
+    const others = seen.filter((c) => c !== caller).slice(0, 1 + Math.floor(Math.random() * 3));
+    let after = 0;
+    this.answers.push({ after, voices: Math.random() < 0.2 ? WHISTLE : TWITTERS, who: caller });
+    for (const who of others) {
+      after += between(0.9, 2);
+      this.answers.push({ after, voices: Math.random() < 0.3 ? TWITTERS : CHATTER, who });
+    }
+    this.quiet = after + between(4, 9);
   }
 
   stays(world: World): boolean { return this.target === null || world.pieces[this.target.id] === this.target; }

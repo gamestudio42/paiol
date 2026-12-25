@@ -15,7 +15,7 @@ const BEDS = {
 } as const;
 type Bed = keyof typeof BEDS;
 
-const VOICES = ['galo-1', 'galo-2', 'galinhas', 'boi', 'carro-de-boi', 'trovao', 'cachorro', 'machado', 'bigorna', 'cascos', 'sino', 'quero-quero', 'pomba', 'bem-te-vi-1', 'bem-te-vi-2', 'canario-1', 'canario-2', 'canario-3', 'seriema-1', 'seriema-2', 'sagui'] as const;
+const VOICES = ['galo-1', 'galo-2', 'galinhas', 'boi', 'carro-de-boi', 'trovao', 'cachorro', 'machado', 'bigorna', 'cascos', 'sino', 'quero-quero', 'pomba', 'bem-te-vi-1', 'bem-te-vi-2', 'canario-1', 'canario-2', 'canario-3', 'canario-4', 'seriema-1', 'seriema-2', 'sagui-1', 'sagui-2', 'sagui-3', 'sagui-4', 'sagui-5', 'sagui-6', 'sagui-7'] as const;
 export type Voice = (typeof VOICES)[number];
 
 const clamp = (x: number): number => Math.max(0, Math.min(1, x));

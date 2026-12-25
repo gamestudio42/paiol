@@ -1,7 +1,7 @@
 # Créditos dos sons
 
 As composições, os arranjos e o código são originais do Paiol. As gravações usadas são CC0 1.0 (domínio público): podem ser
-usadas, mudadas e distribuídas, e o crédito é por gentileza. A do canário é CC BY 4.0, e nela o crédito é obrigatório. A licença foi conferida na página de cada uma ou no filtro CC0 do
+usadas, mudadas e distribuídas, e o crédito é por gentileza. A do canário e as dos saguis são CC BY 4.0, e nelas o crédito é obrigatório. A licença foi conferida na página de cada uma ou no filtro CC0 do
 Freesound em 25/12/2026.
 
 ## Viola e violão
@@ -20,9 +20,9 @@ oitava dos bordões e a caixa de madeira foram montados aqui, em `ferramentas/vi
 | noite | [Night in the countryside in Brazil](https://freesound.org/s/777702/), Minas Gerais | felix.blume |
 | noite-seca | [Serrinha do Alambari night frogs](https://freesound.org/s/645706/) | MeliaRoger |
 | bem-te-vi-1 e 2 | [Bichofue](https://freesound.org/s/762877/), Cali, Colômbia | paolacruz84 |
-| canario-1, 2 e 3 | [Chinglo, jilguero y otras en la mañana de Abasto](https://freesound.org/s/791284/), Argentina, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), recortado e filtrado | Guillermo_de_La_Matera |
+| canario-1 a 4 | [Chinglo, jilguero y otras en la mañana de Abasto](https://freesound.org/s/791284/), Argentina, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), recortado e filtrado | Guillermo_de_La_Matera |
 | seriema-1 e 2 | [Seriema](https://freesound.org/s/560319/), Rio Acima, Minas Gerais | saralana |
-| sagui | [Geoffroy's Tamarin, Single](https://freesound.org/s/871018/), de um parente do sagui, o sauim-de-geoffroy | TheKingOfGeeks360 |
+| sagui-1 a 7 | [MarmAudio](https://doi.org/10.5281/zenodo.15017207) (Zenodo), saguis-de-tufo-branco, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), recortado, filtrado, mais lento, com eco e chamados juntados | Charly Lamothe, Manon Obliger, Paul Best, Régis Trapeau, Sabrina Ravel, Thierry Artières, Ricard Marxer, Pascal Belin |
 | quero-quero | [quero-quero](https://freesound.org/s/240518/) | filipepin |
 | pomba | [Domestic Dove Coo](https://freesound.org/s/735366/) | haulaway |
 | galo-1 | [galo.wav](https://freesound.org/s/21711/), São Tomé das Letras | matiasromero |
