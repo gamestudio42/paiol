@@ -32,6 +32,9 @@
   --img-crops: url('./cloth/crops.webp');
   --img-paints: url('./cloth/paints.webp');
   --img-church: url('./cloth/church.webp');
+  --img-hoop: url('./cloth/hoop.webp');
+  --img-months: url('./cloth/months.webp');
+  --img-leaf: url('./cloth/leaf.webp');
 }
 * { box-sizing: border-box; }
 html, body { user-select: none; -webkit-user-select: none; margin: 0; height: 100%; overflow: hidden; background: #2a0618; font: 600 16px/1.35 'Figtree', sans-serif; color: var(--ink); }
@@ -136,16 +139,36 @@ button.li:hover { color: var(--chita); }
 .rb:hover { background: #fff3cf; }
 
 /* The corner of the month and of the news. */
-.corner { position: absolute; left: var(--edge); top: 24px; display: flex; gap: 20px; }
+.corner { position: absolute; left: var(--edge); top: 24px; display: flex; align-items: center; gap: 20px; }
+.almanac { height: 78px; gap: 12px; padding: 0 16px 0 100px; }
+.almanac:hover::before { filter: brightness(1.04) drop-shadow(0 8px 10px rgb(58 12 28 / 0.4)); }
+/* An embroidery hoop with the hour, the sky and the season: eight pictures by three. */
+.hoop { position: absolute; left: -8px; top: -12px; width: 102px; height: 102px; background: var(--img-hoop) calc(var(--x, 1) * -102px) calc(var(--y, 0) * -102px) / 816px 306px; }
+.almanac > span:not(.day) { display: grid; gap: 1px; line-height: 1.15; }
+.day { position: relative; width: 60px; height: 60px; background: var(--img-leaf) 0 0 / 60px; text-align: center; }
+.day small { position: absolute; inset: 20px 0 auto; font-size: 11px; line-height: 1; color: var(--soft); }
+.day b { position: absolute; inset: 29px 0 auto; font: 700 24px/1 'Sansita Swashed', serif; color: var(--ink); font-variant-numeric: tabular-nums; }
 #month { font: 700 28px 'Sansita Swashed', serif; color: #b8265a; }
-#season { font-weight: 500; }
+#season { font-weight: 500; font-size: 15px; }
 #news-pill { gap: 10px; padding-left: 18px; max-width: 460px; }
 #news { overflow: hidden; text-overflow: ellipsis; }
-#month-box { left: var(--edge); right: auto; top: 98px; width: 300px; }
-#news-box { left: var(--edge); right: auto; top: 98px; width: 380px; }
+#month-box { left: var(--edge); right: auto; top: 122px; width: 440px; }
+/* The twelve months, a patch for each. */
+.year12 { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px 2px; }
+.mo { display: grid; justify-items: center; padding: 3px 0 4px; border-radius: 14px; font-size: 15px; line-height: 1.2; --s: var(--anil); }
+.mo.dry { --s: var(--terra); }
+.mo i { width: 56px; height: 56px; background: var(--img-months) calc(var(--at) * -56px) 0 / 672px 56px; filter: drop-shadow(0 3px 3px rgb(58 12 28 / 0.28)); }
+.mo { color: var(--s); }
+.mo:hover { background: #fff3cf; }
+.mo[aria-pressed='true'] { background: #ffe7a0; }
+.mo.now { position: relative; font-weight: 700; }
+.mo.now::after { content: ''; position: absolute; right: 0; top: 0; width: 22px; height: 22px; background: var(--img-button) 0 0 / 22px; }
+.about { margin-top: 8px; font-size: 16px; font-weight: 500; }
+#news-box { left: var(--edge); right: auto; top: 122px; width: 380px; }
 /* Dawn, day, dusk and night, as long as each one lasts. */
-.hours { position: relative; height: 9px; margin: 14px 4px 20px; border-radius: 5px; background: linear-gradient(90deg, #ff9db6 0 8%, #ffd34d 14% 64%, #ee6a3a 76%, #4a3b8f 88%); }
-.hours i { position: absolute; top: -8px; width: 26px; height: 26px; margin-left: -13px; background: var(--img-button) 0 0 / 26px; }
+.hours { position: relative; height: 12px; margin: 14px 10px 18px; border-radius: 6px; box-shadow: inset 0 1px 3px rgb(58 12 28 / 0.4); background: linear-gradient(90deg, #ff9db6 0 8%, #ffd34d 14% 64%, #ee6a3a 76%, #4a3b8f 88%); }
+.hours i { position: absolute; top: -9px; width: 30px; height: 30px; margin-left: -15px; border-radius: 50%; background: radial-gradient(circle at 38% 34%, #fff0a8, #ffcf3f 55%, #e9a020); box-shadow: inset 0 0 0 2px #fffaf0, 0 2px 4px rgb(58 12 28 / 0.45); }
+.hours i.moon { background: radial-gradient(circle at 74% 34%, #33438f 0 44%, #ffeaa6 48%); }
 .sp { display: flex; gap: 8px; }
 .sp button { position: relative; flex: 1; height: 46px; text-align: center; font-size: 13px; }
 .sp [aria-pressed='true'] { color: #fff; }
@@ -306,6 +329,8 @@ button.li:hover { color: var(--chita); }
   .pc { font-size: 14px; }
   .main, .fx { width: 112px; } .fx { height: 112px; background-size: 112px; }
   :is(#wishes-box, #stock-box, #village-box, #family-box) .in { max-height: calc(100vh - 262px); }
+  .mo i { width: 48px; height: 48px; background-position-x: calc(var(--at) * -48px); background-size: 576px 48px; }
+  .hours { margin: 12px 10px 14px; }
   #hold { gap: 10px; padding: 8px 16px; } #hold .pi { padding: 0 16px; } #hold .words { max-width: 240px; }
   .p9 .pi { font-size: 15px; } .p9 .pi.big { font-size: 18px; height: 54px; }
 }

@@ -1,4 +1,4 @@
-import { CHURCH_PARTS, clearingsFor, coinsAfter, CRAFTS, CROPS, dateOf, dealsOf, feastMonth, ideaOf, idleReason, isShod, LEATHER, leatherIdle, monthOf, NEWCOMERS, parishOf, partNow, PATRONS, raisedOf, stockOf, traderMonths, TRADER, TRADES } from '@paiol/ano';
+import { CHURCH_PARTS, clearingsFor, coinsAfter, CRAFTS, CROPS, dateOf, dealsOf, feastMonth, ideaOf, idleReason, isShod, LEATHER, leatherIdle, monthOf, NEWCOMERS, parishOf, partNow, PATRONS, raisedOf, seasonOf, stockOf, traderMonths, TRADER, TRADES, weatherOf } from '@paiol/ano';
 import type { Barter, ChurchPart, Farm, Field, Food, Good, MadeFood, Month, Patron, Plan, Seller, Standing, Turn, Ware, WishId, Year, YearEvent } from '@paiol/ano';
 import { CLEARINGS } from '../world/clearings';
 import { NAMES } from '../build/words';
@@ -63,6 +63,10 @@ export function rumourOf(year: Year, farm: Farm): string {
   if (patron && feastMonth(year, farm) === next) return `Na venda dizem: em ${MONTHS[next].toLowerCase()} tem quermesse de ${SAINTS[patron]}`;
   return `Na venda dizem: em ${MONTHS[next].toLowerCase()} ${RUMOURS[next]}`;
 }
+/** The pictures of the hoop, from left to right and from top to bottom. */
+const LIGHTS: readonly Exclude<Hour, 'month'>[] = ['dawn', 'day', 'dusk', 'night'];
+const HOOP_SKIES: readonly Exclude<SkyChoice, 'month'>[] = ['clear', 'cloudy', 'rain'];
+type LightChoice = { readonly hour: Hour; readonly sky: SkyChoice };
 const plural = (n: number): string => `${Math.round(n).toLocaleString('pt-BR')} ${Math.round(n) === 1 ? 'porção' : 'porções'}`;
 
 const MASS = 'Hoje tem missa';
@@ -175,9 +179,11 @@ export const LIGHT = `<h4>Hora</h4><div class="choices">${choices('hour', HOUR_N
 export function createCalendar(root: HTMLElement, panels: Panels, actions: CalendarActions): CalendarCard {
   const row = (id: string, title: string, text: string): string => `<div class="li" id="${id}" hidden><span><strong id="${id}-title">${title}</strong><small id="${id}-text">${text}</small></span><button class="pi lt" id="${id}-go">Ver</button></div>`;
   root.insertAdjacentHTML('beforeend', `
-    <div class="corner"><button class="hd" data-opens="month" aria-expanded="false"><b id="month"></b><span id="season"></span></button>
+    <div class="corner"><button class="hd almanac" data-opens="month" aria-expanded="false" title="Ver o calendário"><i class="hoop" id="hoop" role="img"></i><span><b id="month"></b><span id="season"></span></span><span class="day"><small>dia</small><b id="day"></b></span></button>
       <button class="hd leaf" id="woods" data-opens="woods" aria-expanded="false" hidden>A mata pode abrir</button><button class="hd" id="news-pill" data-opens="news" aria-expanded="false" hidden><i class="bo"></i><span id="news" role="status"></span></button></div>
-    ${panel('month', 'k-mes', 'O mês', `
+    ${panel('month', 'k-mes', 'O ano na roça', `
+      <div class="year12">${FARM_YEAR.map((m) => `<button class="mo ${seasonOf(m)}" data-about="${m}" aria-pressed="false" aria-label="${MONTHS[m]}"><i style="--at:${m - 1}"></i>${MONTHS[m].slice(0, 3)}</button>`).join('')}</div>
+      <p class="about"><b id="about-name"></b> <span id="about-text"></span></p>
       <div class="hours" aria-hidden="true"><i id="hour"></i></div>
       <div class="sp" role="group" aria-label="Tempo">${SPEEDS.map((s) => `<button data-speed="${s}" aria-label="${SPEED_NAMES[s][1]}" title="${SPEED_NAMES[s][1]}">${SPEED_NAMES[s][0]}</button>`).join('')}</div>`)}
     ${panel('news', 'k-ped', 'Notícias', `
@@ -420,6 +426,40 @@ export function createCalendar(root: HTMLElement, panels: Panels, actions: Calen
     get('news-pill').hidden = !text;
     if (!text && get('store').hidden) panels.close('news');
   };
+  /** The month whose patch is chosen, while it is not the one that is passing. */
+  let about: Month | null = null;
+  const showAbout = (): void => {
+    if (!now) return;
+    const passing = monthOf(now.months);
+    const month = about ?? passing;
+    const { patron } = now.church;
+    const feast = patron && feastMonth(now, lands) === month ? `Tem quermesse de ${SAINTS[patron]}.` : '';
+    put('about-name', `${MONTHS[month]}, ${seasonOf(month) === 'dry' ? 'tempo da seca' : 'tempo das águas'}.`);
+    put('about-text', feast || `${RUMOURS[month][0]!.toUpperCase()}${RUMOURS[month].slice(1)}.`);
+    for (const button of all('[data-about]')) {
+      const m = Number(button.dataset.about);
+      button.classList.toggle('now', m === passing);
+      button.setAttribute('aria-pressed', String(m === month));
+    }
+  };
+  for (const button of all('[data-about]')) button.addEventListener('click', () => { button.blur(); about = Number(button.dataset.about) as Month; showAbout(); });
+  let shownMonth = -1;
+  let sewn = '';
+  /** The hoop in the corner: the hour, the sky and the season, as they are out there. */
+  const showHoop = (year: Year, state: LightChoice): void => {
+    const date = dateOf(year);
+    const weather = weatherOf(year);
+    const light = state.hour === 'month' ? date.light : state.hour;
+    const sky = state.sky !== 'month' ? state.sky : weather.rain > 0.15 ? 'rain' : weather.cloud > 0.5 ? 'cloudy' : 'clear';
+    const key = `${light} ${sky} ${date.season}`;
+    if (key === sewn) return;
+    sewn = key;
+    const hoop = get('hoop');
+    hoop.style.setProperty('--x', String(LIGHTS.indexOf(light) + (date.season === 'dry' ? LIGHTS.length : 0)));
+    hoop.style.setProperty('--y', String(HOOP_SKIES.indexOf(sky)));
+    hoop.setAttribute('aria-label', `${HOUR_NAMES[light]}, ${SKY_NAMES[sky].toLowerCase()}`);
+    get('hour').classList.toggle('moon', light === 'night');
+  };
   const press = (selector: string, key: string, value: string): void => { for (const b of all(selector)) b.setAttribute('aria-pressed', String(b.dataset[key] === value)); };
 
   return {
@@ -433,11 +473,15 @@ export function createCalendar(root: HTMLElement, panels: Panels, actions: Calen
       showWorks(year, farm);
       showPill();
       const date = dateOf(year);
+      showHoop(year, state);
       get('hour').style.left = `${(date.through * 100).toFixed(1)}%`;
       const key = JSON.stringify([year.months, year.days, state, field, year.wishes, year.families, year.goods, year.shoes, farm.pieces.length, field && year.fields[field]]);
       if (key === drawn) return;
       drawn = key;
       put('month', MONTHS[date.month]);
+      put('day', String(date.dayOfMonth));
+      if (year.months !== shownMonth) { shownMonth = year.months; about = null; }
+      showAbout();
       put('season', `${date.season === 'dry' ? 'Seca' : 'Águas'}, ano ${date.year}${state.speed ? '' : ', parado'}`);
       put('news-title', `Notícias de ${MONTHS[date.month].toLowerCase()}`);
       press('[data-speed]', 'speed', String(state.speed));
