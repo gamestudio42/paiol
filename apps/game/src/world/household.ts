@@ -19,7 +19,8 @@ import type { Mark } from './wear';
 import type { WalkMap } from './walk';
 import { FITTING, grownBy, isWorkshop, WORKSHOPS } from './workshops';
 
-export type Chore = 'feed' | 'hoe' | 'sit' | 'swing' | 'reach' | 'rest' | 'walk' | 'lie' | 'pick' | 'water' | 'shovel' | 'chop' | 'hammer' | 'dance' | 'away';
+export type Chore = 'feed' | 'hoe' | 'sit' | 'swing' | 'reach' | 'rest' | 'walk' | 'lie' | 'pick' | 'water' | 'shovel' | 'chop' | 'hammer' | 'dance' | 'away' | 'gather' | 'milk'
+  | 'husk' | 'grate' | 'tie' | 'stir' | 'eat' | 'sit-eat' | 'squat' | 'talk';
 export type Who = 'mother' | 'father' | 'grandmother' | 'child';
 
 /** Something a piece gives someone to do. */
@@ -95,6 +96,23 @@ export function wayIn(world: World, piece: PlacedPiece): Point | null {
   }
 }
 
+/** Where the cow stands to be milked, just inside the gate, and the stool by its side. */
+export function milkingSpot(world: World, pasture: PlacedPiece): { stool: Post['at']; cow: Point & { turn: number } } {
+  const pose = poseOf(world, pasture.id);
+  const gate = gateOf(world, pasture, pose);
+  const outline = outlineOf(pasture);
+  const middle = outline.reduce((m, p) => ({ x: m.x + p.x / outline.length, z: m.z + p.z / outline.length }), { x: 0, z: 0 });
+  const far = Math.hypot(middle.x - gate.x, middle.z - gate.z) || 1;
+  const [dx, dz] = [(middle.x - gate.x) / far, (middle.z - gate.z) / far];
+  const out = Math.min(1.5, far * 0.5);
+  const stool = onGround(pose, gate.x + dx * out, gate.z + dz * out, Math.atan2(dx, dz));
+  // Broadside, with the udder before whoever sits there.
+  const turn = Math.atan2(dz, -dx);
+  const [side, along] = [0.68, 0.33];
+  const cow = toWorld(pose, { x: gate.x + dx * (out + side) + Math.sin(turn) * along, z: gate.z + dz * (out + side) + Math.cos(turn) * along });
+  return { stool, cow: { ...cow, turn: pose.rotation + turn } };
+}
+
 const partsOf = (type: NewPieceType): Piece => NEW_PIECES[type];
 /** Who does what in the new pieces. */
 const FITS: Readonly<Record<Spot['chore'], readonly Who[]>> = { reach: ['mother', 'father'], rest: ['grandmother', 'child', 'mother', 'father'], feed: ['child', 'father'], hoe: ['father', 'mother'] };
@@ -161,6 +179,8 @@ export function postsOf(world: World): Post[] {
       case 'coop':
         add('child', 'feed', onGround(pose, 0.2, 3.1, Math.PI - 0.3), 1.2);
         add('mother', 'feed', onGround(pose, 1.2, 3.4, Math.PI + 0.5), 2);
+        // At the nests on the side.
+        for (const who of ['mother', 'child'] as const) posts.push({ who, chore: 'gather', piece: piece.id, access: toWorld(pose, { x: 2.3, z: 0.7 }), at: onGround(pose, who === 'child' ? 1.45 : 1.52, -0.75, -Math.PI / 2), taste: 1.4, tool: 'eggs' });
         break;
       case 'garden': {
         const spot = hoeSpot(outlineOf(piece));
@@ -303,7 +323,14 @@ export function dutiesOf(world: World, walk: WalkMap, year: Year, farm: Farm, po
         const pose = poseOf(world, piece.id);
         return [0, -1.1].map((x) => ({ who: a.who, chore: a.tool === 'watering-can' ? 'water' : 'hoe', piece: piece.id, access, at: onGround(pose, spot.x + x, spot.z, Math.PI), taste: 1, tool: a.tool, stay: 14 }));
       }
-      case 'feed': return here;
+      case 'feed': return here.filter((p) => p.chore === 'feed');
+      // Around the nests, and a look at the hens on the way back.
+      case 'gather': return here.map((p) => ({ ...p, stay: p.chore === 'gather' ? 12 : 5 }));
+      case 'milk': {
+        const piece = a.at ? world.pieces[a.at] : undefined;
+        const access = piece && wayIn(world, piece);
+        return piece && access ? [{ who: a.who, chore: 'milk', piece: piece.id, access, at: milkingSpot(world, piece).stool, taste: 1, tool: a.tool, stay: 60 }] : [];
+      }
       case 'cook': return as(posts.filter((p) => p.inside && p.chore === 'reach' && p.who === 'mother' && !p.when).slice(0, 4)).map((p) => ({ ...p, who: a.who }));
       case 'make': {
         // Whoever comes takes a different place, on the days when everyone does.
@@ -347,6 +374,8 @@ export function dutiesOf(world: World, walk: WalkMap, year: Year, farm: Farm, po
         const tool = spot.chore === 'hammer' ? 'hammer' : spot.chore === 'shovel' ? 'shovel' : null;
         return [{ who: a.who, chore: spot.chore, piece: church.id, access: toWorld(pose, spot.from), at: onGround(pose, spot.x, spot.z, spot.turn, spot.y), taste: 1, tool, stay: 60 }];
       }
+      // The places are given out by `pamonhada.ts`. Without room for it, each one is at home.
+      case 'pamonhada': return outside;
       case 'fitting': {
         // The shop belongs to another family, so it is looked for in the whole village.
         const shop = a.at ? village.pieces[a.at] : undefined;

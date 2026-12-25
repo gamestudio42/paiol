@@ -193,6 +193,15 @@ export function jar(b: Brush, x: number, y: number, z: number, r: number, color:
   disc(b, r * 0.5, 0.015, INSIDE, x, y + r * 1.93 * tall, z, 11, 0);
 }
 
+/** A small glass jar with what is in it and a cap of printed cotton. */
+export function preserve(b: Brush, x: number, y: number, z: number, r: number, inside: string, cap: string, bits: string = inside): void {
+  disc(b, r, r * 1.9, inside, x, y + r * 0.95, z, 10, 0.03);
+  for (let i = 0; i < 5; i++) b.ball(r * 0.3, bits, x + Math.cos(i * 1.4 + 0.4) * r * 0.86, y + r * (0.4 + (i % 3) * 0.5), z + Math.sin(i * 1.4 + 0.4) * r * 0.86, [1, 1, 1], 0, 0.05);
+  disc(b, r * 0.72, r * 0.3, '#e8f0ec', x, y + r * 2.05, z, 10, 0.02, r);
+  disc(b, r * 0.62, r * 0.6, cap, x, y + r * 2.45, z, 11, 0.04, r * 1.24);
+  ring(b, r * 0.8, r * 0.07, '#f6efe0', x, y + r * 2.42, z, 11);
+}
+
 /** An open flower pot. Returns the height of its earth. */
 export function pot(b: Brush, x: number, y: number, z: number, r: number, color: string = CLAY, h = r * 1.6): number {
   b.add(new THREE.CylinderGeometry(r, r * 0.7, h, 9).translate(x, y + h / 2, z), color, 0.05);

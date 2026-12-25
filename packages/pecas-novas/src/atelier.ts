@@ -74,6 +74,15 @@ function easel(b: Brush, scene: number, w: number, h: number, y = 0.72): void {
 
 // ---- Outside
 
+/** A plate of cocada, white and burnt, always there for whoever works here. */
+function cocadas(b: Brush, x: number, y: number, z: number): void {
+  disc(b, 0.17, 0.018, '#f6efe0', x, y + 0.012, z, 16, 0.02, 0.12); ring(b, 0.165, 0.009, '#2f6fb0', x, y + 0.022, z, 16);
+  for (let i = 0; i < 7; i++) {
+    const [px, py, pz] = i < 5 ? [x + Math.cos(i * 1.257) * 0.088, y + 0.045, z + Math.sin(i * 1.257) * 0.088] : [x + (i - 5.5) * 0.09, y + 0.092, z];
+    b.ball(0.056, i % 3 === 1 ? '#c98238' : '#fffaf0', px, py, pz, [1, 0.62, 0.9], 1, 0.06);
+    for (let k = 0; k < 4; k++) b.box(0.034, 0.008, 0.009, i % 3 === 1 ? '#e6b36a' : '#ece0c6', px + Math.cos(k * 1.9 + i) * 0.028, py + 0.034, pz + Math.sin(k * 1.9 + i) * 0.028, 0.04);
+  }
+}
 const studio: Piece = {
   name: 'Ateliê', group: 'art', kind: 'yard', width: 7, depth: 6.6, styles: ['Laranja e azul', 'Rosa e verde', 'Amarela e roxa'],
   parts: ({ style }) => [{ draw: (b) => {
@@ -99,7 +108,7 @@ const studio: Piece = {
     b.at(0, 0, -3, Math.PI, () => { for (const x of [-1.9, 0]) pane(b, x, FLOOR + 1.55, 0, 0.75, 1.2, trim); b.box(0.95, 1.95, 0.08, trim, 1.9, FLOOR + 0.97, 0); });
     // On the sill and under it: small works, a bench and finished canvases.
     for (const [x, k] of [[0.1, 0], [1, 1], [1.95, 2]] as const) b.at(x, 0, front + 0.17, 0, () => sculpture(b, wy - wh / 2 - 0.09, k, k === 1 ? DRY_CLAY : CLAY, 0.62));
-    boards(b, 1.05, 0.44, 2.1, 1.9, 0.36, WOOD); for (const x of [0.3, 1.8]) b.box(0.08, 0.4, 0.3, DARK_WOOD, x, 0.2, 2.1); brushes(b, 1.75, 0.47, 2.1); picture(b, 0.62, 0.72, 2.04, 0.6, 0.45, 4, DARK_WOOD);
+    boards(b, 1.05, 0.44, 2.1, 1.9, 0.36, WOOD); for (const x of [0.3, 1.8]) b.box(0.08, 0.4, 0.3, DARK_WOOD, x, 0.2, 2.1); brushes(b, 1.75, 0.47, 2.1); cocadas(b, 1.3, 0.455, 2.12); picture(b, 0.62, 0.72, 2.04, 0.6, 0.45, 4, DARK_WOOD);
     b.at(2.75, 0, 2.05, -0.25, () => picture(b, 0, 0.42, 0, 0.62, 0.78, 2, DARK_WOOD)); pot(b, -2.95, 0, 2.0, 0.2, '#3f6fb0'); b.ball(0.24, LEAVES, -2.95, 0.5, 2, [1, 0.8, 1], 0); for (let i = 0; i < 6; i++) b.ball(0.06, FLOWER[0], -2.95 + Math.cos(i * 1.05) * 0.17, 0.62, 2 + Math.sin(i * 1.05) * 0.17, [1, 1, 1], 0);
   } }],
   spots: [{ x: 0.6, z: 2.65, turn: 0, chore: 'rest' }, { x: -2, z: 2.6, turn: 0, chore: 'rest' }],

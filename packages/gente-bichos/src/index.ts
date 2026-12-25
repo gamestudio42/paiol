@@ -24,3 +24,7 @@ export type { Home } from './flock';
 export { Songbird } from './songbird';
 export type { Perch, SongbirdKind } from './songbird';
 export { still } from './still';
+export { Marmoset } from './marmoset';
+export type { MarmosetGesture } from './marmoset';
+export { Seriema } from './seriema';
+export type { SeriemaGesture } from './seriema';

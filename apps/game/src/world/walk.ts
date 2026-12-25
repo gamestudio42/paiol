@@ -71,6 +71,23 @@ export class WalkMap {
     return { x: WEST + ((k % COLS) + 0.5) * CELL, z: NORTH + (Math.floor(k / COLS) + 0.5) * CELL };
   }
 
+  /** Puts round things in the way for a while. Returns what takes them out again. */
+  block(things: readonly (Point & { readonly r: number })[]): () => void {
+    const mine: number[] = [];
+    for (const { x, z, r } of things) {
+      const [i0, j0] = this.cell({ x: x - r, z: z - r });
+      const [i1, j1] = this.cell({ x: x + r, z: z + r });
+      for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
+        const k = j * COLS + i;
+        const c = this.centre(k);
+        if (this.solid[k] || Math.hypot(c.x - x, c.z - z) > r) continue;
+        this.solid[k] = 1;
+        mine.push(k);
+      }
+    }
+    return () => { for (const k of mine) this.solid[k] = 0; };
+  }
+
   isFree(p: Point): boolean {
     const [i, j] = this.cell(p);
     return !this.solid[j * COLS + i];

@@ -10,6 +10,7 @@ const mouse = (part: 'left' | 'right' | 'wheel' | null, signs = ''): string => `
 const MOUSE: readonly (readonly [string, string, string])[] = [
   [mouse('left'), 'Clique', 'Escolher uma peça. Na casa, abre a ficha da família; na roça, o que plantar.'],
   [mouse('left', line('M9 14l5 5M18 5l2 7M4 25l7 1')), 'Dois cliques na casa', 'Entrar e mobiliar.'],
+  [mouse('left', '<circle cx="61" cy="32" r="7"/>' + line('M66 37l7 8')), 'Parar sobre uma planta', 'O mouse vira uma lupinha. Um clique mostra o nome da planta.'],
   [mouse('left', SIDES), 'Arrastar', 'Andar pela vila. Para mudar uma peça de lugar, clique nela antes e depois arraste.'],
   [mouse('wheel', line('M65 24v26M65 24l-4 4M65 24l4 4M65 50l-4-4M65 50l4-4')), 'Rodinha', 'Chegar perto e afastar. Com a peça na mão, gira a peça.'],
   [mouse('right', SIDES), 'Arrastar com o direito', 'Girar e inclinar a vista.'],

@@ -74,6 +74,26 @@ Each family has its own wishes, and none of them expires.
 The Folia de Reis comes singing at the door.
 </td>
 </tr>
+<tr>
+<td align="center" width="50%" valign="top">
+<img src="docs/screenshots/garden.jpg" alt="The kitchen garden, with rows of lettuce, aubergine, tomatoes and peppers" width="460"><br>
+Every plant in the garden sprouts, grows and has its season.
+</td>
+<td align="center" width="50%" valign="top">
+<img src="docs/screenshots/pantry.jpg" alt="The pantry open, with a small sewn picture for each food" width="460"><br>
+The pantry shows what there is to eat.
+</td>
+</tr>
+<tr>
+<td align="center" width="50%" valign="top">
+<img src="docs/screenshots/pamonhada.jpg" alt="Neighbours husking and grating corn in the yard, with a long table set for supper" width="460"><br>
+In late February, the neighbours make pamonha together.
+</td>
+<td align="center" width="50%" valign="top">
+<img src="docs/screenshots/quermesse.jpg" alt="The village gathered in front of the church, with flags across it" width="460"><br>
+The church has its feast, with flags and the whole village.
+</td>
+</tr>
 </table>
 
 ## Why Paiol
@@ -84,6 +104,7 @@ The Folia de Reis comes singing at the door.
   easel, embroidery and clay.
 - **A year with a rhythm.** Each month passes as one typical day, with rain, drought, mist, planting and harvest.
 - **Food with a story.** Flour from the monjolo, cheese, sweets, coffee and sausage, each in its season.
+- **Company.** Kiskadees and finches sing around the yard, and marmosets or a pair of seriemas drop by.
 - **Neighbours with a trade.** Up to eleven families may come: carpenter, potter, blacksmith, shoemaker. Each one changes
   the village.
 - **Feasts.** The Folia de Reis goes from door to door, Saint John has his bonfire, and the church has its quermesse.

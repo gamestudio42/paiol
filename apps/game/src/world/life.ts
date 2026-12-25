@@ -349,7 +349,8 @@ export interface Life {
   /** Tells everyone what the place is like now. */
   settle(world: World, walk: WalkMap, fresh: readonly PieceId[], atOnce: boolean): void;
   /** What the month asks of the family. Cheap to call on every frame. */
-  work(year: Year, farm: Farm): void;
+  /** `called` is what a gathering asks of each family, in the order of `householdsOf`: it goes before anything else. */
+  work(year: Year, farm: Farm, called?: readonly (readonly Post[])[], steam?: ReturnType<typeof chimneys>[number] | null): void;
   /** `haste` is how much faster everyone goes while the year runs. */
   update(time: number, dt: number, haste: number, night: boolean): void;
 }
@@ -423,6 +424,8 @@ export function createLife(): Life {
   let stale: { fresh: readonly PieceId[] } | null = null;
   let roster = '';
   let mouths: ReturnType<typeof chimneys> = [];
+  /** Steam from a pot that is only there for a while. */
+  let extra: ReturnType<typeof chimneys>[number] | null = null;
   let swingAt: Post['at'] | null = null;
   /** What the family was last told to do, and whether they are to be there already. */
   let told = '';
@@ -543,7 +546,8 @@ export function createLife(): Life {
         }
       });
     },
-    work(year, farm) {
+    work(year, farm, called = [], steam = null) {
+      extra = steam;
       if (!world || !walk) return;
       const { light, through } = lightAt(year.seconds);
       const market = year.trader !== null && year.days >= MARKET[0] && year.days < MARKET[1];
@@ -556,16 +560,18 @@ export function createLife(): Life {
       if (stale) gather(homes, stale.fresh);
       stale = null;
       const shopping = year.store !== null && light === 'day' && year.days >= SHOPPING[0] && year.days < SHOPPING[1];
-      const visits = light === 'dusk' && through >= 0.5 && !year.feast ? visitsOf(homes, [...crews.values()], year) : market ? customersOf(homes, haltOf(walk)) : [];
+      const visits = called.length ? [] : light === 'dusk' && through >= 0.5 && !year.feast ? visitsOf(homes, [...crews.values()], year) : market ? customersOf(homes, haltOf(walk)) : [];
       // The way to the largo is long: whoever goes to the store leaves before supper.
-      const outings = !year.feast && (light === 'dusk' || shopping) ? atTheStore(homes, world, year, light === 'dusk') : [];
-      const calls = homes.map((_, i) => (visits[i]?.length ? visits[i] : outings[i] ?? []));
+      const outings = !called.length && !year.feast && (light === 'dusk' || shopping) ? atTheStore(homes, world, year, light === 'dusk') : [];
+      const calls = homes.map((_, i) => (called[i]?.length ? called[i]! : visits[i]?.length ? visits[i] : outings[i] ?? []));
       const chopping = year.months % 12 >= 7 && year.months % 12 <= 10;
       let k = 0;
+      const milked: PieceId[] = [];
       for (const crew of crews.values()) {
         const home = homes[k]!;
         const call = calls[k] ?? [];
         const duties = [...dutiesOf(crew.world, walk, yearFor(year, home), home.farm, crew.posts, world, k).filter((p) => !call.some((c) => c.who === p.who)), ...call];
+        for (const p of duties) if (p.chore === 'milk') milked.push(p.piece);
         const standing = home.neighbour ? home.neighbour.standing : year.standing;
         const shod = isShod(year, home.family.name);
         const feast = year.feast !== null && year.feast !== 'folia';
@@ -583,6 +589,7 @@ export function createLife(): Life {
         }
         k++;
       }
+      herd.milk(milked);
       atOnceNext = false;
     },
     update(time, dt, haste, night) {
@@ -626,11 +633,12 @@ export function createLife(): Life {
         const pecks = Math.sin(time * 0.35 + hen.phase) > -0.2;
         hen.bird.pose(far > 0.08 ? 'walk' : pecks ? 'peck' : 'stand', time, far > 4 ? 2.4 : 0.85);
       }
-      smoke.count = mouths.length * PUFFS;
-      mouths.forEach((c, k) => {
+      const smoking = extra ? [extra, ...mouths].slice(0, MOST_CHIMNEYS) : mouths;
+      smoke.count = smoking.length * PUFFS;
+      smoking.forEach((c, k) => {
         for (let i = 0; i < PUFFS; i++) {
           const u = (time * 0.11 + i / PUFFS + k * 0.37) % 1;
-          const s = this.open && world!.pieces[c.piece]?.type !== 'bonfire' ? 0 : Math.sin(Math.min(1, u * 1.25) * Math.PI) * (0.35 + u * 1.9);
+          const s = this.open && c !== extra && world!.pieces[c.piece]?.type !== 'bonfire' ? 0 : Math.sin(Math.min(1, u * 1.25) * Math.PI) * (0.35 + u * 1.9);
           matrix.makeScale(s, s * 0.85, s);
           matrix.setPosition(c.x + u * u * 2.6 + Math.sin(u * 9 + i) * 0.16, c.y + u * 5.2, c.z - u * 0.9 + Math.cos(u * 7 + i * 2) * 0.14);
           smoke.setMatrixAt(k * PUFFS + i, matrix);

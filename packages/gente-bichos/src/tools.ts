@@ -1,11 +1,13 @@
 import * as THREE from 'three';
 import { CLOTH, DARK_IRON, DARK_WOOD, IRON, OLD_WOOD, STRAW, WHITE, WOOD } from './colors';
 import { Clay } from './clay';
+import { PAMONHA_TOOLS } from './pamonhada';
+import type { PamonhaTool } from './pamonhada';
 
 /** The tools of the game's routines, and a few more. */
 export type Tool =
   | 'mattock' | 'hoe' | 'shovel' | 'basket' | 'watering-can' | 'axe' | 'hammer' | 'spoon'
-  | 'sickle' | 'broom' | 'sieve' | 'mug' | 'jug' | 'bundle' | 'sewing' | 'goad' | 'rosary';
+  | 'eggs' | 'pail' | 'sickle' | 'broom' | 'sieve' | 'mug' | 'jug' | 'bundle' | 'sewing' | 'goad' | 'rosary' | PamonhaTool;
 
 interface ToolModel {
   /** Drawn with its working end at +z. The hand that rules it is at the origin. */
@@ -35,6 +37,19 @@ export const TOOLS: Readonly<Record<Tool, ToolModel>> = {
     c.loft([{ at: [0, 0.045, 0], w: 0.196, f: 0.196 }, { at: [0, 0.07, 0], w: 0.196, f: 0.196 }], 10, STRAW[1], { open: 'both' });
     c.loft([{ at: [0, 0.03, 0], w: 0.17, f: 0.17 }, { at: [0, 0.055, 0], w: 0.12, f: 0.12 }], 8, '#d9b445', { open: 'start', vary: 0.12 });
   } },
+  // A small basket with a cloth, for what the hens left.
+  eggs: { carried: 'hip', draw: (c) => {
+    const weave = (_x: number, y: number, z: number): string => STRAW[Math.abs(Math.floor(y * 45) + Math.floor(z * 24)) % 3]!;
+    c.loft([{ at: [0, -0.09, 0], w: 0.11, f: 0.1 }, { at: [0, 0.035, 0], w: 0.165, f: 0.15 }], 10, weave, { open: 'end', vary: 0.05 }).loft([{ at: [0, 0.02, 0], w: 0.155, f: 0.14 }, { at: [0, 0.03, 0], w: 0.1, f: 0.09 }], 9, WHITE, { open: 'start', vary: 0.04 });
+    for (let i = 0; i < 9; i++) c.ball(0.038, ['#fbf1e0', '#e9c9a4', '#f4e2c8'][i % 3]!, Math.cos(i * 2.4) * 0.038 * Math.sqrt(i), 0.052 + (i < 4 ? 0.022 : 0), Math.sin(i * 2.4) * 0.036 * Math.sqrt(i), [1, 0.9, 1.25], 1);
+  } },
+  // Of staves, with milk almost to the rim.
+  pail: { carried: 'hand', draw: (c) => {
+    c.loft([{ at: [0, -0.33, 0], w: 0.105, f: 0.105 }, { at: [0, -0.1, 0], w: 0.135, f: 0.135 }], 10, (x, _y, z) => WOOD[Math.abs(Math.floor(Math.atan2(z, x) * 3)) % 3]!, { open: 'end', vary: 0.04 });
+    for (const y of [-0.29, -0.15]) c.loft([{ at: [0, y, 0], w: 0.114 + (y + 0.33) * 0.13, f: 0.114 + (y + 0.33) * 0.13 }, { at: [0, y + 0.022, 0], w: 0.117 + (y + 0.33) * 0.13, f: 0.117 + (y + 0.33) * 0.13 }], 10, IRON, { open: 'both' });
+    c.loft([{ at: [0, -0.135, 0], w: 0.126, f: 0.126 }, { at: [0, -0.128, 0], w: 0.02, f: 0.02 }], 10, '#fffaf0');
+    for (let i = 0; i < 6; i++) { const p = (k: number): [number, number, number] => [Math.cos((k / 6) * 3.14) * 0.132, -0.11 + Math.sin((k / 6) * 3.14) * 0.11, 0]; c.beam(p(i), p(i + 1), 0.007, IRON, 4); }
+  } },
   sieve: { carried: 'hip', draw: (c) => { c.loft([{ at: [0, -0.02, 0], w: 0.25, f: 0.25 }, { at: [0, 0.035, 0], w: 0.26, f: 0.26 }], 14, STRAW[0], { open: 'both', vary: 0.07 }).loft([{ at: [0, -0.018, 0], w: 0.25, f: 0.25 }, { at: [0, -0.01, 0], w: 0.02, f: 0.02 }], 14, STRAW[2], { vary: 0.1 }).loft([{ at: [0, -0.004, 0], w: 0.16, f: 0.15 }, { at: [0, 0.03, 0], w: 0.05, f: 0.05 }], 9, '#8a4a2c', { vary: 0.2 }); } },
   'watering-can': { carried: 'hand', draw: (c) => { c.loft([{ at: [0, -0.3, 0.02], w: 0.105, f: 0.105 }, { at: [0, -0.1, 0.02], w: 0.09, f: 0.09 }], 10, '#7f8a8c').beam([0, -0.25, 0.1], [0, -0.06, 0.34], 0.019, '#7f8a8c', 6, 0.015).beam([0, -0.07, 0.33], [0, -0.04, 0.37], 0.022, IRON, 7, 0.045); for (let i = 0; i < 5; i++) { const a = -0.5 + (i / 5) * 4.1; const p = (k: number): [number, number, number] => [0, -0.09 + Math.sin(k) * 0.095, -Math.cos(k) * 0.085 + 0.01]; c.beam(p(a), p(a + 0.82), 0.011, IRON, 4); } } },
   mug: { carried: 'hand', draw: (c) => { c.loft([{ at: [0, -0.035, 0.05], w: 0.034, f: 0.034 }, { at: [0, 0.04, 0.05], w: 0.04, f: 0.04 }], 8, '#e9e4da', { open: 'end' }).loft([{ at: [0, 0.025, 0.05], w: 0.036, f: 0.036 }, { at: [0, 0.027, 0.05], w: 0.01, f: 0.01 }], 8, '#3a2417').beam([0, 0.025, 0.012], [0, -0.02, 0.012], 0.008, BLUE_RIM, 4).loft([{ at: [0, 0.034, 0.05], w: 0.042, f: 0.042 }, { at: [0, 0.044, 0.05], w: 0.042, f: 0.042 }], 8, BLUE_RIM, { open: 'both' }); } },
@@ -42,6 +57,7 @@ export const TOOLS: Readonly<Record<Tool, ToolModel>> = {
   jug: { carried: 'head', draw: (c) => { c.loft([{ at: [0, 0, 0], w: 0.1, f: 0.1 }, { at: [0, 0.035, 0], w: 0.1, f: 0.1 }], 9, CLOTH[0]).loft([{ at: [0, 0.03, 0], w: 0.07, f: 0.07 }, { at: [0, 0.12, 0], w: 0.15, f: 0.15 }, { at: [0, 0.22, 0], w: 0.14, f: 0.14 }, { at: [0, 0.3, 0], w: 0.06, f: 0.06 }, { at: [0, 0.35, 0], w: 0.08, f: 0.08 }], 11, '#b0643f', { vary: 0.05 }); } },
   bundle: { carried: 'head', draw: (c) => { c.loft([{ at: [0, 0, 0], w: 0.12, f: 0.12 }, { at: [0, 0.08, 0], w: 0.25, f: 0.22 }, { at: [0, 0.18, 0], w: 0.22, f: 0.2 }, { at: [0, 0.26, 0], w: 0.05, f: 0.05 }], 9, WHITE, { vary: 0.05, rough: () => (c.rng() - 0.5) * 0.15 }); for (const s of [-1, 1]) c.triangles([0, 0.25, 0, s * 0.12, 0.34, 0.03, s * 0.1, 0.25, -0.05], CLOTH[4]); c.ball(0.05, CLOTH[4], 0, 0.265, 0, [1, 0.8, 1], 0).ball(0.07, CLOTH[0], 0.13, 0.16, 0.13, [1.3, 0.8, 1], 0); } },
   sewing: { carried: 'hand', draw: (c) => { c.sheet((u, v) => [(u - 0.1) * 0.34, -0.02 - Math.sin(u * 3.1) * 0.03 - v * v * 0.16, 0.02 + v * 0.17], 4, 3, CLOTH[4], 0.1).sheet((u, v) => [(u - 0.1) * 0.2, -0.013 - Math.sin(u * 3.1) * 0.03 - v * 0.03, 0.02 + v * 0.07], 2, 1, CLOTH[1]); } },
+  ...PAMONHA_TOOLS,
   rosary: { carried: 'hand', draw: (c) => { for (let i = 0; i < 12; i++) { const a = (i / 12) * 6.28; c.ball(0.0095, DARK_WOOD, Math.sin(a) * 0.035, -0.075 + Math.cos(a) * 0.075, 0.03, [1, 1, 1], 0); } c.box(0.009, 0.055, 0.007, DARK_WOOD, 0, -0.185, 0.03).box(0.032, 0.009, 0.007, DARK_WOOD, 0, -0.175, 0.03); } },
 };
 const BLUE_RIM = '#3f6fb0';

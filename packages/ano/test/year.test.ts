@@ -252,7 +252,7 @@ test('the paiol keeps corn longer than the house, and a raised one longer still'
   const life = (at: Lot['at'], farm: Farm) => {
     const lots: Lot[] = [{ food: 'corn', amount: 50, used: 0, at }];
     let year: Year = { ...createYear(nobody), lots };
-    while (total(year) > 0) year = live(year, farm, 1).year;
+    while (stockOf(year).corn) year = live(year, farm, 1).year;
     return year.months;
   };
   assert.equal(life('house', farmWith()), 4);
@@ -288,7 +288,8 @@ test('a field that comes back after an undo keeps its crop', () => {
 
 test('with nothing on the farm the table is simple and life goes on', () => {
   const { year, events } = live(createYear(), farmWith(), 24);
-  assert.equal(total(year), 0);
+  // Only the coconuts of the muleteer and the peppers of the woods.
+  assert.ok(Object.keys(stockOf(year)).every((food) => food === 'cocada' || food === 'pepper'));
   assert.equal(only(events, 'month').at(-1)?.table, 'simple');
   assert.equal(year.family.people.length, 4);
 });
@@ -547,7 +548,8 @@ test('with every building, a year on the farm is plentiful and nothing piles up 
   const { year, events } = live(createYear(), farm, 24);
   const stock = stockOf(year);
   console.log(JSON.stringify(stock), JSON.stringify(year.made), events.filter((e) => e.kind === 'harvested').length);
-  assert.equal(year.made.length, 6);
+  // The six buildings, their butter, cocada and preserves, and the pamonha of February.
+  assert.equal(year.made.length, 10);
   for (const amount of Object.values(stock)) assert.ok(amount < 900);
   assert.equal(events.filter((e) => e.kind === 'month').at(-1)?.kind, 'month');
 });
@@ -823,4 +825,41 @@ test('the woods open as families come, and whoever lives there wants a field and
   const wide: Farm = { pieces: farm.pieces.map((p) => (p.id === second.id ? { ...p, wide: true } : p)) };
   assert.deepEqual(live(asking, wide, 1).year.families[0]!.wishes, ['field']);
   assert.deepEqual(live(asking, farm, 1).year.families[0]!.wishes, ['garden']);
+});
+
+test('a house with a cow makes a cheese and some butter now and then, without a dairy', () => {
+  const pasture = piece('v', 'pasture', 80);
+  const none = live(createYear(), farmWith(), 3);
+  assert.ok(!none.year.made.includes('cheese') && !none.year.made.includes('butter'));
+  const { year } = live(createYear(), farmWith(pasture), 3);
+  assert.ok(year.made.includes('cheese') && year.made.includes('butter'));
+  assert.ok((stockOf(year).butter ?? 0) < 12, 'a little, not a trade');
+});
+
+test('cocada needs coconuts, and the first ones are already in the house', () => {
+  assert.ok(live(createYear(), farmWith(), 1).year.made.includes('cocada'));
+  const start = createYear();
+  const without = live({ ...start, goods: { ...start.goods, coconut: 0 } }, farmWith(), 1).year;
+  assert.ok(!without.made.includes('cocada'));
+  assert.equal(without.goods.coconut >= 0, true);
+});
+
+test('the sweet-maker fills jars of what there is, the latest first', () => {
+  const farm = farmWith(piece('k', 'sweet-kitchen'), piece('m', 'mango-tree'), piece('b', 'banana', 4), piece('b2', 'banana'), piece('b3', 'banana'), piece('g', 'garden', 60));
+  const { year, events } = live(createYear(), farm, 12);
+  assert.ok(year.jars.length >= 2, year.jars.join());
+  assert.equal(new Set(year.jars).size, year.jars.length);
+  const news = events.flatMap((e) => (e.kind === 'first-jar' ? [e.jar] : []));
+  assert.equal(new Set(news).size, news.length, 'each one is news once');
+});
+
+test('the cow is milked early and the eggs are gathered, each with its own tool', () => {
+  const farm = farmWith(piece('v', 'pasture', 80), piece('c', 'coop', 10));
+  let year = pass(createYear(), farm, 0).year;
+  const seen = new Set<string>();
+  for (let day = 0; day < 30; day++) {
+    for (const { who, task, tool } of routineOf(year, farm)) if (task === 'milk' || task === 'gather') seen.add(`${who} ${task} ${tool}`);
+    ({ year } = pass(year, farm, SECONDS_PER_MONTH / 30));
+  }
+  assert.ok([...seen].some((s) => s.endsWith('milk pail')) && seen.has('child gather eggs'), [...seen].join());
 });

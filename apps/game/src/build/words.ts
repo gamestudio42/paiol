@@ -138,7 +138,7 @@ export const SHELVES: readonly Shelf<PieceType>[] = [
   ] },
   { name: 'Comida', rows: [
     { title: 'Fazer', items: ['smokehouse', 'jerky-rack', 'monjolo', 'sweet-kitchen', 'dairy', 'coffee-yard', 'cane-mill'] },
-    { title: 'Guardar', items: ['harvest', 'pumpkins', 'sacks', 'barrels', 'jars', 'drying-mat', 'bread-table'] },
+    { title: 'Guardar', items: ['harvest', 'pumpkins', 'sacks', 'barrels', 'jars', 'jar-table', 'drying-mat', 'bread-table'] },
   ] },
   { name: 'Ofícios', rows: [
     { title: 'Oficinas', items: ['store', 'carpentry', 'pottery', 'smithy', 'butchery', 'tannery', 'shoe-shop', 'lean-to'] },

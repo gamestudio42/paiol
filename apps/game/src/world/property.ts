@@ -7,7 +7,7 @@ import { moveFood } from '@paiol/pecas-comida';
 import { moveFeast } from '@paiol/pecas-festa';
 import { isNewPiece, moveNewPiece } from '@paiol/pecas-novas';
 import { AT_ITS_BEST, hasWindows, isFeastPiece, isFoodPiece } from '../year/stores';
-import type { Stores, StoresOf } from '../year/stores';
+import type { Stores, StoresOf, Treat } from '../year/stores';
 import { FieldView, growingOf } from './crops';
 import { tendGarden } from './garden';
 import { Dust } from './dust';
@@ -213,7 +213,7 @@ export class Property {
   }
 
   private buildHomes(): void {
-    const extras = (id: PieceId): [boolean, boolean] => { const { blooms, curtains } = this.storesFor(id); return [blooms, curtains]; };
+    const extras = (id: PieceId): [boolean, boolean, readonly Treat[]] => { const { blooms, curtains, treats } = this.storesFor(id); return [blooms, curtains, treats]; };
     const { world } = this;
     const house = this.house && world?.pieces[this.house] ? this.house : null;
     const ids = world && house ? groupOf(world, house).filter((id) => hasInside(world.pieces[id]!) || world.pieces[id]!.type === 'porch') : [];
@@ -302,6 +302,11 @@ export class Property {
       if (hit && (!best || hit.distance < best.distance)) best = { id, point: hit.point, distance: hit.distance };
     }
     return best;
+  }
+
+  /** The shapes of a piece on screen. */
+  bodyOf(id: PieceId): THREE.Object3D | null {
+    return this.shown.get(id)?.view.body ?? null;
   }
 
   /** How high a piece is over a point of the ground, or null where it is not. */

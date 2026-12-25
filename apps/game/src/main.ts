@@ -26,6 +26,8 @@ import { QUALITY, QUALITY_NAMES, QUALITY_ORDER } from './render/quality';
 import type { Quality } from './render/quality';
 import { first, playArrival, playWayIn, wasSeen } from './films';
 import type { Ending } from './films';
+import { plantUnder } from './ui/plant-names';
+import { PlantTag } from './ui/plant-tag';
 import { createHud } from './ui/hud';
 import { floorModel, pieceModel, takePictures, thingModel } from './ui/pictures';
 import { dateName, newsOf, rumourOf } from './ui/calendar';
@@ -327,6 +329,9 @@ function houseUnder(id: PieceId | undefined): PieceId | null {
 }
 
 hands.onHover = () => score.touch();
+const tag = new PlantTag(document.querySelector<HTMLElement>('#hud')!);
+hands.plantAt = (ray) => plantUnder(ray, session.world, almanac.year, place.property, place.peppers);
+hands.onTell = (seen) => tag.show(seen);
 hands.onView = (view) => {
   hud.showHands(view);
   if (view.selected?.home) hud.showPaints(homeOf(session.world, view.selected.id).outside);
@@ -366,10 +371,11 @@ hands.onEnter = enter;
 indoors.onView = (view) => hud.showIndoors(view);
 /** How loud and from which side something of the place is heard: less from far, and nothing from a hundred metres. */
 const ear = new THREE.Vector3();
-place.birds.onSing = (voice, volume, at) => {
+place.birds.onSing = place.visitors.onSing = (voice, volume, at) => {
   const near = clamp(1 - orbit.camera.position.distanceTo(at) / 95, 0, 1);
   score.sing(voice, volume, near, clamp(ear.copy(at).project(orbit.camera).x, -1, 1) * 0.7);
 };
+place.visitors.sight = { at: orbit.view, camera: orbit.camera };
 place.property.onLand = (piece) => { sounds.land(piece.type); score.strum(); };
 /** Lets the view and the cards know which clearings are open. */
 function showClearings(): void {
@@ -628,6 +634,7 @@ function draw(dt: number): void {
   place.update(time, dt, orbit.view.turn, hands.inHand ? orbit.camera.position : null, almanac.speed > 1 ? 1.9 : 1, daylight);
   orbit.update(dt);
   hands.update(dt);
+  tag.update(dt, orbit.camera);
   indoors.update(dt);
   if (indoors.active) {
     const at = indoors.chosenAt?.project(orbit.camera);

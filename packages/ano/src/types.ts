@@ -34,14 +34,16 @@ export interface Farm {
 
 export type Crop = 'corn' | 'beans' | 'peanut' | 'cane' | 'pumpkin' | 'cassava';
 /** What grows in the beds of a garden. On the table it is all `greens`. */
-export type GardenPlant = 'lettuce' | 'kale' | 'carrot' | 'eggplant' | 'tomato' | 'cherry-tomato' | 'oregano' | 'coriander';
+export type GardenPlant = 'lettuce' | 'kale' | 'carrot' | 'eggplant' | 'tomato' | 'cherry-tomato' | 'oregano' | 'coriander' | 'chili' | 'goat-pepper';
 /** What a field does in one year of the plan. */
 export type Turn = Crop | 'rest';
 export type Plan = readonly [Turn, Turn, Turn];
 
 /** Made by hand from what the farm gives, and kept for the lean months. */
-export type MadeFood = 'flour' | 'sausage' | 'jerky' | 'cheese' | 'sweets' | 'coffee' | 'meat';
-export type Food = Crop | 'greens' | 'chayote' | 'mango' | 'orange' | 'banana' | 'milk' | 'eggs' | MadeFood;
+export type MadeFood = 'flour' | 'sausage' | 'jerky' | 'cheese' | 'butter' | 'sweets' | 'cocada' | 'preserves' | 'coffee' | 'meat' | 'pamonha';
+export type Food = Crop | 'greens' | 'chayote' | 'mango' | 'orange' | 'banana' | 'guava' | 'fig' | 'pepper' | 'milk' | 'eggs' | MadeFood;
+/** What a jar on the shelf has inside, named after what went in the pot. */
+export type Jar = 'pumpkin' | 'fig' | 'guava' | 'orange' | 'banana' | 'mango' | 'peanut' | 'cane' | 'pepper' | 'chayote' | 'greens';
 
 /**
  * `dug` waits for the planting month. `waiting` is ripe cassava or cane, taken as the family wants it.
@@ -131,6 +133,9 @@ export type Task =
   | 'store'
   | 'garden'
   | 'feed'
+  /** Eggs from the nests, and milk from the cow. */
+  | 'gather'
+  | 'milk'
   | 'cook'
   /** Working where food is made: at the smokehouse, the copper pans, the cheese. */
   | 'make'
@@ -138,6 +143,8 @@ export type Task =
   | 'mend'
   /** Raising the church with everyone else. */
   | 'build'
+  /** Husking, grating and tying green corn with the neighbours, and eating it in the evening. */
+  | 'pamonhada'
   /** The whole family at the shoemaker's, for the first pair of each one. */
   | 'fitting'
   | 'play'
@@ -157,7 +164,12 @@ export type Tool =
   | 'watering-can'
   | 'axe'
   | 'hammer'
-  | 'spoon';
+  | 'spoon'
+  | 'eggs'
+  | 'pail'
+  /** An ear of green corn half husked, and a pamonha. */
+  | 'ear'
+  | 'pamonha';
 
 export interface Assignment {
   readonly who: Who;
@@ -168,7 +180,7 @@ export interface Assignment {
 }
 
 /** What comes from outside. The lamp is only sold over the counter. */
-export type Good = 'iron' | 'cloth' | 'salt' | 'lamp' | 'leather' | 'shoes';
+export type Good = 'iron' | 'cloth' | 'salt' | 'lamp' | 'leather' | 'shoes' | 'coconut';
 /** What the village can sell: food, and shoes by the pack. */
 export type Ware = Food | 'shoes';
 /** Who trades with the village: the muleteer, now and then, and the store, all year. */
@@ -187,6 +199,8 @@ export interface Goods {
   readonly salt: number;
   /** Enough for this many pairs of shoes. */
   readonly leather: number;
+  /** For cocada. It does not grow in these hills. */
+  readonly coconut: number;
 }
 
 export interface Counter {
@@ -299,6 +313,8 @@ export interface Year {
   readonly lastMeals: Meals | null;
   /** What the family has already learned to make. */
   readonly made: readonly MadeFood[];
+  /** Every kind of sweet and pickle already put in jars, the latest first. */
+  readonly jars: readonly Jar[];
   /** Open wishes, oldest first. They never expire. */
   readonly wishes: readonly WishId[];
   readonly granted: readonly WishId[];
@@ -350,6 +366,8 @@ export type YearEvent =
   | { readonly kind: 'paiol-full'; readonly paiol: PieceId }
   /** The first batch ever of a food made by hand. */
   | { readonly kind: 'first-made'; readonly food: MadeFood }
+  /** The first jar of a kind. */
+  | { readonly kind: 'first-jar'; readonly jar: Jar }
   /** Everyone gathers to salt, stuff and smoke. Only the work after it is ever shown. */
   | { readonly kind: 'pig-day' }
   /** `family` is the neighbour's name; without it, it is the first family. */
@@ -366,6 +384,8 @@ export type YearEvent =
   | { readonly kind: 'step'; readonly standing: Standing; readonly family?: string }
   /** Neighbours come to help with a harvest. */
   | { readonly kind: 'mutirao'; readonly field: PieceId }
+  /** The neighbours get together at a house with green corn. */
+  | { readonly kind: 'pamonhada'; readonly house: PieceId }
   /** The ground of the church is marked, and later a part of it is ready. */
   | { readonly kind: 'founded' }
   | { readonly kind: 'raised'; readonly part: ChurchPart }

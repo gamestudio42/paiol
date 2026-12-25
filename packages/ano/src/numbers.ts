@@ -68,6 +68,9 @@ export const GARDEN: Readonly<Record<GardenPlant, GardenCycle>> = {
   'cherry-tomato': { sow: [8], grows: 2.4, lasts: 6.5 },
   oregano: { sow: [8], grows: 2, lasts: 9.6 },
   coriander: { sow: [1, 4, 7, 10], grows: 1.3, lasts: 1.2 },
+  // Peppers bear for months on the same bush.
+  chili: { sow: [9], grows: 2.8, lasts: 7 },
+  'goat-pepper': { sow: [10], grows: 3, lasts: 6.5 },
 };
 
 export const SOIL = {
@@ -105,16 +108,24 @@ export const LIFE: Readonly<Record<Food, { house: number; paiol?: number; raised
   mango: { house: 1 },
   orange: { house: 1 },
   banana: { house: 1 },
+  guava: { house: 0.7 },
+  fig: { house: 0.7 },
+  // Strung up to dry by the stove.
+  pepper: { house: 4 },
   milk: { house: 0.5 },
   eggs: { house: 0.5 },
   flour: { house: 24 },
   sausage: { house: 12 },
   jerky: { house: 12 },
   cheese: { house: 6 },
+  butter: { house: 3 },
   sweets: { house: 12 },
+  cocada: { house: 2 },
+  preserves: { house: 14 },
   coffee: { house: 14 },
   // Fresh meat lasts 15 days, and that is all.
   meat: { house: 0.5 },
+  pamonha: { house: 0.5 },
 };
 
 export const PAIOL_PER_AREA = 20;
@@ -128,6 +139,8 @@ export const SUPPLIES: Readonly<Partial<Record<Food, number>>> = { corn: 160, be
 export const GARDEN_PER_AREA = 0.05;
 export const MILK_PER_AREA = 0.0125;
 export const EGGS_PER_COOP = 1;
+/** Peppers from a garden while they bear, and what is picked from the wild cumari of the wayside. */
+export const PEPPERS = { garden: 0.15, wild: 0.06, months: [1, 2, 3, 4, 5, 6] as readonly Month[] } as const;
 
 export interface TreeDefinition {
   readonly fruit: Food;
@@ -141,6 +154,8 @@ export const TREES: Readonly<Record<string, TreeDefinition>> = {
   'orange-tree': { fruit: 'orange', flowers: [9, 10], bears: [5, 6, 7, 8], perDay: 0.7 },
   'chayote-vine': { fruit: 'chayote', flowers: [10, 11], bears: [12, 1, 2, 3, 4, 5, 6], perDay: 0.7 },
   'pumpkin-vine': { fruit: 'pumpkin', flowers: [11, 12, 1], bears: [2, 3, 4, 5, 6], perDay: 0.4 },
+  guava: { fruit: 'guava', flowers: [10, 11], bears: [1, 2, 3], perDay: 0.8 },
+  fig: { fruit: 'fig', flowers: [], bears: [12, 1, 2, 3], perDay: 0.6 },
   banana: {
     fruit: 'banana',
     flowers: [],
@@ -153,7 +168,7 @@ export const PIGS = { eat: 2, manure: 0.5 } as const;
 /** The yard only holds so much old food and manure. */
 export const HEAP = 200;
 
-export interface CraftDefinition {
+export interface Recipe {
   readonly makes: MadeFood;
   /** Any of these, taken from the stock, whichever is oldest. */
   readonly from?: readonly Food[];
@@ -165,6 +180,13 @@ export interface CraftDefinition {
   readonly gives: number;
   /** Nobody makes more than this at once: the shelf is full. */
   readonly shelf: number;
+  /** Uses this many of the coconuts of the muleteer a day, instead of food. */
+  readonly coconuts?: number;
+}
+
+export interface CraftDefinition extends Recipe {
+  /** Made there too, first thing on one day out of `every`, or whenever there is nothing else to make. */
+  readonly also?: readonly (Recipe & { readonly every: number; readonly on: number })[];
   /** The animal or the plot it lives from: any of these will do. */
   readonly needs?: readonly string[];
   /** Only in these months. */
@@ -180,13 +202,33 @@ export const CRAFTS: Readonly<Record<string, CraftDefinition>> = {
   smokehouse: { makes: 'sausage', leaves: 0, perDay: 40, gives: 1, shelf: 180, needs: ['pigsty'], months: [5, 7], days: [11, 14] },
   'jerky-rack': { makes: 'jerky', leaves: 0, perDay: 20, gives: 1, shelf: 90, needs: ['pasture'], months: [4, 8], days: [18, 21] },
   monjolo: { makes: 'flour', from: ['corn', 'cassava'], leaves: 20, perDay: 3, gives: 1.15, shelf: 45, alone: true },
-  dairy: { makes: 'cheese', from: ['milk'], leaves: 0.4, perDay: 6, gives: 1, shelf: 60, needs: ['pasture'] },
-  'sweet-kitchen': { makes: 'sweets', from: ['mango', 'orange', 'banana', 'pumpkin', 'peanut', 'cane'], leaves: 2, perDay: 6, gives: 1.1, shelf: 70 },
+  dairy: { makes: 'cheese', from: ['milk'], leaves: 0.4, perDay: 6, gives: 1, shelf: 60, needs: ['pasture'], also: [{ makes: 'butter', from: ['milk'], leaves: 0.4, perDay: 6, gives: 0.6, shelf: 24, every: 3, on: 2 }] },
+  'sweet-kitchen': {
+    makes: 'sweets', from: ['guava', 'fig', 'mango', 'orange', 'banana', 'pumpkin', 'peanut', 'cane'], leaves: 2, perDay: 6, gives: 1.1, shelf: 70,
+    also: [
+      { makes: 'preserves', from: ['pepper', 'chayote', 'greens'], leaves: 0.5, perDay: 3, gives: 1, shelf: 40, every: 4, on: 1 },
+      { makes: 'cocada', coconuts: 1, leaves: 0, perDay: 3, gives: 1, shelf: 16, every: 4, on: 3 },
+    ],
+  },
   // Coffee is picked ripe from the bushes at the edge of the woods and dried in the sun.
   'coffee-yard': { makes: 'coffee', leaves: 0, perDay: 4, gives: 1, shelf: 80, months: [5, 6, 7, 8, 9] },
   // The butcher shares out what the families raise. Only the counter is ever shown.
   butchery: { makes: 'meat', leaves: 0, perDay: 3, gives: 1, shelf: 16, needs: ['pasture', 'pigsty'] },
 };
+/**
+ * What a house makes in its own kitchen, now and then: a cheese and a bit of butter where there is a cow, and cocada
+ * while there is coconut. Days are those of the month.
+ */
+export const HOMEMADE = {
+  cheese: { days: [4, 14, 24], milk: 2.5, leaves: 0.3, gives: 1, most: 5 },
+  butter: { days: [9, 19, 29], milk: 2, leaves: 0.3, gives: 0.6, most: 3 },
+  cocada: { days: [2, 17], coconuts: 1, gives: 3, most: 4 },
+} as const;
+/** Coconuts in the ox cart of the first family, in a sack of the muleteer, and the most the village keeps. */
+export const COCONUT = { cart: 6, sack: 8, most: 12 } as const;
+/** Days of the month when the cow is milked where it can be seen. */
+export const MILKING: readonly (readonly [number, number])[] = [[3, 10], [17, 24]];
+
 /** People stay this many days at one craft before going to another. */
 export const CRAFT_TURN = 3;
 
@@ -245,7 +287,9 @@ export const TRADER: {
   packs: 2,
   buys: {
     cheese: { coins: 4, keep: 15 },
+    butter: { coins: 4, keep: 8 },
     sweets: { coins: 4, keep: 15 },
+    preserves: { coins: 4, keep: 12 },
     coffee: { coins: 5, keep: 20 },
     sausage: { coins: 5, keep: 40 },
     jerky: { coins: 5, keep: 25 },
@@ -254,7 +298,7 @@ export const TRADER: {
   },
   /** Coins that the family has put by when it arrives, so the first visit already brings something. */
   purse: 8,
-  brings: { iron: 14, cloth: 9, salt: 2, leather: 8, shoes: 12 },
+  brings: { iron: 14, cloth: 9, salt: 2, leather: 8, shoes: 12, coconut: 4 },
   pots: 1.4,
   saltLasts: 6,
   saltMost: 12,
@@ -267,7 +311,7 @@ export const TRADER: {
  */
 export const STORE: { readonly packs: number; readonly sells: Readonly<Partial<Record<Good, number>>> } = {
   packs: 1,
-  sells: { lamp: 10, cloth: 12, iron: 18, salt: 3, leather: 10 },
+  sells: { lamp: 10, cloth: 12, iron: 18, salt: 3, leather: 10, coconut: 5 },
 };
 
 /** Hides from the pasture, or from the butcher, turn into leather. One leather makes one pair. Guesses too. */
@@ -330,6 +374,18 @@ export const CLIMATE: Readonly<
 };
 /** Share of the month to go from one sky to the next. */
 export const WEATHER_BLEND = 0.04;
+
+/** Green corn is picked before it dries, once a year, and the neighbours make pamonha together. Guesses. */
+export const PAMONHADA = {
+  month: 2,
+  /** Days of work. The evening after them is for eating. */
+  days: [21, 30],
+  /** Growth from which the ears are full: corn sown until December gets there in time. */
+  green: 0.4,
+  /** Portions that one person turns into pamonha in a day, and the most a field gives in a day. */
+  hand: 1,
+  share: 0.015,
+} as const;
 
 /** Months when a priest comes by a place that only has a chapel. Christmas always has its mass. */
 export const MASS_AT_CHAPEL: readonly Month[] = [4, 8];

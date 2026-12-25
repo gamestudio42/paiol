@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { BLUE, BRASS, CLAY, CLOTH, COPPER, CORN, DARK_WOOD, FLAME, FLOWER, INSIDE, IRON, LINEN, OLD_WOOD, STEEL, STRAW, TIN, WOOD } from './colors';
-import { basket, boards, disc, heap, jar, legs, pot, posy, ring, sack, table, TAU } from './shapes';
+import { preserve, basket, boards, disc, heap, jar, legs, pot, posy, ring, sack, table, TAU } from './shapes';
 import type { Brush, Furnishing, Vec3 } from './types';
 
 const MIRROR = '#c9e0e4';
@@ -44,8 +44,13 @@ const coffeeCorner: Furnishing = {
   },
 };
 
+/** What shows through the glass: pumpkin, guava, fig, orange and milk; then chilies, goat peppers and cumari. */
+const SWEET_AND_HOT = [
+  [['#e8842a', '#f3a84e'], ['#b83246', '#cf4a58'], ['#6f8f3a', '#5a3a5c'], ['#f0a02c', '#f7c86a'], ['#c98a4e', '#e0ac74']],
+  [['#c9d9a0', '#d9271f'], ['#d9e0a0', '#f7c62e'], ['#d6dca4', '#f07a24'], ['#cfd99a', '#e8402c'], ['#d9e0a0', '#f2a02c']],
+] as const;
 const wallShelf: Furnishing = {
-  name: 'Prateleira', room: 'kitchen', width: 1.2, depth: 0.28, layer: 'hung', backed: true, styles: ['Mantimentos', 'Louça', 'Conservas'],
+  name: 'Prateleira', room: 'kitchen', width: 1.2, depth: 0.28, layer: 'hung', backed: true, styles: ['Mantimentos', 'Louça', 'Conservas', 'Doces', 'Pimentas'],
   draw: (b, style) => {
     for (const y of [1.28, 1.66]) { b.box(1.16, 0.04, 0.24, WOOD[0], 0, y, 0); for (const x of [-0.45, 0.45]) b.beam([x, y - 0.16, -0.12], [x, y - 0.01, 0.07], 0.016, DARK_WOOD, 4); }
     // Paper lace along the edge.
@@ -55,6 +60,7 @@ const wallShelf: Furnishing = {
       if (style === 0) disc(b, 0.078, 0.19 - (i % 3) * 0.025, ['#c8433a', TIN, '#e6b04a', '#3f7f5a', '#5c7fa8'][(i * 2) % 5]!, x, y + 0.09, 0, 10, 0.03).add(new THREE.CylinderGeometry(0.082, 0.082, 0.02, 10).translate(x, y + 0.19 - (i % 3) * 0.012, 0), TIN);
       if (style === 1) (i < 5 ? plate(b, x, y + 0.1, -0.04, 0.095, LINEN, i % 2 ? BLUE : '#c8433a') : disc(b, 0.05, 0.08, i % 2 ? '#8fb0d0' : LINEN, x, y + 0.04, 0.02, 9).add(new THREE.TorusGeometry(0.028, 0.008, 3, 7).translate(x + 0.055, y + 0.045, 0.02), LINEN));
       if (style === 2) disc(b, 0.07, 0.17, ['#d8642f', '#8fa53c', '#c22f2f', '#e8b23e', '#7d3350'][(i * 3) % 5]!, x, y + 0.085, 0, 9, 0.04).add(new THREE.CylinderGeometry(0.075, 0.09, 0.04, 9).translate(x, y + 0.19, 0), i % 2 ? '#f0e0c0' : '#d9685f');
+      if (style > 2) { const [inside, bits] = SWEET_AND_HOT[style - 3]![i % 5]!; preserve(b, x, y, 0, 0.066, inside, ['#d8463b', '#f0c23b', '#1c8a7a', '#3f6fb0'][i % 4]!, bits); }
     }
   },
 };

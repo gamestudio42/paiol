@@ -1,5 +1,5 @@
-import { craftLook, feastMonth, hasGood, monthOf, paiolLook, raisedOf, standingOf, treeLook } from '@paiol/ano';
-import type { Farm, Year } from '@paiol/ano';
+import { craftLook, feastMonth, hasGood, householdsOf, monthOf, paiolLook, raisedOf, standingOf, stockOf, treeLook } from '@paiol/ano';
+import type { Farm, Jar, Year } from '@paiol/ano';
 import { FOOD_PIECES } from '@paiol/pecas-comida';
 import type { FoodPieceType } from '@paiol/pecas-comida';
 import { FEAST_PIECES } from '@paiol/pecas-festa';
@@ -17,6 +17,8 @@ export interface Stores {
   blooms: boolean;
   /** Curtains, from the cloth of the muleteer. */
   curtains: boolean;
+  /** Jars, a cheese or some butter on the kitchen window, now and then. */
+  treats: readonly Treat[];
   /** A lamp by the door. */
   lamp: boolean;
   /** Parts of the church that are ready, 0 to 6. */
@@ -24,7 +26,9 @@ export interface Stores {
   /** Month of the year, 1 to 12; null shows every plant at its best. */
   month: number | null;
 }
-export const AT_ITS_BEST: Stores = { fill: 0.68, old: 0, tree: 'fruit', blooms: false, curtains: false, lamp: false, raised: 6, month: null };
+export const AT_ITS_BEST: Stores = { fill: 0.68, old: 0, tree: 'fruit', blooms: false, curtains: false, lamp: false, treats: [], raised: 6, month: null };
+/** What may stand on a window sill. */
+export type Treat = Jar | 'cheese' | 'butter';
 export type StoresOf = (id: PieceId, type: PieceType) => Stores;
 
 export const isNewLine = (type: string): type is NewLineType => Object.hasOwn(NEW_LINES, type);
@@ -41,6 +45,17 @@ const ORDINARY: Partial<Record<FeastPieceType, number>> = { church: 0, 'village-
 
 const step = (v: number, steps: number): number => Math.round(v * steps) / steps;
 
+/** What a house shows on the sill of the kitchen this month: often nothing, sometimes what it keeps in jars, and a cheese where there is a cow. */
+function treatsOf(year: Year, farm: Farm, id: PieceId): readonly Treat[] {
+  const chance = (Number(id.slice(1)) * 7 + year.months * 5) % 6;
+  const { cheese = 0, butter = 0, sweets = 0, preserves = 0 } = stockOf(year);
+  const jars = sweets + preserves >= 1 ? year.jars : [];
+  const from = year.months + Number(id.slice(1));
+  const some = jars.length && chance % 2 === 0 ? [...new Set([0, 1, 2].map((i) => jars[(from + i) % jars.length]!))] : [];
+  const cow = chance > 1 && householdsOf(year, farm).some((home) => home.farm.pieces.some((p) => p.id === id) && home.farm.pieces.some((p) => p.type === 'pasture'));
+  return [...some, ...(cow && cheese >= 0.5 && chance !== 3 ? ['cheese' as const] : []), ...(cow && butter >= 0.5 && chance !== 4 ? ['butter' as const] : [])];
+}
+
 /** In few steps, so a shape is only rebuilt when it can be told from the last one. */
 export function storesOf(year: Year, farm: Farm): StoresOf {
   const month = monthOf(year.months);
@@ -55,7 +70,7 @@ export function storesOf(year: Year, farm: Farm): StoresOf {
     if (isFoodPiece(type)) return { ...AT_ITS_BEST, fill: craftLook(year, farm, type) };
     // Everything is out for the feasts of the month: Christmas and Reis, São João, the patron.
     if (isFeastPiece(type)) return { ...AT_ITS_BEST, fill: festive ? 1 : ORDINARY[type] ?? 0.25, raised: raisedOf(year) };
-    if (hasWindows(type)) return { ...AT_ITS_BEST, blooms: standingOf(year, homes.get(id) ?? null) !== 'new', curtains: hasGood(year, 'cloth', homes.get(id) ?? null), lamp: hasGood(year, 'lamp', homes.get(id) ?? null) };
+    if (hasWindows(type)) return { ...AT_ITS_BEST, blooms: standingOf(year, homes.get(id) ?? null) !== 'new', curtains: hasGood(year, 'cloth', homes.get(id) ?? null), lamp: hasGood(year, 'lamp', homes.get(id) ?? null), treats: type === 'house' ? treatsOf(year, farm, id) : [] };
     return { ...AT_ITS_BEST, month, tree: treeLook(type, month) ?? 'fruit' };
   };
 }

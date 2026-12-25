@@ -105,12 +105,16 @@ export function takeOut(lots: LotDraft[], food: Food, amount: number): void {
   sweep(lots);
 }
 
+/** Goes into the pot, but nobody makes a meal of it. */
+const SPICES: readonly Food[] = ['pepper'];
+
 /** A bit of everything there is, oldest first. */
 export function eat(lots: LotDraft[], wanted: number): { eaten: number; kinds: Food[] } {
   const kinds = new Set<Food>();
   let left = wanted;
-  while (left > CRUMB && lots.length > 0) {
-    const foods = [...new Set(lots.map((lot) => lot.food))];
+  for (;;) {
+    const foods = [...new Set(lots.map((lot) => lot.food))].filter((food) => !SPICES.includes(food));
+    if (left <= CRUMB || !foods.length) break;
     const share = left / foods.length;
     for (const food of foods) {
       let serving = share;

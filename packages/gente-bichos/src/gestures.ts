@@ -1,3 +1,5 @@
+import { pamonhaGestures } from './pamonhada';
+import type { PamonhaGesture } from './pamonhada';
 import type { Stance } from './stance';
 import { TOOLS } from './tools';
 import type { Tool } from './tools';
@@ -7,8 +9,8 @@ export type Chore = 'feed' | 'hoe' | 'sit' | 'swing' | 'reach' | 'rest' | 'walk'
 /** What people do at the feasts, by the names of `pecas-festa`. */
 export type FeastGesture = 'stand' | 'play' | 'squeeze' | 'beat' | 'shake' | 'flag' | 'call' | 'clap' | 'sing' | 'bless' | 'serve' | 'candle' | 'carry' | 'caper';
 /** New ones, for the scenes to come. */
-export type ExtraGesture = 'sweep' | 'sift' | 'reap' | 'sew' | 'drink' | 'kneel' | 'wave' | 'talk' | 'squat';
-export type Gesture = Chore | FeastGesture | ExtraGesture;
+export type ExtraGesture = 'sweep' | 'sift' | 'reap' | 'sew' | 'drink' | 'kneel' | 'wave' | 'talk' | 'squat' | 'gather' | 'milk';
+export type Gesture = Chore | FeastGesture | ExtraGesture | PamonhaGesture;
 
 export interface Moment {
   readonly t: number;
@@ -188,6 +190,26 @@ export const GESTURES: Readonly<Record<Gesture, (s: Stance, m: Moment) => void>>
     if (basket) s.hand(1, 0.36, 0.74 * s.low, 0.2, 0.9); else s.near(1, 0.12, 0.16, 0.2, 0.7);
     s.hand(-1, -0.16 + (1 - down) * 0.24, (0.84 - down * 0.52) * s.low, 0.3 + down * 0.2, 0.4);
   },
+  gather: (s, m) => {
+    // A hand feels under the straw of the nest, and brings the egg to the basket.
+    const u = (m.t * 0.3) % 1;
+    const inside = through(u, [0, 0], [0.24, 1], [0.44, 1], [0.7, 0], [1, 0]);
+    const feels = inside > 0.95 ? sin(m.t * 6) * 0.02 : 0;
+    const nest = min(1.12 / m.scale, s.rig.hip + 0.62);
+    idle(s, { ...m, t: m.t * 0.4 });
+    s.sink(0.02).lean([0.05, inside * 0.1, 0], [0.1 + inside * 0.16, inside * 0.22, 0], [0.12 + (1 - inside) * 0.2, (1 - inside) * 0.3, 0]);
+    s.holdNear(0.22 * s.small, 0.12, 0.14, 0, 0, -0.08).near(1, 0.35, 0.12, 0.24, 1);
+    s.hand(-1, -0.06 + (1 - inside) * 0.18 + feels, s.rig.hip + 0.16 + (nest - s.rig.hip - 0.16) * inside, 0.24 + inside * 0.26, 0.6);
+  },
+  milk: (s, m) => {
+    // On the low stool, with the pail at the feet and the head against the cow.
+    seated(s, { ...m, seat: 0.36 / m.scale }, 0.1);
+    const pull = sin(m.t * 5.2);
+    for (const side of [-1, 1] as const) s.step(side, 0.2, 0.34 * s.low, 0, 0.1);
+    s.lean([0.16], [0.26, sin(m.t * 0.3) * 0.05, 0], [0.06, 0.3 + sin(m.t * 0.23) * 0.12, 0.1]);
+    s.hold(0, 0.35 / m.scale, 0.5 / m.scale);
+    for (const side of [-1, 1] as const) s.hand(side, side * 0.065 / m.scale, (0.53 + side * pull * 0.035) / m.scale, 0.55 / m.scale, 0.45);
+  },
   water: (s, m) => {
     const u = sin(m.t * 0.7);
     idle(s, m);
@@ -242,6 +264,9 @@ export const GESTURES: Readonly<Record<Gesture, (s: Stance, m: Moment) => void>>
     s.stand().sink(0.46 * s.low, -0.13).step(-1, 0.15, 0.04, 0.03, 0.35).step(1, 0.15, 0.13).knees(0.35).lean([0.3], [0.22, sin(m.t * 0.5) * 0.15, 0], [-0.2, sin(m.t * 0.4) * 0.3, 0]);
     s.near(-1, 0.08, 0.02 + sin(m.t * 2) * 0.03, 0.42, 0.6).near(1, 0.1, 0.02 - sin(m.t * 2) * 0.03, 0.42, 0.6).inHand(-1, 0.4);
   },
+
+  // Green corn.
+  ...pamonhaGestures({ seated, idle, stir: (s, m) => GESTURES.reach(s, m) }),
 
   // Rest and talk.
   sit: (s, m) => {

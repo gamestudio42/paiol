@@ -1,5 +1,5 @@
 import { DAYLIGHT, lightAt, monthOf } from './calendar';
-import { LEATHER, SHOES, STORE, TRADER } from './numbers';
+import { COCONUT, LEATHER, SHOES, STORE, TRADER } from './numbers';
 import { allShod } from './shoes';
 import { amountOf, takeOut, type LotDraft } from './store';
 import type { Barter, Food, Good, Month, Seller, Ware, Year } from './types';
@@ -36,6 +36,7 @@ const homes = (year: Pick<Year, 'families'>): number => 1 + year.families.filter
 
 function isUseful(year: Year, good: Good): boolean {
   if (good === 'salt') return year.goods.salt + TRADER.saltLasts <= TRADER.saltMost;
+  if (good === 'coconut') return year.goods.coconut < COCONUT.most / 2;
   if (good === 'leather') return year.goods.leather + LEATHER.bale <= LEATHER.most && year.families.some((f) => f.house && f.trade === 'shoemaker');
   if (good === 'shoes') return year.shoes.pairs < SHOES.load && !allShod(year) && !year.families.some((f) => f.house && f.trade === 'shoemaker');
   return year.goods[good] < homes(year);
@@ -97,6 +98,7 @@ export function trade(year: Year, wanted: Barter): Year | null {
       lamp: goods.lamp + (takes.includes('lamp') ? 1 : 0),
       salt: goods.salt + (takes.includes('salt') ? TRADER.saltLasts : 0),
       leather: goods.leather + (takes.includes('leather') ? LEATHER.bale : 0),
+      coconut: goods.coconut + (takes.includes('coconut') ? COCONUT.sack : 0),
     },
     [at]: { sold: [...year[at]!.sold, ...gives] },
   };

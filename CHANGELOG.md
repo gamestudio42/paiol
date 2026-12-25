@@ -12,9 +12,13 @@ Como o número anda:
 
 O seu terreno continua valendo.
 
-- **Roça e horta.** Amendoim, cana roxa e abóbora na roça. Na horta, alface, couve, cenoura, berinjela, dois tomates, orégano e coentro, cada um na sua época. E chuchu na latada.
+- **Roça e horta.** Amendoim, cana roxa e abóbora na roça. Na horta, alface, couve, cenoura, berinjela, dois tomates, pimentas, orégano e coentro, cada um na sua época. Chuchu na latada, e cumari na beira da mata.
+- **Ovos e leite.** A criança colhe os ovos, e a avó ou a mãe tira o leite.
+- **Queijo, manteiga e doces.** As casas com vaca fazem um pouco de queijo e manteiga. Tem cocada com o coco do tropeiro, doces de fruta, conservas e potinhos para enfeitar.
+- **Pamonhada.** No fim de fevereiro, com milho verde na roça, os vizinhos fazem pamonha e jantam juntos.
+- **Passarinhos e visitas.** Bem-te-vis e canários cantam pela vila. De dia, aparecem miquinhos ou um casal de seriemas.
+- **Lupinha.** Pare o mouse sobre uma planta e clique para ver o nome.
 - **Despensa com desenhos.** Cada comida guardada tem o seu, e a troca com o tropeiro também.
-- **Passarinhos.** Bem-te-vis e canários soltos pela vila, cada um com o seu canto.
 
 ## Alfa 0.1.0 (25 de dezembro de 2026)
 

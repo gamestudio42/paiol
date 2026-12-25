@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import type { Treat } from '../year/stores';
 import { contactsOf, doorwaysOf, DOOR_X, homeOf, hungOn, kitchenSide, partitionDoor, partitionsOf, poseOf, roomsOf, sizeOf, THINGS } from '@paiol/sim';
 import type { FloorType, PieceId, PlacedPiece, RoomSpace, Side, World } from '@paiol/sim';
 import { createRng } from '../core/random';
@@ -73,10 +74,10 @@ export class HomeView {
   private readonly rotation: number;
 
   /** `settled` families have flowers at the windows and more on the table. */
-  constructor(world: World, readonly id: PieceId, private readonly settled = false, private readonly curtains = false) {
+  constructor(world: World, readonly id: PieceId, private readonly settled = false, private readonly curtains = false, private readonly treats: readonly Treat[] = []) {
     const piece = world.pieces[id]!;
     const pose = poseOf(world, id);
-    this.key = HomeView.keyOf(world, id, settled, curtains);
+    this.key = HomeView.keyOf(world, id, settled, curtains, treats);
     this.rotation = pose.rotation;
     this.root.position.set(pose.x, height(pose.x, pose.z), pose.z);
     this.root.rotation.y = pose.rotation;
@@ -87,12 +88,12 @@ export class HomeView {
   }
 
   /** Equal keys look the same inside. */
-  static keyOf(world: World, id: PieceId, settled = false, curtains = false): string {
+  static keyOf(world: World, id: PieceId, settled = false, curtains = false, treats: readonly Treat[] = []): string {
     const piece = world.pieces[id]!;
     const pose = poseOf(world, id);
     const at = `${pose.x.toFixed(3)} ${pose.z.toFixed(3)} ${pose.rotation.toFixed(3)}`;
     if (piece.type === 'porch') return `${at} ${sizeOf(piece).width} ${porchDoor(world, piece)} ${piece.spot.on === 'wall' ? homeOf(world, piece.spot.host).outside.trim : ''} ${coverOf(world, piece)}`;
-    return JSON.stringify([at, settled, curtains, sizeOf(piece), homeOf(world, id), facesOf(world, piece), doorwaysOf(world, id), roofOf(world, piece), coverOf(world, piece)]);
+    return JSON.stringify([at, settled, curtains, treats, sizeOf(piece), homeOf(world, id), facesOf(world, piece), doorwaysOf(world, id), roofOf(world, piece), coverOf(world, piece)]);
   }
 
   private lid(draw: (b: Builder) => void): void {
@@ -195,7 +196,7 @@ export class HomeView {
           }
           from = stop.to;
         }
-        drawOpenings(b, out, openings, dress.trim, { blooms: this.settled, curtains: this.curtains });
+        drawOpenings(b, out, openings, dress.trim, { blooms: this.settled, curtains: this.curtains, treats: side === 'front' ? this.treats : [] });
         for (const o of openings) innerOpening(b, o, out - THICK, dress.trim);
       });
       // Corner posts go with the walls that meet at them.

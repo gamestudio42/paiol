@@ -79,6 +79,7 @@ export const NEW_PIECES = {
   sacks: { kind: 'charm', width: 1.8, depth: 1.2, styles: 3 },
   barrels: { kind: 'charm', width: 1.7, depth: 1.3 },
   jars: { kind: 'charm', width: 1.5, depth: 1.3 },
+  'jar-table': { kind: 'charm', width: 1.8, depth: 0.9, styles: 2 },
   'bread-table': { kind: 'charm', width: 1.8, depth: 0.9 },
   swing: { kind: 'charm', width: 2.4, depth: 1.6, styles: 2 },
   seesaw: { kind: 'charm', width: 3, depth: 0.7 },
@@ -146,7 +147,7 @@ interface NewThing {
 /** Furniture of the same package. */
 export const NEW_THINGS = {
   'coffee-corner': { width: 0.95, depth: 0.5, layer: 'floor', backed: true },
-  'wall-shelf': { width: 1.2, depth: 0.28, layer: 'hung', backed: true, styles: 3 },
+  'wall-shelf': { width: 1.2, depth: 0.28, layer: 'hung', backed: true, styles: 5 },
   braids: { width: 0.95, depth: 0.22, layer: 'hung', backed: true },
   'dry-herbs': { width: 1.1, depth: 0.24, layer: 'hung', backed: true },
   'dough-trough': { width: 1.1, depth: 0.6, layer: 'floor', backed: true },

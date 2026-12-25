@@ -7,6 +7,7 @@ import { height } from '../world/land';
 import { lookOf, outlineOf } from '../world/looks';
 import { PieceView } from '../world/property';
 import type { Property } from '../world/property';
+import type { Seen } from '../ui/plant-names';
 import { Guides } from './guides';
 import type { Session } from './session';
 import { explain, NAMES, stylesOf } from './words';
@@ -17,6 +18,9 @@ const LIFT = 0.16;
 /** Pixels from the edge of the screen where the view slides, and seconds before it starts. */
 const EDGE = 44;
 const PATIENCE = 0.25;
+/** Seconds of rest over a plant before the pointer turns into a magnifier, and pixels that still count as resting. */
+const CURIOUS = 0.8;
+const STEADY = 4;
 
 interface Carry { id: PieceId; rotation: number; grab: { x: number; y: number; z: number }; /** Follows the button held down, or sticks until a click. */ held: boolean; /** Turning in place by the ring, instead of moving. */ spin?: { from: number; base: number } }
 
@@ -71,6 +75,16 @@ export class Hands {
   private atEdge = 0;
   private hovered: PieceId | null = null;
   private hoverIn = 0;
+  /** How long the pointer has been still, and where. */
+  private still = 0;
+  private stillAt = { x: 0, y: 0 };
+  /** The piece, or the wild bush, that the magnifier is looking at. */
+  private looking = false;
+  private told: string | null = null;
+  /** What plant is under a ray. */
+  plantAt: (ray: THREE.Raycaster) => Seen | null = () => null;
+  /** A plant to put a name on; null takes the tag away. */
+  onTell: (seen: Seen | null) => void = () => {};
   /** Off while the player is inside the house. */
   private asleep = false;
   /** Asked to go inside a building, by a double click. */
@@ -119,6 +133,7 @@ export class Hands {
   sleep(asleep: boolean): void {
     if (asleep) this.rest();
     this.asleep = asleep;
+    this.stopLooking();
     this.hovered = null;
     this.refresh();
   }
@@ -362,6 +377,7 @@ export class Hands {
   private move(e: PointerEvent): void {
     if (this.asleep) return;
     this.aimRay(e);
+    if (Math.hypot(e.clientX - this.stillAt.x, e.clientY - this.stillAt.y) > STEADY) { this.still = 0; this.stillAt = { x: e.clientX, y: e.clientY }; }
     const { press } = this;
     if (!press) return;
     if (!press.moved && Math.hypot(e.clientX - press.x, e.clientY - press.y) > CLICK) {
@@ -414,11 +430,42 @@ export class Hands {
     if (this.drawing) { this.finishDrawing(press.moved, e.shiftKey); return; }
     if (this.carry) { if (this.carry.held || !press.moved) this.putDown(); return; }
     if (press.moved) return;
+    if (this.looking && this.tell()) return;
     if (this.tool) { this.place(e.shiftKey); return; }
     this.hush();
     this.selected = press.on?.id ?? null;
     if (this.selected) this.sounds.pick();
     this.refresh();
+  }
+
+  /** Puts the name on the plant under the magnifier. False when it already has it, so that the next click chooses the piece as always. */
+  private tell(): boolean {
+    this.cast();
+    const seen = this.plantAt(this.ray);
+    if (!seen || seen.key === this.told) { this.stopLooking(); return false; }
+    this.told = seen.key;
+    this.sounds.snap();
+    this.onTell(seen);
+    return true;
+  }
+
+  private stopLooking(): void {
+    this.looking = false;
+    this.told = null;
+    this.still = 0;
+    this.element.classList.remove('looking');
+    this.onTell(null);
+  }
+
+  /** The magnifier comes to who rests over a plant with free hands, and goes when there is no plant any more. */
+  private look(free: boolean): void {
+    if (!this.looking && (!free || this.still < CURIOUS)) return;
+    // A chosen piece is being worked on: there the pointer keeps to its job.
+    const plant = free && (!this.selected || this.hovered !== this.selected) ? this.plantAt(this.ray) : null;
+    if (plant && !this.looking) { this.looking = true; this.element.classList.add('looking'); }
+    else if (!plant && this.looking && !this.press) this.stopLooking();
+    // Nothing here to tell: ask again only after another rest.
+    if (!plant && !this.looking) this.still = -1;
   }
 
   private cancelPress(): void {
@@ -704,6 +751,7 @@ export class Hands {
     if (this.asleep) return;
     if (this.messageFor > 0 && (this.messageFor -= dt) <= 0) { this.message = ''; this.report(); }
     this.slideAtEdge(dt);
+    this.still += dt;
     if ((this.hoverIn -= dt) <= 0) {
       this.hoverIn = 0.09;
       const free = !this.tool && !this.carry && !this.press && this.pointerHere;
@@ -713,6 +761,7 @@ export class Hands {
       this.element.classList.toggle('turning', free && this.overRing(this.ground()));
       const over = free ? this.property.pick(this.ray)?.id ?? null : null;
       if (over !== this.hovered) { if (over) this.onHover(); this.hovered = over; this.dirty = true; }
+      this.look(free && !pulling && !this.orbit.moving);
     }
     // The camera may move under a still pointer, and the knob keeps its size on screen.
     if (this.dirty || ((this.tool || this.carry || this.selected) && this.orbit.moving)) { this.track(); this.report(this.messageFor > 0 && this.message !== ''); }

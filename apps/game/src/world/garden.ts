@@ -100,6 +100,24 @@ export function tendGarden(body: THREE.Object3D, when: number): void {
   }
 }
 
+/** The plant closest to a point of a garden on screen, and how many months later than the first of its bed it is. */
+export function plantNear(body: THREE.Object3D, at: THREE.Vector3): { plant: GardenPlant; late: number; at: THREE.Vector3 } | null {
+  const here = body.worldToLocal(at.clone());
+  let best: { plant: GardenPlant; late: number; at: THREE.Vector3 } | null = null;
+  let closest = 0.62;
+  for (const child of body.children) {
+    const own = child.userData.tended as Tended | undefined;
+    for (const [x, z, , , , along] of own?.follows === 'size' ? own.spots : []) {
+      const away = Math.hypot(x - here.x, z - here.z);
+      if (away >= closest) continue;
+      closest = away;
+      best = { plant: own!.plant, late: along * APART, at: new THREE.Vector3(x, 0.75, z) };
+    }
+  }
+  if (best) body.localToWorld(best.at);
+  return best;
+}
+
 /** The garden inside any outline: beds, plants, a low picket fence that closes itself and a gate at side `gate`. The sides in `open` are closed by another fence, up to `reach`. */
 export function buildGarden(outline: readonly Point[], gate: number, reach: readonly Point[] = outline, open: readonly number[] = []): THREE.Object3D[] {
   const b = new Builder(createRng(2025));

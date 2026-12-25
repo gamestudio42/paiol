@@ -34,10 +34,11 @@ const RAINS_AT: Readonly<Record<Part, number>> = {
   night: 0.8,
 };
 
-/** It never rains on a feast: Christmas Eve, Reis, São João and the quermesse of any patron. */
+/** It never rains on a feast: Christmas Eve, Reis, São João and the quermesse of any patron, nor on the green corn of February. */
 const FEAST_SKIES: Readonly<Partial<Record<Month, readonly Part[]>>> = {
   12: ['dusk', 'night'],
   1: ['dawn', 'dusk', 'night'],
+  2: ['afternoon', 'dusk'],
   6: ['dusk', 'night'],
   7: ['dusk', 'night'],
   8: ['dusk', 'night'],
@@ -82,7 +83,7 @@ export function skiesOf(seed: number, months: number): Sky[] {
   };
   giveSun();
   if (climate.rain >= 0.3 && !skies.some(isWet)) {
-    skies[3] = 'rain';
+    skies[FEAST_SKIES[month]?.includes('afternoon') ? 2 : 3] = 'rain';
     giveSun();
   }
   return skies;

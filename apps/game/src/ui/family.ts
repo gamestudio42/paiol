@@ -28,15 +28,18 @@ const pieceFor = (wish: WishId): PieceType | null => (wish in HOW ? null : wish 
 /** What stands for the wish in a small picture. */
 export const pictureFor = (wish: WishId): string => pieceFor(wish) ?? (wish === 'full-paiol' ? 'paiol' : wish === 'plentiful-table' ? 'table' : 'pottery');
 
-const FEMININE: readonly string[] = ['house', 'porch', 'outdoor-kitchen', 'garden', 'mango-tree', 'field', 'orange-tree', 'banana', 'fence', 'bonfire', 'chapel', 'privy', 'sweet-kitchen', 'dairy', 'carpentry', 'big-tree', 'spout', 'pottery', 'store', 'smithy', 'shoe-shop', 'village-chapel', 'church', 'feast-bonfire', 'yard-table', 'yard-hammock', 'town-house', 'school', 'bakery', 'apothecary', 'market-stall', 'hand-pump', 'pumpkin-vine'];
+const FEMININE: readonly string[] = ['house', 'porch', 'outdoor-kitchen', 'garden', 'mango-tree', 'field', 'orange-tree', 'banana', 'fence', 'bonfire', 'chapel', 'privy', 'sweet-kitchen', 'dairy', 'carpentry', 'big-tree', 'spout', 'pottery', 'store', 'smithy', 'shoe-shop', 'village-chapel', 'church', 'feast-bonfire', 'yard-table', 'yard-hammock', 'town-house', 'school', 'bakery', 'apothecary', 'market-stall', 'hand-pump', 'pumpkin-vine', 'jar-table'];
 const PLURAL: readonly string[] = ['flowers', 'food-stall', 'sweet-stall', 'stumps'];
 function placeName(type: PieceType, onWay: boolean): string {
   if (type === 'house' || type === 'room') return onWay ? 'voltando para casa' : 'em casa';
   const article = `${FEMININE.includes(type) || type === 'flowers' || type === 'food-stall' ? 'a' : 'o'}${PLURAL.includes(type) ? 's' : ''}`;
   return `${onWay ? `indo para ${article}` : `n${article}`} ${NAMES[type].toLowerCase()}`;
 }
+/** At the green corn with the neighbours. */
+const AT_PAMONHADA: Partial<Record<Chore, string>> = { husk: 'descascando milho', grate: 'ralando milho', tie: 'amarrando pamonha', stir: 'cuidando do tacho', eat: 'comendo pamonha', 'sit-eat': 'comendo pamonha', squat: 'cuidando do fogo' };
 function doingName({ chore, type, onWay }: Doing): string {
   if (chore === 'away') return 'fora';
+  if (chore && AT_PAMONHADA[chore]) return onWay ? 'indo para a pamonhada' : AT_PAMONHADA[chore];
   if (chore === 'lie' && !onWay) return 'dormindo';
   return type ? placeName(type, onWay) : 'passeando';
 }

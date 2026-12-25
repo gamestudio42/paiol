@@ -1,13 +1,15 @@
 import { churchFrom, giftOf, isPatron, raise } from './church';
-import { makeFood } from './crafts';
+import { makeAtHome, makeFood, type Batch } from './crafts';
 import { hasTrade, householdsOf, improved, newOffers, NEWCOMERS, nextWish, yearFor } from './families';
 import { DAYLIGHT, farmYearOf, monthOf } from './calendar';
 import { feastAt, nextTurn } from './feasts';
-import { growField, newField, pull, startStage, turnYear, workField, type FieldDraft } from './field';
+import { ripeInGarden } from './garden';
+import { growField, newField, pull, startStage, turnYear, workField, yieldOf, type FieldDraft } from './field';
 import {
   CROPS,
   FIELD_BASKET,
   CHURCH,
+  COCONUT,
   CRAFTS,
   DAYS_PER_MONTH,
   EGGS_PER_COOP,
@@ -15,6 +17,8 @@ import {
   GARDEN_PER_AREA,
   HEAP,
   MILK_PER_AREA,
+  PAMONHADA,
+  PEPPERS,
   PIGS,
   SECONDS_PER_MONTH,
   SUPPLIES,
@@ -22,6 +26,7 @@ import {
   TREES,
   VILLAGE,
 } from './numbers';
+import { greenEars, pamonhadaAt } from './pamonhada';
 import { dayRoutine, fieldAtWork, mutiraoAt, workDone } from './routine';
 import {
   age,
@@ -88,6 +93,7 @@ export function createYear(family: Family = FIRST_FAMILY, seed = 1): Year {
     meals: NO_MEALS,
     lastMeals: null,
     made: [],
+    jars: [],
     wishes: [],
     granted: [],
     feast: null,
@@ -97,7 +103,7 @@ export function createYear(family: Family = FIRST_FAMILY, seed = 1): Year {
     standing: 'new',
     offers: [],
     families: [],
-    goods: { coins: TRADER.purse, iron: 0, cloth: 0, lamp: 0, salt: 0, leather: 0 },
+    goods: { coins: TRADER.purse, iron: 0, cloth: 0, lamp: 0, salt: 0, leather: 0, coconut: COCONUT.cart },
     trader: null,
     store: null,
     church: churchFrom(false),
@@ -310,14 +316,19 @@ function liveDay(draft: Draft, given: Farm, events: YearEvent[]): void {
   workDay(draft, farm, events);
   for (const field of fields) growField(field);
   for (const { type, area } of farm.pieces) {
-    if (type === 'garden') store(draft.lots, farm, 'greens', area * GARDEN_PER_AREA);
+    if (type === 'garden') {
+      store(draft.lots, farm, 'greens', area * GARDEN_PER_AREA);
+      if (hasPeppers(draft)) store(draft.lots, farm, 'pepper', PEPPERS.garden);
+    }
     if (type === 'pasture') store(draft.lots, farm, 'milk', area * MILK_PER_AREA);
     if (type === 'coop') store(draft.lots, farm, 'eggs', EGGS_PER_COOP);
     const tree = TREES[type];
     if (tree?.bears.includes(month)) store(draft.lots, farm, tree.fruit, tree.perDay);
   }
+  if (PEPPERS.months.includes(month) && farm.pieces.some((p) => p.type === 'house')) store(draft.lots, farm, 'pepper', PEPPERS.wild);
   noticeFull(draft, farm, events);
   craftDay(draft, farm, events);
+  pamonhadaDay(draft, farm, events);
   haveMeals(draft, fields);
   useOld(draft, farm, age(draft.lots, farm, draft.goods.salt > 0));
 
@@ -325,6 +336,9 @@ function liveDay(draft: Draft, given: Farm, events: YearEvent[]): void {
   for (const field of fields) start(draft, field, events);
   notice(draft, farm, events);
 }
+
+const hasPeppers = ({ months, days }: Pick<Year, 'months' | 'days'>): boolean =>
+  ripeInGarden(monthOf(months) - 1 + days / DAYS_PER_MONTH).some((plant) => plant === 'chili' || plant === 'goat-pepper');
 
 function workDay(draft: Draft, farm: Farm, events: YearEvent[]): void {
   const homes = householdsOf(draft, farm).map((home) => {
@@ -375,14 +389,42 @@ function craftDay(draft: Draft, farm: Farm, events: YearEvent[]): void {
   for (const { id, type } of farm.pieces) {
     const craft = CRAFTS[type];
     if (!craft || !(craft.alone || hands.has(id))) continue;
-    const food = makeFood(draft, farm, type);
-    if (!food) continue;
-    if (!draft.made.includes(food)) {
-      draft.made = [...draft.made, food];
-      events.push({ kind: 'first-made', food });
-    }
+    const batch = makeFood(draft, farm, type);
+    if (!batch) continue;
+    tell(draft, batch, events);
     if (type === 'smokehouse' && draft.days === craft.days![0]) events.push({ kind: 'pig-day' });
   }
+  for (const batch of makeAtHome(draft, farm, householdsOf(draft, farm))) tell(draft, batch, events);
+}
+
+/** The first of each thing is news, and so is the first jar of each kind. */
+function tell(draft: Draft, { food, jars }: Batch, events: YearEvent[]): void {
+  const isFirst = !draft.made.includes(food);
+  if (isFirst) {
+    draft.made = [...draft.made, food];
+    events.push({ kind: 'first-made', food });
+  }
+  for (const jar of jars) {
+    // The first pot of sweets already has its own news.
+    if (!isFirst && !draft.jars.includes(jar)) events.push({ kind: 'first-jar', jar });
+    if (draft.jars[0] !== jar) draft.jars = [jar, ...draft.jars.filter((j) => j !== jar)];
+  }
+}
+
+/** A few rows of green ears turn into pamonha, by as many hands as came. */
+function pamonhadaDay(draft: Draft, farm: Farm, events: YearEvent[]): void {
+  const party = pamonhadaAt(draft, farm);
+  const field = party && draft.fields[party.field];
+  if (!field) return;
+  if (draft.days === PAMONHADA.days[0]) events.push({ kind: 'pamonhada', house: party.house });
+  const hands = householdsOf(draft, farm).flatMap((h) => dayRoutine(yearFor(draft, h), h.farm)).filter((a) => a.task === 'pamonhada').length;
+  const ears = greenEars(field, hands);
+  if (ears <= 0) return;
+  field.sown *= 1 - ears / yieldOf(field);
+  store(draft.lots, farm, 'pamonha', ears);
+  if (draft.made.includes('pamonha')) return;
+  draft.made = [...draft.made, 'pamonha'];
+  events.push({ kind: 'first-made', food: 'pamonha' });
 }
 
 function noticeFull(draft: Draft, farm: Farm, events: YearEvent[]): void {

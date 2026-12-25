@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { BLUE, BRASS, CLAY, CLOTH, CORN, DARK_WOOD, EARTH, FOAM, FRESH, INSIDE, IRON, LINEN, MOSS, OLD_WOOD, OCHRE, STEEL, STONE, STRAW, TILE, TIN, WATER, WOOD } from './colors';
-import { around, barrel, basket, blade, blossom, boards, bush, disc, gable, heap, jar, legs, ring, sack, sheet, stones, table, TAU, wheel } from './shapes';
+import { preserve, around, barrel, basket, blade, blossom, boards, bush, disc, gable, heap, jar, legs, ring, sack, sheet, stones, table, TAU, wheel } from './shapes';
 import type { Brush, Piece, Vec3 } from './types';
 
 const one = (draw: (b: Brush) => void): (() => { draw: (b: Brush) => void }[]) => () => [{ draw }];
@@ -503,8 +503,30 @@ const breadTable: Piece = {
   }),
 };
 
+/** Inside, bits and cap: pumpkin, guava, fig, orange, milk; then chilies, goat peppers, cumari, chayote and mixed greens. */
+const KEPT = [
+  [['#e8842a', '#f3a84e'], ['#b83246', '#cf4a58'], ['#6f8f3a', '#5a3a5c'], ['#f0a02c', '#f7c86a'], ['#c98a4e', '#e0ac74']],
+  [['#c9d9a0', '#d9271f'], ['#d9e0a0', '#f7c62e'], ['#d6dca4', '#f07a24'], ['#cfe39a', '#8fbf57'], ['#c2d68a', '#f0842a']],
+] as const;
+const CAPS = ['#d8463b', '#f0c23b', '#1c8a7a', '#e2476a', '#3f6fb0'] as const;
+const jarTable: Piece = {
+  name: 'Mesa de potinhos', group: 'yard', kind: 'charm', width: 1.8, depth: 0.9, styles: ['Doces', 'Pimentas e conservas'],
+  parts: ({ style }) => [{ draw: (b) => {
+    const kinds = KEPT[style ? 1 : 0];
+    table(b, 0, 0, 1.6, 0.7, 0.72);
+    b.box(1.62, 0.012, 0.74, CLOTH[style ? 1 : 3]!, 0, 0.726, 0, 0.02).box(1.62, 0.2, 0.012, CLOTH[style ? 1 : 3]!, 0, 0.63, 0.37, 0.02);
+    for (let i = 0; i < 11; i++) b.ball(0.036, i % 2 ? '#e2476a' : '#1c8a7a', -0.74 + i * 0.148, 0.62, 0.376, [1, 1, 0.2], 0, 0.02);
+    b.box(1.3, 0.14, 0.22, WOOD[1], 0, 0.8, -0.2);
+    for (let i = 0; i < 6; i++) { const [inside, bits] = kinds[i % 5]!; preserve(b, -0.54 + i * 0.216, 0.87, -0.2, 0.078, inside, CAPS[(i * 2) % 5]!, bits); }
+    for (let i = 0; i < 5; i++) { const [inside, bits] = kinds[(i + 2) % 5]!; preserve(b, -0.62 + i * 0.2, 0.73, 0.13 + (i % 2) * 0.09, 0.066, inside, CAPS[(i * 3 + 1) % 5]!, bits); }
+    if (style) { basket(b, 0.56, 0.73, 0.14, 0.15); heap(b, 0.56, 0.87, 0.14, 0.12, 0.04, 14, ['#d9271f', '#e8752c', '#f7c62e'], [0.8, 0.8, 1.5]); }
+    else { disc(b, 0.17, 0.02, '#f6efe0', 0.56, 0.745, 0.14, 14); for (let i = 0; i < 6; i++) b.box(0.085, 0.045, 0.06, ['#b83246', '#e8842a', '#a8642e'][i % 3]!, 0.56 + Math.cos(i * 1.05) * 0.09, 0.78, 0.14 + Math.sin(i * 1.05) * 0.09, 0.05); }
+  } }],
+  spots: [{ x: 0, z: 0.8, turn: FRONT, chore: 'reach' }],
+};
+
 export const YARD = {
   mortar, woodpile, 'chopping-block': choppingBlock, grindstone, 'wash-trough': washStand, 'rain-barrel': rainBarrel, trough, 'salt-lick': saltLick, haystack, beehives, scarecrow, wheelbarrow, doghouse, nests, compost, 'tool-rack': toolRack, 'drying-mat': dryingMat, 'cane-mill': caneMill,
-  harvest, pumpkins, sacks, barrels, jars, 'bread-table': breadTable,
+  harvest, pumpkins, sacks, barrels, jars, 'jar-table': jarTable, 'bread-table': breadTable,
   swing, seesaw, 'yard-table': picnicTable, 'yard-hammock': yardHammock, stumps, kiosk, 'yard-lamp': lampPost, 'hitching-post': hitchingPost, 'cart-wheel': cartWheel, pond, footbridge,
 } as const satisfies Record<string, Piece>;

@@ -1,5 +1,5 @@
 import { CHURCH_PARTS, clearingsFor, coinsAfter, CRAFTS, CROPS, dateOf, GARDEN_PLANTS, ripeInGarden, SECONDS_PER_MONTH, dealsOf, feastMonth, ideaOf, idleReason, isShod, LEATHER, leatherIdle, monthOf, NEWCOMERS, parishOf, partNow, PATRONS, raisedOf, seasonOf, stockOf, traderMonths, TRADER, TRADES, weatherOf } from '@paiol/ano';
-import type { Barter, ChurchPart, Crop, Farm, Field, Food, GardenPlant, Good, MadeFood, Month, Patron, Plan, Seller, Standing, Turn, Ware, WishId, Year, YearEvent } from '@paiol/ano';
+import type { Barter, ChurchPart, Crop, Farm, Field, Food, GardenPlant, Good, Jar, MadeFood, Month, Patron, Plan, Seller, Standing, Turn, Ware, WishId, Year, YearEvent } from '@paiol/ano';
 import { CLEARINGS } from '../world/clearings';
 import { NAMES } from '../build/words';
 import { TRADE_NAMES } from '../year/newcomers';
@@ -12,11 +12,11 @@ const MONTHS: Record<Month, string> = { 1: 'Janeiro', 2: 'Fevereiro', 3: 'Março
 const SPEED_NAMES: Record<Speed, [string, string]> = { 0: ['❚❚', 'Parar o tempo'], 1: ['▶', 'Tempo normal'], 4: ['▶▶', 'Tempo rápido'] };
 const HOUR_NAMES: Record<Hour, string> = { month: 'Do mês', dawn: 'Amanhecer', day: 'Dia', dusk: 'Entardecer', night: 'Noite' };
 const SKY_NAMES: Record<SkyChoice, string> = { month: 'Do mês', clear: 'Limpo', cloudy: 'Nublado', rain: 'Chuva' };
-const FOODS: Record<Food, string> = { corn: 'Milho', beans: 'Feijão', peanut: 'Amendoim', cane: 'Cana', pumpkin: 'Abóbora', cassava: 'Mandioca', greens: 'Verdura', chayote: 'Chuchu', mango: 'Manga', orange: 'Laranja', banana: 'Banana', milk: 'Leite', eggs: 'Ovos', flour: 'Farinha', sausage: 'Linguiça e toucinho', jerky: 'Carne de sol', cheese: 'Queijo', sweets: 'Doces', coffee: 'Café', meat: 'Carne fresca' };
+const FOODS: Record<Food, string> = { corn: 'Milho', beans: 'Feijão', peanut: 'Amendoim', cane: 'Cana', pumpkin: 'Abóbora', cassava: 'Mandioca', greens: 'Verdura', chayote: 'Chuchu', mango: 'Manga', orange: 'Laranja', banana: 'Banana', guava: 'Goiaba', fig: 'Figo', pepper: 'Pimenta', milk: 'Leite', eggs: 'Ovos', flour: 'Farinha', sausage: 'Linguiça e toucinho', jerky: 'Carne de sol', cheese: 'Queijo', sweets: 'Doces', coffee: 'Café', meat: 'Carne fresca', butter: 'Manteiga', cocada: 'Cocada', preserves: 'Conservas', pamonha: 'Pamonha' };
 /** The first batch, in the words of whoever made it. */
-const GREENS: Record<GardenPlant, string> = { lettuce: 'Alface', kale: 'Couve', carrot: 'Cenoura', tomato: 'Tomate', eggplant: 'Berinjela', 'cherry-tomato': 'Tomate cereja', oregano: 'Orégano', coriander: 'Coentro' };
+export const GREENS: Record<GardenPlant, string> = { lettuce: 'Alface', kale: 'Couve', carrot: 'Cenoura', tomato: 'Tomate', eggplant: 'Berinjela', 'cherry-tomato': 'Tomate cereja', oregano: 'Orégano', coriander: 'Coentro', chili: 'Dedo-de-moça', 'goat-pepper': 'Pimenta-de-cheiro' };
 /** The stitched pictures of `foods.webp`, seven to a row. */
-const PICTURED: readonly (Food | Good | 'coins' | 'shoes' | GardenPlant)[] = ['corn', 'beans', 'peanut', 'cane', 'pumpkin', 'cassava', 'greens', 'chayote', 'mango', 'orange', 'banana', 'milk', 'eggs', 'flour', 'sausage', 'jerky', 'cheese', 'sweets', 'coffee', 'meat', 'coins', 'salt', 'leather', 'shoes', 'iron', 'cloth', 'lamp', 'lettuce', 'kale', 'carrot', 'tomato', 'eggplant', 'cherry-tomato', 'oregano', 'coriander'];
+const PICTURED: readonly (Food | Good | 'coins' | 'shoes' | GardenPlant | 'cumari')[] = ['corn', 'beans', 'peanut', 'cane', 'pumpkin', 'cassava', 'greens', 'chayote', 'mango', 'orange', 'banana', 'milk', 'eggs', 'flour', 'sausage', 'jerky', 'cheese', 'sweets', 'coffee', 'meat', 'coins', 'salt', 'leather', 'shoes', 'iron', 'cloth', 'lamp', 'lettuce', 'kale', 'carrot', 'tomato', 'eggplant', 'cherry-tomato', 'oregano', 'coriander', 'butter', 'guava', 'fig', 'pepper', 'cocada', 'preserves', 'coconut', 'chili', 'goat-pepper', 'cumari', 'pamonha'];
 function pictureOf(thing: (typeof PICTURED)[number]): HTMLElement {
   const picture = Object.assign(document.createElement('i'), { className: 'th' });
   const at = PICTURED.indexOf(thing);
@@ -30,8 +30,10 @@ function keptThing(thing: (typeof PICTURED)[number], name: string, amount: strin
   tile.append(pictureOf(thing), Object.assign(document.createElement('dt'), { textContent: name }), Object.assign(document.createElement('dd'), { textContent: amount }));
   return tile;
 }
-const FIRSTS: Record<MadeFood, string> = { flour: 'A primeira farinha do monjolo', sausage: 'A primeira linguiça no fumeiro', jerky: 'A primeira carne de sol', cheese: 'O primeiro queijo', sweets: 'O primeiro tacho de doce', coffee: 'O primeiro café torrado aqui', meat: 'Carne fresca no balcão do açougue' };
-const TURNS: Record<Turn, string> = { corn: 'Milho', beans: 'Feijão', peanut: 'Amendoim', cane: 'Cana roxa', pumpkin: 'Abóbora', cassava: 'Mandioca', rest: 'Descanso' };
+const FIRSTS: Record<MadeFood, string> = { flour: 'A primeira farinha do monjolo', sausage: 'A primeira linguiça no fumeiro', jerky: 'A primeira carne de sol', cheese: 'O primeiro queijo', sweets: 'O primeiro tacho de doce', coffee: 'O primeiro café torrado aqui', meat: 'Carne fresca no balcão do açougue', butter: 'A primeira manteiga batida em casa', cocada: 'A primeira cocada', preserves: 'A primeira conserva', pamonha: 'A primeira pamonha saiu do tacho' };
+/** What is inside a jar on the shelf. */
+const JARS: Record<Jar, string> = { pumpkin: 'doce de abóbora', fig: 'doce de figo', guava: 'goiabada', orange: 'doce de laranja', banana: 'bananada', mango: 'doce de manga', peanut: 'pé de moleque', cane: 'melado', pepper: 'pimenta curtida', chayote: 'chuchu em conserva', greens: 'legumes em conserva' };
+export const TURNS: Record<Turn, string> = { corn: 'Milho', beans: 'Feijão', peanut: 'Amendoim', cane: 'Cana roxa', pumpkin: 'Abóbora', cassava: 'Mandioca', rest: 'Descanso' };
 const WISHES: Partial<Record<WishId, string>> = {
   garden: 'Uma horta perto de casa', coop: 'Galinhas no terreiro', field: 'Uma roça para plantar', porch: 'Uma varanda para o fim da tarde', paiol: 'Um paiol para guardar o milho', bonfire: 'Uma fogueira para São João',
   'shady-bench': 'Um banco na sombra da mangueira', 'mango-tree': 'Um pé de manga', 'orange-tree': 'Um pé de laranja', banana: 'Umas bananeiras', pigsty: 'Um chiqueiro', pasture: 'Um pasto com vaca', dovecote: 'Um pombal', shed: 'Um rancho para as ferramentas',
@@ -57,6 +59,7 @@ const GOODS: Record<Good, readonly [string, string]> = {
   salt: ['Saco de sal', `Queijo e carne duram o dobro, ${TRADER.saltLasts} meses`],
   leather: ['Couro', `Dá para uns ${LEATHER.bale} pares de sapato`],
   shoes: ['Cinco pares de sapato', 'Calçam uma família inteira'],
+  coconut: ['Saco de coco', 'Dá para umas boas cocadas'],
 };
 /** Each part of the church: its name, what they are doing, and the news when it is ready. */
 const PARTS: Record<ChurchPart, readonly [string, string, string]> = {
@@ -73,7 +76,7 @@ const SAINTS: Record<Patron, string> = { sebastian: 'São Sebastião', anthony: 
 const coinsOf = (n: number): string => `${n} ${n === 1 ? 'moeda' : 'moedas'}`;
 /** What they say in the store about the month that comes. */
 const RUMOURS: Record<Month, string> = {
-  1: 'vem Dia de Reis e depois o feijão', 2: 'dá para plantar mais um feijão', 3: 'o milho vai estar no ponto', 4: 'o tropeiro passa por aqui', 5: 'esfria, e é tempo de porco e de café', 6: 'tem fogueira de São João', 7: 'é tempo de lenha e de linguiça', 8: 'o tropeiro volta, e é tempo de queijo', 9: 'a laranjeira floresce', 10: 'a chuva volta, e é hora de plantar', 11: 'o tropeiro chega antes das águas grandes', 12: 'a folia sai cantando',
+  1: 'vem Dia de Reis e depois o feijão', 2: 'o milho está verde, e é tempo de pamonha', 3: 'o milho vai estar no ponto', 4: 'o tropeiro passa por aqui', 5: 'esfria, e é tempo de porco e de café', 6: 'tem fogueira de São João', 7: 'é tempo de lenha e de linguiça', 8: 'o tropeiro volta, e é tempo de queijo', 9: 'a laranjeira floresce', 10: 'a chuva volta, e é hora de plantar', 11: 'o tropeiro chega antes das águas grandes', 12: 'a folia sai cantando',
 };
 export function rumourOf(year: Year, farm: Farm): string {
   const next = ((monthOf(year.months) % 12) + 1) as Month;
@@ -98,6 +101,7 @@ export function newsOf(event: YearEvent): string | null {
     case 'ripe': return `${TURNS[event.crop]} no ponto de colher`;
     case 'harvested': return `${TURNS[event.crop]} colhid${endOf(event.crop)}: ${plural(event.amount)}`;
     case 'first-made': return FIRSTS[event.food];
+    case 'first-jar': return `Potinho novo na prateleira: ${JARS[event.jar]}`;
     case 'pig-day': return 'Dia do porco: todo mundo ajuda';
     case 'paiol-full': return 'O paiol está cheio';
     case 'wish': return null;
@@ -117,6 +121,7 @@ export function newsOf(event: YearEvent): string | null {
     case 'founded': return 'O chão da igreja está marcado';
     case 'raised': return PARTS[event.part][2];
     case 'church-day': return 'Mutirão na igreja';
+    case 'pamonhada': return 'Pamonhada: os vizinhos se juntaram para descascar e ralar milho verde';
     case 'mutirao': return 'Mutirão: os vizinhos vieram ajudar na colheita';
   }
 }
@@ -519,11 +524,12 @@ export function createCalendar(root: HTMLElement, panels: Panels, actions: Calen
       const ripe = farm.pieces.some((p) => p.type === 'garden') ? ripeInGarden(date.month - 1 + year.seconds / SECONDS_PER_MONTH) : [];
       get('ripe').hidden = !ripe.length;
       get('ripe').replaceChildren(Object.assign(document.createElement('span'), { textContent: 'No ponto na horta' }), ...GARDEN_PLANTS.filter((plant) => ripe.includes(plant)).map((plant) => Object.assign(pictureOf(plant), { title: GREENS[plant] })));
-      const { coins, salt, leather } = year.goods;
+      const { coins, salt, leather, coconut } = year.goods;
       const { pairs } = year.shoes;
       const inBox = [
         ...(coins ? [keptThing('coins', coins === 1 ? 'moeda' : 'moedas', String(coins))] : []),
         ...(salt ? [keptThing('salt', `${salt === 1 ? 'mês' : 'meses'} de sal`, String(salt))] : []),
+        ...(coconut >= 1 ? [keptThing('coconut', coconut < 2 ? 'coco' : 'cocos', String(Math.floor(coconut)))] : []),
         ...(leather >= 1 ? [keptThing('leather', `couro para ${leather < 2 ? 'par' : 'pares'}`, String(Math.floor(leather)))] : []),
         ...(pairs >= 1 ? [keptThing('shoes', `${pairs < 2 ? 'par' : 'pares'} de sapatos`, String(Math.floor(pairs)))] : []),
       ];

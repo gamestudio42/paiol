@@ -55,6 +55,28 @@ function eggplant(): GardenShape[] {
   return [size(plant), ripe(fruit)];
 }
 
+/** A pepper bush: small leaves, and the fruit standing up or hanging among them. */
+export function pepperBush(seed: number, leaves: readonly string[], fruit: Plant): GardenShape[] {
+  const bush = [[0, 0.44, 0, 0.24, 0.8], [0.13, 0.36, 0.09, 0.16, 0.85], [-0.12, 0.37, -0.09, 0.16, 0.85]] as const;
+  const plant = new Plant(seed).limb([0, -0.05, 0], [0, 0.4, 0], 0.022, 0.016, 5, '#6b8a48');
+  plant.core(bush, 0, '#3f7a34', 0.7, 1).leaves(bush, 800, 0.13, leaves, 0, 0.5);
+  return [size(plant), ripe(fruit)];
+}
+function chilies(): Plant {
+  const fruit = new Plant(72);
+  for (let i = 0; i < 13; i++) {
+    const [a, y] = [i * 2.4, 0.3 + (i % 5) * 0.06];
+    const [x, z] = [Math.cos(a) * 0.27, Math.sin(a) * 0.27];
+    const red = i % 5 === 4 ? '#e8752c' : i % 2 ? '#d9271f' : '#e63a26';
+    fruit.limb([x, y + 0.05, z], [x * 1.12, y - 0.13, z * 1.12], 0.026, 0.005, 5, red, 1);
+  }
+  return fruit;
+}
+function goatPeppers(): Plant {
+  const points = (from: number): [number, number, number][] => Array.from({ length: 9 }, (_, i) => [Math.cos((i + from) * 2.4) * 0.27, 0.28 + ((i + from) % 6) * 0.055, Math.sin((i + from) * 2.4) * 0.27]);
+  return new Plant(73).fruit(points(0), 0.042, ['#f7c62e', '#ffd84e'], 1).fruit(points(9), 0.04, ['#f2a02c', '#f7c62e'], 1);
+}
+
 function herb(seed: number, lobes: readonly (readonly [number, number, number, number, number])[], leaf: number, colors: readonly string[], dark: string): Plant {
   return new Plant(seed).core(lobes, 0, dark, 0.85, 0.6, 0.75).leaves(lobes, 420, leaf, colors, 0, 0.35);
 }
@@ -78,6 +100,8 @@ const MAKE: Readonly<Record<GardenPlant, () => GardenKind>> = {
   tomato: () => ({ gap: 0.6, lines: 1, shapes: onCane(8, ['#4f9238', '#5a9d3d'], bunches(9, 1, 0.09, ['#e0402c', '#d8342b', '#e85a30', '#9db848'], 0.17), 5) }),
   eggplant: () => ({ gap: 0.66, lines: 1, shapes: eggplant() }),
   'cherry-tomato': () => ({ gap: 0.55, lines: 1, shapes: onCane(18, ['#62a548', '#73b355'], bunches(11, 5, 0.036, ['#ee4a2c', '#f2662e', '#f59a2e'], 0.2), 4) }),
+  chili: () => ({ gap: 0.6, lines: 1, shapes: pepperBush(70, ['#5a9d3d', '#6cb048', '#4a8a3a'], chilies()) }),
+  'goat-pepper': () => ({ gap: 0.6, lines: 1, shapes: pepperBush(71, ['#6cae44', '#7fbe50', '#5a9d3d'], goatPeppers()) }),
   oregano: () => ({ gap: 0.36, lines: 2, shapes: [size(herb(65, [[0, 0.1, 0, 0.16, 0.8], [0.1, 0.08, 0.05, 0.11, 0.8], [-0.09, 0.09, -0.06, 0.11, 0.9]], 0.06, ['#7f9f5c', '#8fae6a', '#6d8f4e'], '#5c7a42')), ripe(new Plant(66).fruit(Array.from({ length: 9 }, (_, i): [number, number, number] => [Math.cos(i * 2.4) * 0.045 * Math.sqrt(i), 0.25 - i * 0.008, Math.sin(i * 2.4) * 0.045 * Math.sqrt(i)]), 0.02, ['#ead0e4', '#f3e4ee'], 1))] }),
   coriander: () => ({ gap: 0.27, lines: 2, shapes: [size(new Plant(67).fronds(7, 0, 0.13, 0.018, 0.4, 0.1, ['#6db23f']).leaves([[0, 0.25, 0, 0.13, 0.6], [0.07, 0.18, 0.05, 0.09, 0.6]], 700, 0.07, ['#7ec64a', '#93d45c', '#6db23f'], 0, 0.4))] }),
 };

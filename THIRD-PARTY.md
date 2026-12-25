@@ -59,6 +59,8 @@ recorded by Brian Wood: https://github.com/sfzinstruments/karoryfer.black-and-gr
 | noite-seca | [Serrinha do Alambari night frogs](https://freesound.org/s/645706/) | MeliaRoger |
 | bem-te-vi-1 e 2 | [Bichofue](https://freesound.org/s/762877/), Cali, Colômbia | paolacruz84 |
 | canario-1, 2 e 3 | [Chinglo, jilguero y otras en la mañana de Abasto](https://freesound.org/s/791284/), Argentina, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), cut and filtered | Guillermo_de_La_Matera |
+| seriema-1 e 2 | [Seriema](https://freesound.org/s/560319/), Rio Acima, Minas Gerais | saralana |
+| sagui | [Geoffroy's Tamarin, Single](https://freesound.org/s/871018/), a relative of the marmoset | TheKingOfGeeks360 |
 | quero-quero | [quero-quero](https://freesound.org/s/240518/) | filipepin |
 | pomba | [Domestic Dove Coo](https://freesound.org/s/735366/) | haulaway |
 | galo-1 | [galo.wav](https://freesound.org/s/21711/), São Tomé das Letras | matiasromero |

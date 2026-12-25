@@ -44,6 +44,7 @@ html, body { user-select: none; -webkit-user-select: none; margin: 0; height: 10
 #view:active { cursor: grabbing; }
 #view.pulling { cursor: move !important; }
 #view.turning { cursor: ew-resize !important; }
+#view.looking { cursor: url('./cloth/lens.png') 20 20, zoom-in !important; }
 #hud { position: fixed; inset: 0; pointer-events: none; transition: opacity 0.25s; --edge: 28px; }
 #hud.hidden { opacity: 0; }
 #hud.hidden * { pointer-events: none !important; }
@@ -181,8 +182,8 @@ button.li:hover { color: var(--chita); }
 .kept > div { display: flex; flex-direction: column; align-items: center; text-align: center; font-size: 14px; line-height: 1.15; }
 .kept dt { order: 2; }
 .kept dd { order: 1; font-weight: 700; font-size: 17px; color: var(--t); font-variant-numeric: tabular-nums; }
-/* One stitched picture of each thing: seven to a row, five rows. */
-.th { display: block; flex: none; width: 56px; height: 56px; background: var(--img-foods) calc(var(--at) * 100% / 6) calc(var(--row) * 100% / 4) / 700% 500%; }
+/* One stitched picture of each thing: seven to a row, seven rows. */
+.th { display: block; flex: none; width: 56px; height: 56px; background: var(--img-foods) calc(var(--at) * 100% / 6) calc(var(--row) * 100% / 6) / 700% 700%; }
 .ripe { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; margin-top: 10px; font-size: 15px; font-weight: 500; }
 .ripe span { width: 100%; }
 .ripe .th { width: 38px; height: 38px; }
@@ -247,6 +248,14 @@ button.li:hover { color: var(--chita); }
 .sign:hover { background-position-x: -92px; }
 .sign canvas { position: absolute; left: 11px; top: 19px; width: 70px; height: 50px; }
 .inside .signs { display: none; }
+/* A strip of cotton pinned over a plant, with its name. */
+.tag { position: absolute; left: 0; top: 0; padding: 9px 20px 10px; min-width: 96px; text-align: center; color: var(--ink); white-space: nowrap; border-radius: 13px; background: var(--cloth); box-shadow: 0 4px 9px rgb(58 12 28 / 0.38), inset 0 0 0 4px var(--cloth), inset 0 0 0 100px rgb(255 208 74 / 0.16); will-change: transform; }
+.tag::before { content: ''; position: absolute; inset: 4px; border: 2px dashed var(--chita); border-radius: 9px; }
+.tag::after { content: ''; position: absolute; left: 50%; bottom: -8px; width: 16px; height: 9px; margin-left: -8px; background: var(--cloth); clip-path: polygon(0 0, 100% 0, 50% 100%); }
+.tag b { display: block; font: 700 20px/1.1 'Sansita Swashed', serif; color: var(--chita); }
+.tag span { display: block; font-size: 14px; font-weight: 500; line-height: 1.2; }
+.tag span:empty { display: none; }
+.inside .tag { display: none; }
 /* With a piece in hand the signs only watch. */
 .holding .sign { opacity: 0.35; pointer-events: none; }
 

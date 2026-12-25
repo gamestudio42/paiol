@@ -202,6 +202,8 @@ export interface FieldLook {
 /** Everything the player should read on the field itself, without a panel. */
 export function fieldLook(field: Field): FieldLook {
   const { stage, done, growth, sown, soil, weeds, crop } = field;
+  // Corn stays green for the pamonha and dries at the end, all at once.
+  const dries = crop === 'corn' ? 0.92 : 0.75;
   const standing =
     stage === 'sow'
       ? done
@@ -213,7 +215,7 @@ export function fieldLook(field: Field): FieldLook {
   return {
     richness: soil,
     height: crop ? growth * (0.55 + 0.45 * soil) : 0,
-    gold: crop && !CROPS[crop].waits ? clamp((growth - 0.75) / 0.25) : 0,
+    gold: crop && !CROPS[crop].waits ? clamp((growth - dries) / (1 - dries)) : 0,
     dug: stage === 'dig' ? done : stage === 'idle' || stage === 'manure' ? 0 : 1,
     standing,
     weeds,

@@ -14,6 +14,7 @@ Não tem dinheiro para gastar nas peças, prazo nem fim de jogo. Dá para jogar 
 - [O ano na roça](#o-ano-na-roça)
 - [Roça e terra](#roça-e-terra)
 - [Comida e despensa](#comida-e-despensa)
+- [Bichos que visitam a vila](#bichos-que-visitam-a-vila)
 - [Pedidos da família](#pedidos-da-família)
 - [Vizinhos, ofícios e clareiras](#vizinhos-ofícios-e-clareiras)
 - [Tropeiro e venda](#tropeiro-e-venda)
@@ -47,6 +48,7 @@ Quer ver um lugar já montado? Na tela inicial, escolha **Cantinho pronto**. O s
 | --- | --- |
 | Clique | Escolhe uma peça. Na casa, abre a ficha da família; na roça, o que plantar |
 | Dois cliques na casa | Entra, para mobiliar |
+| Parar um instante sobre uma planta | O mouse vira uma lupinha. Um clique mostra o nome da planta e como ela está; outro clique na mesma planta escolhe a peça |
 | Arrastar | Anda pela vila. Para mudar uma peça de lugar, clique nela antes e depois arraste |
 | Rodinha | Chega perto e afasta. Com a peça na mão, gira a peça |
 | Arrastar com o botão direito | Gira e inclina a vista |
@@ -118,7 +120,7 @@ o tempo rápido anda quatro vezes mais depressa.
 | Novembro | O tropeiro passa antes das águas grandes. Começa a manga |
 | Dezembro | A folia de Reis sai cantando |
 | Janeiro | Dia de Reis e primeira colheita de feijão |
-| Fevereiro | Dá para plantar mais um feijão |
+| Fevereiro | Dá para plantar mais um feijão. Pamonhada no fim do mês |
 | Março | Começa a colheita do milho |
 | Abril | O tropeiro volta |
 | Maio | Esfria. Dia do porco e começo do café |
@@ -149,28 +151,47 @@ três anos. Depois o plano se repete.
 Repetir a mesma cultura rende menos. Trocar milho por feijão, ou deixar a terra descansar, traz a força de volta. O chiqueiro
 transforma sobras em adubo, e o adubo volta para a roça cansada.
 
-A **horta** tem alface, couve, cenoura, tomate grande, tomate cereja, berinjela, orégano e coentro. Cada um brota, cresce, fica no ponto
+![A horta, com canteiros de alface, berinjela, tomate e pimenta](screenshots/garden.jpg)
+
+A **horta** tem alface, couve, cenoura, tomate grande, tomate cereja, berinjela, orégano, coentro, dedo-de-moça e pimenta-de-cheiro. Cada um brota, cresce, fica no ponto
 e sai do canteiro na sua época, e sempre há alguma coisa para colher. O **chuchuzeiro** sobe na latada e dá chuchu de dezembro a junho; a
 **aboboreira** se espalha pelo chão, em qualquer canto do terreiro, e dá abóbora de fevereiro a junho.
+
+A **pimenta-cumari** ninguém planta: ela nasce sozinha em moitas perto da mata e fica carregada de janeiro a junho.
 
 ## Comida e despensa
 
 A família come um pouco de cada coisa, sempre o mais velho primeiro. Quanto mais variada a comida, melhor a mesa: **simples**,
 **boa** ou **farta**. Se faltar, os vizinhos e a mata completam o prato. Ninguém passa fome.
 
-- **Direto do terreiro:** verdura da horta, ovos do galinheiro, leite do pasto e fruta das árvores, cada uma no seu tempo.
+- **Direto do terreiro:** verdura da horta, ovos do galinheiro, leite do pasto e fruta das árvores, cada uma no seu tempo. A criança colhe os ovos no ninho, e a avó, ou a mãe,
+  senta no banquinho para tirar o leite.
+- **Da cozinha de casa:** onde tem vaca, de vez em quando sai um queijo ou um pouco de manteiga. Com o coco do tropeiro sai cocada.
 - **Paiol:** milho, feijão e amendoim duram uns dez meses nele, contra quatro ou cinco dentro de casa. Abóbora inteira dura sete.
 
 | Construção | Faz | Precisa de | Quando |
 | --- | --- | --- | --- |
 | Monjolo | Farinha | milho ou mandioca sobrando | o ano todo, sozinho |
-| Queijaria | Queijo | pasto | o ano todo |
-| Casa do tacho | Doces | fruta, abóbora, amendoim ou cana sobrando | o ano todo |
+| Queijaria | Queijo e manteiga | pasto | o ano todo |
+| Casa do tacho | Doces, conservas e cocada | fruta, abóbora, amendoim, cana, pimenta, chuchu ou verdura sobrando; coco para a cocada | o ano todo |
 | Café | Café | nada | maio a setembro |
 | Defumador | Linguiça e toucinho | chiqueiro | maio e julho |
 | Varal de carne | Carne de sol | pasto | abril e agosto |
 
+Os potinhos de doce, de pimenta e de conserva aparecem às vezes na janela das casas, junto com um queijo ou a manteiga. Eles também são
+enfeite: **Mesa de potinhos**, no terreiro, e **Prateleira**, dentro de casa.
+
+No fim de fevereiro, com milho verde na roça, os vizinhos se juntam para a **pamonhada**: descascam, ralam, amarram e cozinham, e no
+último dia todo mundo janta junto.
+
+![A despensa aberta, com um desenho costurado para cada comida](screenshots/pantry.jpg)
+
 Na **Despensa** cada coisa guardada tem o seu desenho. Lá também aparece o que está no ponto na horta e por que uma construção está parada.
+
+## Bichos que visitam a vila
+
+Bem-te-vis e canários moram por perto e cantam de dia. De vez em quando chega visita da mata: um bando de **miquinhos**, com filhote nas
+costas, que anda pelas árvores e pelos telhados, e um casal de **seriemas**, que passeia pelo capim. Eles não estragam nada e vão embora sozinhos.
 
 ## Pedidos da família
 
@@ -202,7 +223,7 @@ clareira nova vira sítio, com espaço para casa, roça e pasto. São três ao t
 ## Tropeiro e venda
 
 O tropeiro chega ao largo em abril, agosto e novembro, e fica até o fim da tarde. Ele compra o que sobra na despensa e traz tachos de
-ferro, pano, sal, couro e sapatos. A venda, quando existe, troca o ano todo. Perder uma visita não custa nada.
+ferro, pano, sal, couro, coco e sapatos. A venda, quando existe, troca o ano todo. Perder uma visita não custa nada.
 
 ## Igreja e festas
 

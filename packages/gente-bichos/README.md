@@ -55,6 +55,14 @@ player.pose(Figure.gestureOf('accordion'), time, step);
 - `still(...)` congela qualquer pessoa ou bicho na pose em que está e devolve uma forma sem ossos.
 - Estão prontos e sem uso no jogo: avô e menina em cada família; varrer, peneirar, ceifar, costurar, beber, rezar, acenar, conversar e agachar; cabra, carneiro, jumento, capivara e passarinhos.
 
+## Bichos do mato que visitam a vila
+
+`Marmoset` (sagui) e `Seriema` têm o corpo aqui; quem decide quando vêm e por onde andam é `apps/game/src/world/visitors.ts`.
+
+- `new Marmoset(mood, size)`, poses `run`, `leap`, `sit`, `eat`, `look`, `call` e `ride`. `carry(filhote)` põe o pequeno nas costas; pose-o com `ride`.
+- `new Seriema(mood, size)`, poses `stand`, `walk`, `peck`, `sing` e `flutter` (o voo curto por cima da cerca).
+- Para outro bicho: o corpo aqui, um arquivo em `apps/game/src/world/visits/` com um `Kind`, e o nome dele em `VISITS`, em `visitors.ts`. As visitas não são salvas e não mudam o terreno.
+
 ## Peso
 
 Cada pessoa, bicho ou ave é uma malha com ossos e um desenho por quadro. A ferramenta é mais uma. A bandeira, a vela e a lanterna também são separadas, e a sanfona usa duas a mais. Quem se veste igual usa a mesma forma.

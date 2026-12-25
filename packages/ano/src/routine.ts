@@ -4,7 +4,8 @@ import { feastAt } from './feasts';
 import { WORKSHOPS } from './families';
 import { fittingOf } from './shoes';
 import { craftsAtWork } from './crafts';
-import { CRAFT_TURN, CROPS, GOOD_TOOLS, VILLAGE, WORK } from './numbers';
+import { pamonhadaAt } from './pamonhada';
+import { CRAFT_TURN, CROPS, GOOD_TOOLS, MILKING, VILLAGE, WORK } from './numbers';
 import type { Assignment, Farm, Field, Month, PieceId, Task, Tool, Who, Year } from './types';
 
 export type FieldTask = keyof typeof WORK;
@@ -21,11 +22,14 @@ const TOOLS: Readonly<Record<Task, Tool | null>> = {
   store: 'basket',
   garden: 'hoe',
   feed: 'basket',
+  gather: 'eggs',
+  milk: 'pail',
   cook: 'spoon',
   make: null,
   firewood: 'axe',
   mend: 'hammer',
   build: 'hammer',
+  pamonhada: null,
   fitting: null,
   play: null,
   coffee: null,
@@ -94,6 +98,9 @@ export function routineOf(year: Year, farm: Farm): Assignment[] {
       break;
   }
   if (light === 'night') return together('sleep', first(farm, 'house'));
+  // The pamonha is eaten where it was made, by everyone.
+  const party = light === 'dusk' && pamonhadaAt(year, farm);
+  if (party) return together('pamonhada', party.house);
   const kitchen = first(farm, 'outdoor-kitchen', 'house');
   if (light === 'dawn') return together('coffee', kitchen);
   if (through < 0.5) return together('supper', kitchen);
@@ -110,6 +117,13 @@ export function dayRoutine(year: Year, farm: Farm): Assignment[] {
   const helping = mutiraoAt(year, farm);
   const building = buildingAt(year, farm);
   const shop = first(farm, ...WORKSHOPS);
+  const party = pamonhadaAt(year, farm);
+  // A field that asks for hands, or a counter, keeps one of them.
+  const stays = job || first(farm, 'store') ? (year.family.people.includes('father') ? 'father' : 'mother') : null;
+
+  // Milking is for the grandmother, or for the mother of a house without one.
+  const pasture = MILKING.some(([from, to]) => year.days >= from && year.days < to) ? first(farm, 'pasture') : null;
+  const milker = year.family.people.includes('grandmother') ? 'grandmother' : 'mother';
 
   const fitting = job ? null : fittingOf(year, farm);
   if (fitting) return year.family.people.map((who) => ({ who, task: 'fitting', tool: null, at: fitting }));
@@ -132,6 +146,8 @@ export function dayRoutine(year: Year, farm: Farm): Assignment[] {
       tool: TOOLS[task],
       at,
     });
+    if (party && who !== stays) return doing('pamonhada', party.house);
+    if (pasture && who === milker && !(job && who === 'mother') && !gathering) return doing('milk', pasture);
     // The day of the pig and the salted beef take the whole house.
     if (gathering && who !== 'child') return doing('make', gathering.id);
     // Otherwise they take turns, and the kitchen, the garden and the firewood get theirs.
@@ -166,6 +182,8 @@ export function dayRoutine(year: Year, farm: Farm): Assignment[] {
         return doing('cook', first(farm, 'outdoor-kitchen', 'house'));
       case 'child': {
         const animals = first(farm, 'coop', 'pigsty');
+        // Corn for the hens, and then the eggs.
+        if (turn % 4 > 1 && first(farm, 'coop')) return doing('gather', animals);
         return animals ? doing('feed', animals) : doing('play', null);
       }
     }

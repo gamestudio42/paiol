@@ -1,4 +1,6 @@
 import * as THREE from 'three';
+import type { Jar } from '@paiol/ano';
+import type { Treat } from '../year/stores';
 import { DOOR_X } from '@paiol/sim';
 import { Builder } from './builder';
 import { createRng } from '../core/random';
@@ -93,6 +95,33 @@ function sillFlowers(b: Builder, o: Opening, z: number, seed: number): void {
     b.ball(0.085, BLOOMS[(i + seed) % BLOOMS.length]!, x + 0.03, y + 0.22 + (i % 2) * 0.04, z + 0.23, [1, 0.9, 1], 0);
   }
 }
+/** What is inside a jar, seen through the glass. */
+const IN_JAR: Record<Jar, readonly [string, string]> = {
+  pumpkin: ['#e8842a', '#f0a04a'], fig: ['#6f8f3a', '#5a3a5c'], guava: ['#b83246', '#cf4a58'], orange: ['#f0a02c', '#f7c05a'], banana: ['#a5622c', '#c07c3c'], mango: ['#f2b32e', '#e8952a'], peanut: ['#a8642e', '#d9a566'], cane: ['#6a3a1c', '#8a5228'],
+  pepper: ['#d9271f', '#f2b32e'], chayote: ['#b9dc7c', '#8fbf57'], greens: ['#7fae4a', '#f0842a'],
+};
+/** Cloth over the lids. */
+const LIDS = ['#d8463b', '#2f6fb0', '#f0c23b', '#1c8a7a'] as const;
+/** A jar with its little cap of cotton. */
+function preserve(b: Builder, x: number, y: number, z: number, kind: Jar, i: number): void {
+  const [dark, light] = IN_JAR[kind];
+  const add = (r: number, foot: number, h: number, color: string, up: number): Builder => b.add(new THREE.CylinderGeometry(r, foot, h, 9).translate(x, y + up, z), color, 0.03);
+  add(0.075, 0.075, 0.09, dark, 0.045);
+  add(0.075, 0.075, 0.06, light, 0.12);
+  add(0.05, 0.075, 0.02, '#e8f0ec', 0.16);
+  add(0.045, 0.092, 0.05, LIDS[i % LIDS.length]!, 0.19);
+}
+/** Jars left on the sill, a cheese on its board or butter in a bowl. */
+function sillTreats(b: Builder, o: Opening, z: number, treats: readonly Treat[]): void {
+  const y = o.y - o.h / 2 + 0.03;
+  b.box(o.w + 0.16, 0.06, 0.26, WOOD[2]!, o.x, y - 0.03, z + 0.2);
+  treats.slice(0, 4).forEach((treat, i, all) => {
+    const x = o.x + ((i + 0.5) / all.length - 0.5) * Math.min(o.w, all.length * 0.26);
+    if (treat === 'cheese') b.add(new THREE.CylinderGeometry(0.115, 0.115, 0.09, 12).translate(x, y + 0.055, z + 0.2), '#f6e3a6', 0.03).add(new THREE.CylinderGeometry(0.1, 0.1, 0.012, 12).translate(x, y + 0.104, z + 0.2), '#fbf0c8', 0.03);
+    else if (treat === 'butter') b.add(new THREE.CylinderGeometry(0.1, 0.065, 0.07, 10).translate(x, y + 0.035, z + 0.2), '#b0643f').ball(0.085, '#f7dc6a', x, y + 0.075, z + 0.2, [1, 0.6, 1], 1);
+    else preserve(b, x, y, z + 0.2, treat, i);
+  });
+}
 /** A kerosene lamp on an iron arm. The glass has the colour of the panes, so it lights up with them. */
 function doorLamp(b: Builder, x: number, y: number, z: number): void {
   b.box(0.05, 0.3, 0.05, INSIDE, x, y + 0.1, z + 0.05).beam([x, y + 0.2, z + 0.04], [x, y + 0.24, z + 0.34], 0.018, INSIDE, 4);
@@ -111,13 +140,16 @@ function curtain(b: Builder, o: Opening, z: number, trim: string): void {
 }
 const BLOOMS = ['#e2476a', '#fbf4e4', '#d8342b', '#f6c234'];
 
-export function drawOpenings(b: Builder, z: number, openings: readonly Opening[], color: string, { blooms, curtains }: Pick<Dress, 'blooms' | 'curtains'> = {}): void {
+export function drawOpenings(b: Builder, z: number, openings: readonly Opening[], color: string, { blooms, curtains, treats = [] }: Pick<Dress, 'blooms' | 'curtains' | 'treats'> = {}): void {
+  // The window furthest from the door is the one of the kitchen.
+  const cool = treats.length ? openings.filter((o) => o.kind === 'window').at(-1) : undefined;
   for (const o of openings) {
     if (o.kind === 'door') doorPiece(b, o.x, o.y, z, color, o.open);
     else {
       windowPiece(b, o.x, o.y, z, color, o.w, o.h);
       if (curtains) curtain(b, o, z, color);
-      if (blooms) sillFlowers(b, o, z, Math.round(o.x * 3 + 60));
+      if (o === cool) sillTreats(b, o, z, treats);
+      else if (blooms) sillFlowers(b, o, z, Math.round(o.x * 3 + 60));
     }
   }
 }
@@ -125,7 +157,7 @@ export function drawOpenings(b: Builder, z: number, openings: readonly Opening[]
 /** The colours of a building and where its stoves are. */
 export type Cover = 'tile' | 'straw';
 const coverOf = (cover: Cover): readonly [readonly string[], Cover] => [cover === 'straw' ? STRAW : TILE, cover];
-export interface Dress { roof: Cover; wall: string; trim: string; stoves: readonly { x: number; z: number }[]; cuts: readonly number[]; blooms?: boolean; curtains?: boolean; lamp?: boolean }
+export interface Dress { roof: Cover; wall: string; trim: string; stoves: readonly { x: number; z: number }[]; cuts: readonly number[]; blooms?: boolean; curtains?: boolean; lamp?: boolean; /** What stands on the sill of a front window. */ treats?: readonly Treat[] }
 
 /** Height of the roof over a point, for chimneys to come out of it. */
 export type RoofAt = (x: number, z: number) => number;
@@ -161,7 +193,7 @@ function ridgeTiles(b: Builder, length: number, y: number, x: number, z: number,
 }
 
 const lowest = (stoves: Dress['stoves']): string => stoves.map((p) => `${p.x.toFixed(2)},${p.z.toFixed(2)}`).join(' ');
-export const dressKey = (d: Dress): string => `${d.roof} ${d.wall} ${d.trim} ${lowest(d.stoves)} ${d.cuts.map((c) => c.toFixed(2)).join()}${d.blooms ? ' blooms' : ''}${d.curtains ? ' curtains' : ''}${d.lamp ? ' lamp' : ''}`;
+export const dressKey = (d: Dress): string => `${d.roof} ${d.wall} ${d.trim} ${lowest(d.stoves)} ${d.cuts.map((c) => c.toFixed(2)).join()}${d.blooms ? ' blooms' : ''}${d.curtains ? ' curtains' : ''}${d.lamp ? ' lamp' : ''}${d.treats?.length ? ` ${d.treats.join()}` : ''}`;
 
 export const houseRoofAt = (d: number): RoofAt => (_, z) => FLOOR + HOUSE.h + 0.12 + (d / 2 - Math.abs(z)) * HOUSE.pitch;
 

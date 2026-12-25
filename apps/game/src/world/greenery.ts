@@ -156,6 +156,8 @@ export function createGreenery(): Greenery {
   near.forEach((all, k) => {
     for (const spots of inSquares(all, 60)) {
       const mesh = instanced(fine[k]!, leaves, spots, true);
+      // For whoever climbs it: see `visits/trees.ts`.
+      mesh.userData.crown = raise(k ? BROAD : ROUND, 1.85);
       casters.push(mesh);
       bloomers.push({ mesh, spots });
       bowing.add(mesh, spots, 2.6);
