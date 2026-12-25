@@ -1,0 +1,378 @@
+export type PieceId = string;
+
+/** 1 is January. */
+export type Month = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12;
+export type Season = 'rains' | 'dry';
+export type Light = 'dawn' | 'day' | 'dusk' | 'night';
+
+/** What the year needs to know about a piece on the ground. The screen fills it in from the world. */
+export interface Placed {
+  readonly id: PieceId;
+  /** A `PieceType` of @paiol/sim. */
+  readonly type: string;
+  readonly x: number;
+  readonly z: number;
+  /** Square metres of its base. */
+  readonly area: number;
+  /** A paiol high off the ground keeps food longer. */
+  readonly raised?: boolean;
+  /** A house still under a straw roof. */
+  readonly straw?: boolean;
+  /** A house on a clearing of its own, with room for a field and a pasture. */
+  readonly wide?: boolean;
+  /** The house whose family looks after it. Without one, it is the first family's. */
+  readonly home?: PieceId;
+}
+
+export interface Farm {
+  readonly pieces: readonly Placed[];
+  /** Tools from a blacksmith: the same work, faster. */
+  readonly goodTools?: boolean;
+  /** Everything in the village, when `pieces` is only what one family looks after. */
+  readonly all?: readonly Placed[];
+}
+
+export type Crop = 'corn' | 'beans' | 'cassava';
+/** What a field does in one year of the plan. */
+export type Turn = Crop | 'rest';
+export type Plan = readonly [Turn, Turn, Turn];
+
+/** Made by hand from what the farm gives, and kept for the lean months. */
+export type MadeFood = 'flour' | 'sausage' | 'jerky' | 'cheese' | 'sweets' | 'coffee' | 'meat';
+export type Food = Crop | 'greens' | 'mango' | 'orange' | 'banana' | 'milk' | 'eggs' | MadeFood;
+
+/**
+ * `dug` waits for the planting month. `waiting` is ripe cassava, pulled as the family wants it.
+ * In `manure`, `dig`, `sow`, `harvest` and `waiting`, `done` says how far it is.
+ */
+export type Stage = 'idle' | 'manure' | 'dig' | 'dug' | 'sow' | 'growing' | 'waiting' | 'harvest';
+
+export interface Field {
+  readonly id: PieceId;
+  readonly area: number;
+  /** Three years, over and over. */
+  readonly plan: Plan;
+  /** Which year of the plan is running. */
+  readonly turn: 0 | 1 | 2;
+  readonly stage: Stage;
+  /** 0 to 1 within the stage. */
+  readonly done: number;
+  /** What is in the ground, from `sow` to `harvest`. */
+  readonly crop: Crop | null;
+  /** How much of the field got planted, 0 to 1. */
+  readonly sown: number;
+  /** 0 to 1, from seed to ripe. */
+  readonly growth: number;
+  readonly weeds: number;
+  readonly weeding: boolean;
+  /** 0.25 is tired, 1 is rich. */
+  readonly soil: number;
+  /** Portions of the whole harvest, known once it starts. */
+  readonly yield: number;
+  /** The farm year of the last sowing. */
+  readonly sownIn: number;
+  /** What grew this year and the year before. */
+  readonly grew: Crop | null;
+  readonly before: Crop | null;
+}
+
+/** Food of one kind and age, in one place. */
+export interface Lot {
+  readonly food: Food;
+  /** Portions: what one person eats in a day. */
+  readonly amount: number;
+  /** Share of its life already gone. At 1 it leaves the table. */
+  readonly used: number;
+  readonly at: 'house' | PieceId;
+}
+
+export type Who = 'mother' | 'father' | 'grandmother' | 'child';
+export type Taste = 'orchard' | 'animals' | 'workshop' | 'comfort';
+
+export interface Family {
+  readonly name: string;
+  readonly taste: Taste;
+  readonly people: readonly Who[];
+}
+
+/** What a family that comes to live here knows how to do. */
+export type Trade = 'carpenter' | 'potter' | 'cheese' | 'sweets' | 'coffee' | 'sausage' | 'flour' | 'shopkeeper'
+  | 'blacksmith' | 'butcher' | 'tanner' | 'shoemaker';
+
+export interface Newcomer extends Family {
+  readonly trade: Trade;
+}
+
+/** How well a family is doing. It only ever goes up. */
+export type Standing = 'new' | 'settled' | 'thriving';
+
+/** A family that came after the first. It never leaves. */
+export interface Neighbour extends Newcomer {
+  /** Null while the player has not chosen where the house goes. */
+  readonly house: PieceId | null;
+  /** The month it moved in; null while it waits for the house. */
+  readonly since: number | null;
+  readonly wishes: readonly WishId[];
+  readonly granted: readonly WishId[];
+  readonly standing: Standing;
+  /** Months lived here with a good table, and with a plentiful one. */
+  readonly goodMonths: number;
+  readonly plentyMonths: number;
+}
+
+export type Task =
+  | 'manure'
+  | 'dig'
+  | 'sow'
+  | 'weed'
+  | 'harvest'
+  | 'store'
+  | 'garden'
+  | 'feed'
+  | 'cook'
+  /** Working where food is made: at the smokehouse, the copper pans, the cheese. */
+  | 'make'
+  | 'firewood'
+  | 'mend'
+  /** Raising the church with everyone else. */
+  | 'build'
+  /** The whole family at the shoemaker's, for the first pair of each one. */
+  | 'fitting'
+  | 'play'
+  | 'coffee'
+  | 'supper'
+  | 'talk'
+  | 'sleep'
+  | 'mass'
+  | 'folia'
+  | 'feast';
+
+export type Tool =
+  | 'mattock'
+  | 'hoe'
+  | 'shovel'
+  | 'basket'
+  | 'watering-can'
+  | 'axe'
+  | 'hammer'
+  | 'spoon';
+
+export interface Assignment {
+  readonly who: Who;
+  readonly task: Task;
+  readonly tool: Tool | null;
+  /** The piece where it happens; null is anywhere around the yard. */
+  readonly at: PieceId | null;
+}
+
+/** What comes from outside. The lamp is only sold over the counter. */
+export type Good = 'iron' | 'cloth' | 'salt' | 'lamp' | 'leather' | 'shoes';
+/** What the village can sell: food, and shoes by the pack. */
+export type Ware = Food | 'shoes';
+/** Who trades with the village: the muleteer, now and then, and the store, all year. */
+export type Seller = 'muleteer' | 'store';
+
+/** What came from far away and stays. Nothing here breaks. */
+export interface Goods {
+  /** The village's, together. Coins only count with the muleteer and in the store. */
+  readonly coins: number;
+  /** Houses with iron pots and hooks, and houses with new cloth. */
+  readonly iron: number;
+  readonly cloth: number;
+  /** Houses with a lamp at the door. */
+  readonly lamp: number;
+  /** Months of salt in the barrel. */
+  readonly salt: number;
+  /** Enough for this many pairs of shoes. */
+  readonly leather: number;
+}
+
+export interface Counter {
+  readonly sold: readonly Ware[];
+}
+
+export interface Barter {
+  readonly with: Seller;
+  readonly gives: readonly Ware[];
+  readonly takes: readonly Good[];
+}
+
+export type TableLevel = 'simple' | 'good' | 'plenty';
+
+/** How the family has been eating. */
+export interface Meals {
+  readonly kinds: readonly Food[];
+  /** Portions eaten from the farm, and wanted. */
+  readonly eaten: number;
+  readonly wanted: number;
+}
+
+export type WishId =
+  | 'garden'
+  | 'coop'
+  | 'field'
+  | 'porch'
+  | 'paiol'
+  | 'bonfire'
+  | 'shady-bench'
+  | 'mango-tree'
+  | 'orange-tree'
+  | 'banana'
+  | 'pigsty'
+  | 'pasture'
+  | 'dovecote'
+  | 'shed'
+  | 'well'
+  | 'oven'
+  | 'clothesline'
+  | 'flowers'
+  | 'chapel'
+  | 'church'
+  | 'smokehouse'
+  | 'jerky-rack'
+  | 'monjolo'
+  | 'sweet-kitchen'
+  | 'dairy'
+  | 'coffee-yard'
+  | 'carpentry'
+  | 'pottery'
+  | 'store'
+  | 'smithy'
+  | 'butchery'
+  | 'tannery'
+  | 'shoe-shop'
+  | 'tile-roof'
+  | 'room'
+  | 'outdoor-kitchen'
+  | 'full-paiol'
+  | 'plentiful-table';
+
+/** What the church is made of, in the order it goes up. */
+export type ChurchPart = 'walls' | 'roof' | 'towers' | 'bells' | 'floor' | 'paint';
+export type Patron = 'sebastian' | 'anthony' | 'anne' | 'roch' | 'conception';
+
+export interface Church {
+  /** The saint the player chose. */
+  readonly patron: Patron | null;
+  /** The ground was marked. What was built stays built, even if the piece is moved or taken up. */
+  readonly founded: boolean;
+  /** All the work put into it so far. */
+  readonly work: number;
+  /** Farm year of the last quermesse that helped: once a year, whatever the saint. */
+  readonly gave: number | null;
+}
+
+/** Made to last: a pair never wears out. */
+export interface Shoes {
+  /** Ready in the shop, waiting for feet. */
+  readonly pairs: number;
+  /** Families that already have theirs, by name, the first family too. */
+  readonly shod: readonly string[];
+  /** The family that is getting its first shoes, and the day it leaves with them. */
+  readonly fitting: { readonly family: string; readonly until: number } | null;
+  /** Shoes from here went down the road, so the muleteer comes more often. */
+  readonly famous: boolean;
+}
+
+/** Immutable plain data, safe for JSON. */
+export interface Year {
+  /** Draws the weather. The same seed always gives the same skies. */
+  readonly seed: number;
+  /** Whole months since the first October. */
+  readonly months: number;
+  /** Seconds into the month, from dawn. */
+  readonly seconds: number;
+  /** Days of the month already lived, 0 to 30. All of them pass in daylight. */
+  readonly days: number;
+  readonly family: Family;
+  /** Also remembers fields that were taken down, in case they come back. */
+  readonly fields: Readonly<Record<PieceId, Field>>;
+  readonly lots: readonly Lot[];
+  /** Paióis already announced as full. */
+  readonly full: readonly PieceId[];
+  /** Food past its time: for the pigs, and for the soil. */
+  readonly feed: number;
+  readonly manure: number;
+  readonly meals: Meals;
+  readonly lastMeals: Meals | null;
+  /** What the family has already learned to make. */
+  readonly made: readonly MadeFood[];
+  /** Open wishes, oldest first. They never expire. */
+  readonly wishes: readonly WishId[];
+  readonly granted: readonly WishId[];
+  /** The feast going on, already announced. */
+  readonly feast: Feast | null;
+  /** Someone already heard that this is a good place to live. */
+  readonly neighbours: boolean;
+  /** Months with a good table so far. */
+  readonly goodMonths: number;
+  readonly plentyMonths: number;
+  /** Of the first family. */
+  readonly standing: Standing;
+  /** Families asking to come, by name. The player picks one, whenever they like. */
+  readonly offers: readonly string[];
+  readonly families: readonly Neighbour[];
+  readonly goods: Goods;
+  /** The muleteer is in the largo, and this is what he already bought on this visit. */
+  readonly trader: Counter | null;
+  /** The store has someone behind the counter, and this is what it already bought this month. */
+  readonly store: Counter | null;
+  readonly church: Church;
+  readonly shoes: Shoes;
+}
+
+export type YearCommand =
+  | { readonly do: 'plan'; readonly field: PieceId; readonly plan: Plan }
+  /** Says yes to one of the families that want to come. */
+  | { readonly do: 'welcome'; readonly name: string }
+  /** Closes a deal with the muleteer or in the store. */
+  | { readonly do: 'trade'; readonly trade: Barter }
+  /** Chooses the patron saint, which sets the month of the feast. */
+  | { readonly do: 'patron'; readonly patron: Patron };
+
+export type YearResult =
+  | { readonly ok: true; readonly year: Year }
+  | { readonly ok: false; readonly problem: { readonly code: 'unknown' | 'bad-plan' | 'bad-trade' } };
+
+/** Something worth showing. None of them asks for a hurry. */
+export type YearEvent =
+  | { readonly kind: 'month'; readonly month: Month; readonly table: TableLevel }
+  | { readonly kind: 'sown'; readonly field: PieceId; readonly crop: Crop }
+  | { readonly kind: 'ripe'; readonly field: PieceId; readonly crop: Crop }
+  | {
+      readonly kind: 'harvested';
+      readonly field: PieceId;
+      readonly crop: Crop;
+      readonly amount: number;
+    }
+  | { readonly kind: 'paiol-full'; readonly paiol: PieceId }
+  /** The first batch ever of a food made by hand. */
+  | { readonly kind: 'first-made'; readonly food: MadeFood }
+  /** Everyone gathers to salt, stuff and smoke. Only the work after it is ever shown. */
+  | { readonly kind: 'pig-day' }
+  /** `family` is the neighbour's name; without it, it is the first family. */
+  | { readonly kind: 'wish'; readonly wish: WishId; readonly family?: string }
+  | { readonly kind: 'granted'; readonly wish: WishId; readonly family?: string }
+  | { readonly kind: 'feast'; readonly feast: Feast }
+  | { readonly kind: 'portrait'; readonly year: number }
+  | { readonly kind: 'neighbours' }
+  /** The muleteer comes to the largo. He never asks for a hurry, and comes back in a few months. */
+  | { readonly kind: 'trader' }
+  | { readonly kind: 'offer'; readonly names: readonly string[] }
+  | { readonly kind: 'arrived'; readonly family: string }
+  /** A family does better than before. */
+  | { readonly kind: 'step'; readonly standing: Standing; readonly family?: string }
+  /** Neighbours come to help with a harvest. */
+  | { readonly kind: 'mutirao'; readonly field: PieceId }
+  /** The ground of the church is marked, and later a part of it is ready. */
+  | { readonly kind: 'founded' }
+  | { readonly kind: 'raised'; readonly part: ChurchPart }
+  /** Everyone goes to build the church. */
+  | { readonly kind: 'church-day' }
+  /** A family goes to the shoemaker's, and comes out with shoes on. */
+  | { readonly kind: 'fitting'; readonly family: string }
+  | { readonly kind: 'shod'; readonly family: string };
+
+export type Feast = 'mass' | 'folia' | 'reis' | 'sao-joao' | 'quermesse';
+
+export type Mutable<T> = { -readonly [K in keyof T]: T[K] };

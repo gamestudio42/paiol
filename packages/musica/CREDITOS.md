@@ -1,0 +1,39 @@
+# Créditos dos sons
+
+As composições, os arranjos e o código são originais do Paiol. Todas as gravações usadas são CC0 1.0 (domínio público): podem ser
+usadas, mudadas e distribuídas, e o crédito é por gentileza. A licença foi conferida na página de cada uma ou no filtro CC0 do
+Freesound em 25/12/2026.
+
+## Viola e violão
+
+Cordas de *Black And Green Guitars*, da Karoryfer Lecolds (gravação de Brian Wood), CC0:
+<https://github.com/sfzinstruments/karoryfer.black-and-green-guitars>. São de guitarra acústica de corpo oco. Os pares de cordas, a
+oitava dos bordões e a caixa de madeira foram montados aqui, em `ferramentas/viola.py`. Não é a gravação de uma viola caipira.
+
+## Natureza e vida na roça (Freesound, CC0)
+
+| Arquivo | Gravação | Quem gravou |
+| --- | --- | --- |
+| amanhecer | [Early Morning Birds at a Fazenda in Goiás](https://freesound.org/s/426276/) | marc.om |
+| dia | [Morning Birds at a Fazenda in Goiás](https://freesound.org/s/426275/) | marc.om |
+| tarde | [Mineiros, Brasil: pássaros, brisa e cigarras](https://freesound.org/s/414413/) | samwd |
+| noite | [Night in the countryside in Brazil](https://freesound.org/s/777702/), Minas Gerais | felix.blume |
+| noite-seca | [Serrinha do Alambari night frogs](https://freesound.org/s/645706/) | MeliaRoger |
+| bem-te-vi-1 e 2 | [Bird.wav](https://freesound.org/s/391315/), assobio humano que imita o bem-te-vi | Forpus_Prod |
+| quero-quero | [quero-quero](https://freesound.org/s/240518/) | filipepin |
+| pomba | [Domestic Dove Coo](https://freesound.org/s/735366/) | haulaway |
+| galo-1 | [galo.wav](https://freesound.org/s/21711/), São Tomé das Letras | matiasromero |
+| galo-2 | [Rooster crow](https://freesound.org/s/200339/) | jsbarrett |
+| galinhas | [Chickens waiting to be fed](https://freesound.org/s/724216/) | nickmaysoundmusic |
+| boi | [Cow moo #8](https://freesound.org/s/513565/) | spurioustransients |
+| cachorro | [Dogs Barking in Distance](https://freesound.org/s/581478/) | rvandemark |
+| carro-de-boi | [Carro de Boi + Golpes Cafe](https://freesound.org/s/36139/) | plotzki |
+| cascos | [clatter of hooves 2](https://freesound.org/s/571312/) | maciejadach |
+| machado | [Axe chopping wood](https://freesound.org/s/753925/) | xkeril |
+| bigorna | [Anvil, Lokomo 125 kg](https://freesound.org/s/386130/) | ldezem |
+| sino | [Church Bell sound](https://freesound.org/s/153580/) | Thejack288 |
+| chuva | [Forest drops on grass and leaves](https://freesound.org/s/865323/) | newlocknew |
+| trovao | [Distant thunder](https://freesound.org/s/107518/) | moxobna |
+| vento | [Leaves rustle in the wind](https://freesound.org/s/575380/) | Cinetony |
+| fogo | [Small campfire crackling](https://freesound.org/s/637523/) | kyles |
+| agua | [Babbling Brook](https://freesound.org/s/474288/) | mycompasstv |

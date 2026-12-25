@@ -1,0 +1,31 @@
+{
+  "name": "@paiol/game",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "site": "vite build && node tools/site.mjs",
+    "pc": "vite build && node tools/pc.mjs",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@fontsource/figtree": "^5.3.1",
+    "@fontsource/sansita-swashed": "^5.3.1",
+    "@paiol/animacoes": "workspace:*",
+    "@paiol/ano": "workspace:*",
+    "@paiol/gente-bichos": "workspace:*",
+    "@paiol/musica": "workspace:*",
+    "@paiol/pecas-comida": "workspace:*",
+    "@paiol/pecas-festa": "workspace:*",
+    "@paiol/pecas-novas": "workspace:*",
+    "@paiol/sim": "workspace:*",
+    "three": "^0.187.0"
+  },
+  "devDependencies": {
+    "@types/three": "^0.187.0",
+    "vite": "^8.4.2",
+    "vite-plugin-singlefile": "^2.3.0"
+  }
+}

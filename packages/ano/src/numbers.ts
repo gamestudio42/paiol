@@ -1,0 +1,323 @@
+import type { Crop, Food, Good, MadeFood, Month, Patron } from './types';
+
+/** Every number to tune by playing lives here. Portions are what one person eats in a day. */
+
+/** The only number to change for a slower or faster year: 5 minutes a month, an hour a year. */
+export const SECONDS_PER_MONTH = 300;
+
+/**
+ * Each month is shown as one typical day of that month. Shares of the month, in order:
+ * the month turns just before dawn.
+ */
+export const LIGHT = { dawn: 0.1, day: 0.6, dusk: 0.15, night: 0.15 } as const;
+
+/** The work, the meals and the growth of a month happen in these steps, all in daylight. */
+export const DAYS_PER_MONTH = 30;
+
+export interface CropDefinition {
+  /** Lists, because the windows cross the turn of the year. */
+  readonly plant: readonly Month[];
+  readonly harvest: readonly Month[];
+  readonly growsFor: number;
+  /** Portions per square metre in rich soil. */
+  readonly gives: number;
+  /** What one harvest does to the soil. */
+  readonly soil: number;
+  /** Stays in the ground until someone wants it. */
+  readonly waits?: true;
+}
+
+export const CROPS: Readonly<Record<Crop, CropDefinition>> = {
+  corn: { plant: [10, 11, 12], harvest: [3, 4, 5], growsFor: 150, gives: 8, soil: -0.25 },
+  beans: {
+    plant: [10, 11, 2, 3],
+    harvest: [1, 2, 5, 6],
+    growsFor: 90,
+    gives: 3.5,
+    soil: 0.12,
+  },
+  cassava: {
+    plant: [10, 11],
+    harvest: [5, 6, 7, 8, 9, 10, 11],
+    growsFor: 180,
+    gives: 6,
+    soil: -0.15,
+    waits: true,
+  },
+};
+
+export const SOIL = {
+  poorest: 0.25,
+  rest: 0.3,
+  manure: 0.25,
+  /** Portions of manure per square metre. */
+  manurePerArea: 0.25,
+  /** Rich enough to leave the manure for later. */
+  enough: 0.9,
+  /** Yield of the poorest soil imaginable; rich soil gives 1. */
+  floor: 0.4,
+  /** Yield when the crop is the same as the year before. */
+  repeated: 0.8,
+} as const;
+
+export const WEEDS = { perDay: 1 / 50, from: 0.4, cost: 0.2 } as const;
+
+/** Square metres one person does in a day. Tools never break and are never bought. */
+export const WORK = { manure: 10, dig: 5, sow: 8, weed: 10, harvest: 4 } as const;
+/** When a blacksmith lives nearby. */
+export const GOOD_TOOLS = 1.5;
+
+/** Life in months: loose in the house, in the paiol, in a raised paiol. */
+export const LIFE: Readonly<Record<Food, { house: number; paiol?: number; raised?: number }>> = {
+  corn: { house: 4, paiol: 10, raised: 18 },
+  beans: { house: 4, paiol: 10, raised: 18 },
+  cassava: { house: 0.5 },
+  greens: { house: 1 },
+  mango: { house: 1 },
+  orange: { house: 1 },
+  banana: { house: 1 },
+  milk: { house: 0.5 },
+  eggs: { house: 0.5 },
+  flour: { house: 24 },
+  sausage: { house: 12 },
+  jerky: { house: 12 },
+  cheese: { house: 6 },
+  sweets: { house: 12 },
+  coffee: { house: 14 },
+  // Fresh meat lasts 15 days, and that is all.
+  meat: { house: 0.5 },
+};
+
+export const PAIOL_PER_AREA = 20;
+/** From here on the ears look dark. */
+export const LOOKS_OLD = 0.7;
+
+/** What came with the family in the ox cart. */
+export const SUPPLIES: Readonly<Partial<Record<Food, number>>> = { corn: 160, beans: 120 };
+
+/** Portions a day. */
+export const GARDEN_PER_AREA = 0.05;
+export const MILK_PER_AREA = 0.0125;
+export const EGGS_PER_COOP = 1;
+
+export interface TreeDefinition {
+  readonly fruit: Food;
+  readonly flowers: readonly Month[];
+  readonly bears: readonly Month[];
+  readonly perDay: number;
+}
+
+export const TREES: Readonly<Record<string, TreeDefinition>> = {
+  'mango-tree': { fruit: 'mango', flowers: [7, 8], bears: [11, 12, 1], perDay: 1 },
+  'orange-tree': { fruit: 'orange', flowers: [9, 10], bears: [5, 6, 7, 8], perDay: 0.7 },
+  banana: {
+    fruit: 'banana',
+    flowers: [],
+    bears: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
+    perDay: 0.3,
+  },
+};
+
+export const PIGS = { eat: 2, manure: 0.5 } as const;
+/** The yard only holds so much old food and manure. */
+export const HEAP = 200;
+
+export interface CraftDefinition {
+  readonly makes: MadeFood;
+  /** Any of these, taken from the stock, whichever is oldest. */
+  readonly from?: readonly Food[];
+  /** What always stays for the table, of each food in `from`. */
+  readonly leaves: number;
+  /** Portions of raw food turned in a day with someone there. */
+  readonly perDay: number;
+  /** Portions made of each portion used. */
+  readonly gives: number;
+  /** Nobody makes more than this at once: the shelf is full. */
+  readonly shelf: number;
+  /** The animal or the plot it lives from: any of these will do. */
+  readonly needs?: readonly string[];
+  /** Only in these months. */
+  readonly months?: readonly Month[];
+  /** Only on these days of the month, all hands together. */
+  readonly days?: readonly [number, number];
+  /** Water does the work. */
+  readonly alone?: true;
+}
+
+/** The months of the pig day and of the salted beef are the cool, dry ones, when meat keeps. */
+export const CRAFTS: Readonly<Record<string, CraftDefinition>> = {
+  smokehouse: { makes: 'sausage', leaves: 0, perDay: 40, gives: 1, shelf: 180, needs: ['pigsty'], months: [5, 7], days: [11, 14] },
+  'jerky-rack': { makes: 'jerky', leaves: 0, perDay: 20, gives: 1, shelf: 90, needs: ['pasture'], months: [4, 8], days: [18, 21] },
+  monjolo: { makes: 'flour', from: ['corn', 'cassava'], leaves: 20, perDay: 3, gives: 1.15, shelf: 45, alone: true },
+  dairy: { makes: 'cheese', from: ['milk'], leaves: 0.4, perDay: 6, gives: 1, shelf: 60, needs: ['pasture'] },
+  'sweet-kitchen': { makes: 'sweets', from: ['mango', 'orange', 'banana'], leaves: 2, perDay: 6, gives: 1.1, shelf: 70 },
+  // Coffee is picked ripe from the bushes at the edge of the woods and dried in the sun.
+  'coffee-yard': { makes: 'coffee', leaves: 0, perDay: 4, gives: 1, shelf: 80, months: [5, 6, 7, 8, 9] },
+  // The butcher shares out what the families raise. Only the counter is ever shown.
+  butchery: { makes: 'meat', leaves: 0, perDay: 3, gives: 1, shelf: 16, needs: ['pasture', 'pigsty'] },
+};
+/** People stay this many days at one craft before going to another. */
+export const CRAFT_TURN = 3;
+
+/** How the village grows. All guesses, to tune by playing. */
+export const VILLAGE = {
+  /** Families besides the first. */
+  most: 11,
+  /** With this many neighbours the woods open for the first time, for the second and for the third. */
+  clearings: [2, 5, 8],
+  goodMonths: 3,
+  /** Months between one arrival and the next invitation. */
+  gap: 2,
+  /** Portions that come in the ox cart. */
+  supplies: { corn: 80, beans: 60 },
+  /** Share of a neighbour's meals that comes from what the village has to spare. */
+  share: 0.25,
+  /** Days of food that always stay for the first family. */
+  reserve: 60,
+  /** Days of the month when neighbours help with a harvest. */
+  mutirao: [8, 15],
+  /** A specialist works faster and keeps more on the shelf. */
+  skill: 1.5,
+  shelf: 2,
+} as const;
+
+/**
+ * What takes a family to each step: months of table, things around the house that it wished for, and
+ * for the last one portions of what it knows how to make. Guesses, to tune by playing.
+ */
+export const STEPS = {
+  settled: { goodMonths: 3, wishes: 5 },
+  thriving: { plentyMonths: 6, wishes: 12, made: 20 },
+} as const;
+
+/**
+ * The muleteer: when he comes, what he buys and what he brings. No mules in the mud of the heavy rains.
+ * He buys in packs, up to `packs` of each food or its own `most`, and never what the table needs (`keep`). All guesses.
+ */
+export const TRADER: {
+  readonly months: readonly Month[];
+  readonly pack: number;
+  readonly packs: number;
+  readonly buys: Readonly<Partial<Record<Food, { readonly coins: number; readonly keep: number; readonly most?: number }>>>;
+  readonly brings: Readonly<Partial<Record<Good, number>>>;
+  /** How much more food is made, and kept ready, with iron pots in every house. */
+  readonly pots: number;
+  /** Months of one sack, and the most the village keeps. */
+  readonly purse: number;
+  readonly saltLasts: number;
+  readonly saltMost: number;
+  /** With salt, meat and cheese age this much slower. */
+  readonly salted: number;
+} = {
+  months: [4, 8, 11],
+  pack: 10,
+  packs: 2,
+  buys: {
+    cheese: { coins: 4, keep: 15 },
+    sweets: { coins: 4, keep: 15 },
+    coffee: { coins: 5, keep: 20 },
+    sausage: { coins: 5, keep: 40 },
+    jerky: { coins: 5, keep: 25 },
+    flour: { coins: 2, keep: 15 },
+    corn: { coins: 1, keep: 100, most: 8 },
+  },
+  /** Coins that the family has put by when it arrives, so the first visit already brings something. */
+  purse: 8,
+  brings: { iron: 14, cloth: 9, salt: 2, leather: 8, shoes: 12 },
+  pots: 1.4,
+  saltLasts: 6,
+  saltMost: 12,
+  salted: 0.5,
+};
+
+/**
+ * The store: buys a little of everything each month, for what the muleteer pays, and sells what he left there for a
+ * bit more. Guesses too.
+ */
+export const STORE: { readonly packs: number; readonly sells: Readonly<Partial<Record<Good, number>>> } = {
+  packs: 1,
+  sells: { lamp: 10, cloth: 12, iron: 18, salt: 3, leather: 10 },
+};
+
+/** Hides from the pasture, or from the butcher, turn into leather. One leather makes one pair. Guesses too. */
+export const LEATHER = {
+  perDay: 0.3,
+  /** With a butcher there are more hides. */
+  butcher: 1.6,
+  /** And better cuts go to the smokehouse and to the jerky rack. */
+  cuts: 1.25,
+  most: 24,
+  /** What the muleteer brings at a time. */
+  bale: 8,
+} as const;
+
+export const SHOES = {
+  perDay: 0.35,
+  most: 30,
+  /** Days that a family takes to go to the shop and come out with shoes on. */
+  fitting: 7,
+  /** Pairs in a pack for the road, and what they pay for it. */
+  pack: 5,
+  coins: 9,
+  /** What the muleteer brings at a time while there is no shoemaker here. */
+  load: 5,
+  /** Once the shoes are known, the muleteer also comes in these months. */
+  fame: [6, 9],
+} as const;
+
+/** Days of cassava pulled at a time. */
+export const CASSAVA_BASKET = 4;
+
+export const TABLE = {
+  good: { kinds: 3, share: 0.6 },
+  plenty: { kinds: 5, share: 0.95 },
+} as const;
+
+export const OPEN_WISHES = 3;
+/** Metres from the trunk to the bench. */
+export const SHADE = 4;
+
+/**
+ * Chances of each sky: `storm` is the share of the rain that comes with thunder, `mist` is for
+ * dawn. Drawn by hand from the usual wet summer and dry winter of the region.
+ */
+export const CLIMATE: Readonly<
+  Record<Month, { rain: number; storm: number; cloud: number; mist: number }>
+> = {
+  1: { rain: 0.55, storm: 0.5, cloud: 0.25, mist: 0 },
+  2: { rain: 0.45, storm: 0.5, cloud: 0.25, mist: 0 },
+  3: { rain: 0.35, storm: 0.35, cloud: 0.25, mist: 0.1 },
+  4: { rain: 0.15, storm: 0.1, cloud: 0.2, mist: 0.25 },
+  5: { rain: 0.08, storm: 0, cloud: 0.2, mist: 0.6 },
+  6: { rain: 0.04, storm: 0, cloud: 0.15, mist: 0.7 },
+  7: { rain: 0.03, storm: 0, cloud: 0.1, mist: 0.6 },
+  8: { rain: 0.03, storm: 0, cloud: 0.1, mist: 0.2 },
+  9: { rain: 0.12, storm: 0.3, cloud: 0.25, mist: 0 },
+  10: { rain: 0.3, storm: 0.4, cloud: 0.25, mist: 0 },
+  11: { rain: 0.4, storm: 0.4, cloud: 0.25, mist: 0 },
+  12: { rain: 0.5, storm: 0.5, cloud: 0.25, mist: 0 },
+};
+/** Share of the month to go from one sky to the next. */
+export const WEATHER_BLEND = 0.04;
+
+/** Months when a priest comes by a place that only has a chapel. Christmas always has its mass. */
+export const MASS_AT_CHAPEL: readonly Month[] = [4, 8];
+
+/** A paiol that was full is only announced again after emptying below this. */
+export const FULL_AGAIN = 0.8;
+
+/** The church goes up part by part. Guesses, to tune by playing. */
+export const CHURCH = {
+  /** Work that each part takes. */
+  part: 18,
+  /** Days of the month when whoever has no field work goes there to help. */
+  days: [18, 24],
+  /** Work of one person in one day. */
+  hand: 0.1,
+  /** What a quermesse raises, and the most that the stalls may add. */
+  feast: 4,
+  stalls: 8,
+} as const;
+
+/** The saint gives the month of the feast. */
+export const PATRONS: Readonly<Record<Patron, Month>> = { sebastian: 1, anthony: 6, anne: 7, roch: 8, conception: 12 };

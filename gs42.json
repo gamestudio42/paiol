@@ -1,0 +1,11 @@
+{
+  "title": "Paiol",
+  "tagline": {
+    "en": "Build a cozy farmstead in the Brazilian countryside, piece by piece, until it becomes a village.",
+    "pt": "Monte uma propriedade no interior, peça por peça, até ela virar vila."
+  },
+  "cover": "docs/screenshots/cantinho.jpg",
+  "genre": "city-builder",
+  "tech": ["TypeScript", "Three.js"],
+  "order": 9
+}

@@ -1,0 +1,19 @@
+{
+  "name": "paiol",
+  "private": true,
+  "version": "0.1.0",
+  "license": "AGPL-3.0-or-later",
+  "type": "module",
+  "description": "Paiol: build a cozy farmstead in the countryside of São Paulo, piece by piece, until it becomes a village.",
+  "packageManager": "pnpm@10.28.0",
+  "engines": { "node": ">=22", "pnpm": ">=10" },
+  "scripts": {
+    "dev": "pnpm --filter @paiol/game dev",
+    "build": "pnpm --filter @paiol/game build",
+    "site": "pnpm --filter @paiol/game site",
+    "pc": "pnpm --filter @paiol/game pc",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "check": "pnpm typecheck && pnpm build"
+  },
+  "devDependencies": { "typescript": "^5.9.3" }
+}

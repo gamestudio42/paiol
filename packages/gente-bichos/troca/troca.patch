@@ -1,0 +1,1160 @@
+diff -ruN a/apps/game/package.json b/apps/game/package.json
+--- a/apps/game/package.json	2026-12-25 04:07:23.518275560 +0000
++++ b/apps/game/package.json	2026-12-25 04:17:44.314283970 +0000
+@@ -12,6 +12,7 @@
+     "@fontsource/josefin-sans": "^5.2.0",
+     "@fontsource/rubik": "^5.2.0",
+     "@paiol/ano": "workspace:*",
++    "@paiol/gente-bichos": "workspace:*",
+     "@paiol/pecas-comida": "workspace:*",
+     "@paiol/pecas-festa": "workspace:*",
+     "@paiol/sim": "workspace:*",
+diff -ruN a/apps/game/src/world/buildings.ts b/apps/game/src/world/buildings.ts
+--- a/apps/game/src/world/buildings.ts	2026-12-25 04:17:44.296098363 +0000
++++ b/apps/game/src/world/buildings.ts	2026-12-25 04:17:44.332004491 +0000
+@@ -526,7 +526,8 @@
+   }
+   b.beam([-1, 0.72, 0], [1, 0.72, 0], 0.09, DARK_WOOD);
+   for (let i = 0; i < 6; i++) b.box(0.2, 0.09, 2.7, WOOD[i % 3]!, -0.52 + i * 0.21, 0.95, 0, 0.07);
+-  b.beam([0, 0.86, 1.2], [0, 0.3, 3.7], 0.085, DARK_WOOD).beam([-0.75, 0.36, 3.55], [0.75, 0.36, 3.55], 0.07, WOOD[0]);
++  // The pole that goes on from here belongs to the oxen, for they lift it.
++  b.beam([0, 0.86, 0.2], [0, 0.86, 1.42], 0.085, DARK_WOOD);
+   for (const s of [-1, 1]) for (let i = 0; i < 6; i++) b.beam([s * 0.6, 0.98, -1.2 + i * 0.48], [s * 0.72, 1.75, -1.24 + i * 0.5], 0.035, WOOD[(i + 1) % 3]!);
+   for (const s of [-1, 1]) b.beam([s * 0.7, 1.55, -1.3], [s * 0.7, 1.55, 1.35], 0.03, DARK_WOOD);
+   for (let i = 0; i < 16; i++) b.ball(0.23, i % 3 ? '#e88f2e' : '#d9762a', (b.rng() - 0.5) * 0.85, 1.12 + b.rng() * 0.22, -1 + b.rng() * 2, [1, 0.72, 1], 1, 0.05);
+diff -ruN a/apps/game/src/world/festival.ts b/apps/game/src/world/festival.ts
+--- a/apps/game/src/world/festival.ts	2026-12-25 04:07:23.507054217 +0000
++++ b/apps/game/src/world/festival.ts	2026-12-25 04:17:44.330080929 +0000
+@@ -3,6 +3,7 @@
+ import type { Year } from '@paiol/ano';
+ import { Cortege, FEAST_PIECES, Figure } from '@paiol/pecas-festa';
+ import type { FeastPieceType, Gesture } from '@paiol/pecas-festa';
++import { AuctionLot } from '@paiol/gente-bichos';
+ import { DOOR_X, poseOf, sizeOf, toWorld } from '@paiol/sim';
+ import type { PlacedPiece, Point, World } from '@paiol/sim';
+ import { isFeastPiece } from '../year/stores';
+@@ -10,8 +11,8 @@
+ import { kit } from './looks';
+ import type { WalkMap } from './walk';
+ 
+-/** People are many small parts, so a crowd has a limit. */
+-const MOST_PEOPLE = 18;
++/** Each person is one mesh or two, so a feast may be full. */
++const MOST_PEOPLE = 32;
+ const LAMPS = 3;
+ 
+ type FestivePiece = PlacedPiece & { readonly type: FeastPieceType };
+@@ -27,6 +28,7 @@
+   /** Neighbours who live here and come on their own feet. */
+   private homes = 0;
+   private guests: Guest[] = [];
++  private lots: AuctionLot[] = [];
+   private folia: Cortege | null = null;
+   private procession: Cortege | null = null;
+   private leaving = false;
+@@ -91,8 +93,10 @@
+ 
+   /** The people who belong to the pieces of this feast. */
+   private gather(): void {
+-    for (const { figure } of this.guests) { figure.root.removeFromParent(); release(figure.root); }
++    for (const { figure } of this.guests) figure.dispose();
++    for (const lot of this.lots) lot.dispose();
+     this.guests = [];
++    this.lots = [];
+     const { feast, world } = this;
+     if (!world || !feast || feast === 'folia' || feast === 'reis') return;
+     const wanted = feast === 'mass' ? this.churches.slice(0, 1) : this.pieces;
+@@ -103,6 +107,13 @@
+         if (this.guests.length >= MOST_PEOPLE) return;
+         this.invite(post.role, post.gesture, { ...toWorld(pose, post), y: post.y, turn: pose.rotation + post.turn }, i + (Number(piece.id.slice(1)) || 0));
+       });
++      if (piece.type === 'auction') {
++        const lot = new AuctionLot(Number(piece.id.slice(1)) || 0);
++        lot.root.position.set(pose.x, height(pose.x, pose.z), pose.z);
++        lot.root.rotation.y = pose.rotation;
++        this.group.add(lot.root);
++        this.lots.push(lot);
++      }
+       if (feast !== 'mass') continue;
+       // Neighbours come from around for the mass.
+       const { entry } = FEAST_PIECES[piece.type];
+@@ -194,6 +205,7 @@
+     const pull = this.feast === 'mass' || (this.feast === 'quermesse' && this.procession !== null) ? 1 : 0;
+     this.ringing += (pull - this.ringing) * Math.min(1, dt * 0.9);
+     for (const { figure, gesture, phase } of this.guests) figure.pose(gesture, time + (gesture === 'play' || gesture === 'squeeze' ? 0 : phase), 0);
++    for (const lot of this.lots) lot.pose(time);
+     this.folia?.update(time, dt * haste);
+     if (this.leaving && this.folia?.finished) this.dismiss('folia');
+     this.procession?.update(time, dt * haste);
+@@ -208,6 +220,10 @@
+ }
+ 
+ /** Gives back what the graphics card holds. The materials belong to the game. */
++/** Shapes of people are shared and stay; only their bones go. */
+ function release(root: THREE.Object3D): void {
+-  root.traverse((o) => { if (o instanceof THREE.Mesh) (o.geometry as THREE.BufferGeometry).dispose(); });
++  root.traverse((o) => {
++    if (o instanceof THREE.SkinnedMesh) o.skeleton.dispose();
++    else if (o instanceof THREE.Mesh) (o.geometry as THREE.BufferGeometry).dispose();
++  });
+ }
+diff -ruN a/apps/game/src/world/herd.ts b/apps/game/src/world/herd.ts
+--- a/apps/game/src/world/herd.ts	2026-12-25 04:07:23.501131514 +0000
++++ b/apps/game/src/world/herd.ts	2026-12-25 04:17:44.324001049 +0000
+@@ -1,82 +1,40 @@
+ import * as THREE from 'three';
+ import { poseOf, toWorld } from '@paiol/sim';
+ import type { PieceId, PlacedPiece, Point, World } from '@paiol/sim';
+-import { createRng } from '../core/random';
+-import { Builder, paint } from './builder';
++import { Beast, Flock, OxTeam } from '@paiol/gente-bichos';
+ import { height } from './land';
+ import { outlineOf } from './looks';
+ import { outlineDistance } from './wear';
+ 
+-interface Shape { body: THREE.BufferGeometry; head: THREE.BufferGeometry; leg: THREE.BufferGeometry; neck: THREE.Vector3; legs: readonly (readonly [number, number])[]; hip: number }
++interface Animal { beast: Beast; root: THREE.Group; home: PieceId; x: number; z: number; goal: Point; wait: number; pace: number; phase: number; margin: number }
+ 
+-function cowShape(coat: string, patch: string): Shape {
+-  const b = new Builder(createRng(6));
+-  b.ball(0.5, coat, 0, 1.02, 0, [0.72, 0.8, 1.5], 2, 0.03).box(0.5, 0.32, 0.7, coat, 0, 1.24, -0.3).ball(0.3, patch, 0.16, 1.12, 0.12, [0.8, 1, 1.15], 1, 0.03).ball(0.26, patch, -0.2, 1.2, -0.42, [0.7, 0.9, 1.1], 1, 0.03);
+-  b.beam([0, 1.3, -0.72], [0.05, 0.6, -0.84], 0.025, coat, 4).ball(0.06, patch, 0.05, 0.56, -0.84, [1, 1.6, 1], 0);
+-  b.ball(0.15, '#e8b0a0', 0, 0.66, -0.32, [1, 0.6, 1], 1, 0.02);
+-  const h = new Builder(createRng(6));
+-  h.beam([0, -0.06, -0.12], [0, 0.12, 0.2], 0.17, coat, 7).box(0.26, 0.28, 0.46, coat, 0, 0.14, 0.36, 0.03).box(0.23, 0.18, 0.12, '#e8b0a0', 0, 0.07, 0.6, 0.03);
+-  for (const s of [-1, 1]) h.beam([s * 0.1, 0.26, 0.2], [s * 0.3, 0.46, 0.2], 0.03, '#efe6cf', 4).box(0.2, 0.09, 0.05, patch, s * 0.22, 0.2, 0.16).ball(0.025, '#241a14', s * 0.135, 0.19, 0.42, [1, 1, 1], 0);
+-  const l = new Builder(createRng(6)).box(0.15, 0.68, 0.17, coat, 0, -0.32, 0).box(0.16, 0.1, 0.19, '#4b3a2e', 0, -0.66, 0.01);
+-  return { body: b.geometry(), head: h.geometry(), leg: l.geometry(), neck: new THREE.Vector3(0, 1.2, 0.62), legs: [[-0.2, 0.45], [0.2, 0.45], [-0.2, -0.5], [0.2, -0.5]], hip: 0.7 };
+-}
+-
+-function pigShape(coat: string, patch: string): Shape {
+-  const b = new Builder(createRng(6));
+-  b.ball(0.3, coat, 0, 0.4, 0, [0.85, 0.82, 1.4], 2, 0.03).ball(0.2, patch, 0.08, 0.46, -0.14, [0.85, 0.9, 1], 1, 0.03).beam([0, 0.5, -0.4], [0.06, 0.58, -0.47], 0.02, coat, 3);
+-  const h = new Builder(createRng(6));
+-  h.ball(0.19, coat, 0, 0, 0.06, [0.95, 0.95, 1], 1, 0.03).add(new THREE.CylinderGeometry(0.075, 0.085, 0.12, 8).rotateX(Math.PI / 2).translate(0, -0.03, 0.27), '#dd8f86');
+-  for (const s of [-1, 1]) h.triangles([s * 0.06, 0.13, 0.04, s * 0.2, 0.1, 0.02, s * 0.17, 0.22, 0.14], patch).ball(0.018, '#241a14', s * 0.09, 0.05, 0.21, [1, 1, 1], 0);
+-  const l = new Builder(createRng(6)).box(0.1, 0.24, 0.11, coat, 0, -0.12, 0);
+-  return { body: b.geometry(), head: h.geometry(), leg: l.geometry(), neck: new THREE.Vector3(0, 0.44, 0.38), legs: [[-0.13, 0.24], [0.13, 0.24], [-0.13, -0.24], [0.13, -0.24]], hip: 0.24 };
+-}
+-
+-interface Animal { root: THREE.Group; head: THREE.Mesh; legs: THREE.Mesh[]; home: PieceId; x: number; z: number; goal: Point; wait: number; pace: number; phase: number; margin: number; size: number }
++/** Every cart has its oxen, up to here. */
++const MOST_TEAMS = 3;
++/** Where the bed of the cart ends, in the space of its piece. */
++const CART_FRONT = 0.2;
+ 
+ const areaOf = (outline: readonly Point[]): number => Math.abs(outline.reduce((sum, a, i) => {
+   const b = outline[(i + 1) % outline.length]!;
+   return sum + a.x * b.z - b.x * a.z;
+ }, 0)) / 2;
+ 
+-/** Cows in the pastures, pigs in the sties and doves around their house. */
++/** Cows in the pastures, pigs in the sties, oxen at their cart and doves around their house. */
+ export class Herd {
+   readonly group = new THREE.Group();
+   private animals: Animal[] = [];
+   private world: World | null = null;
+-  private readonly cows = [cowShape('#f3ead9', '#8d5a34'), cowShape('#c98a55', '#f0dfc4'), cowShape('#5b4638', '#efe6d8')];
+-  private readonly pigs = [pigShape('#e9a99c', '#6b5148'), pigShape('#6a5249', '#e3a093')];
+-  private readonly doves: THREE.InstancedMesh;
+-  private roosts: THREE.Vector3[] = [];
++  private readonly flock = new Flock();
++  private readonly teams = new Map<PieceId, OxTeam>();
+ 
+   constructor() {
+-    const wing = new Builder(createRng(2)).ball(0.1, '#fbf7f0', 0, 0, 0, [0.7, 0.7, 1.7], 0).triangles([0, 0.03, 0.09, 0.42, 0.1, -0.03, 0, 0.03, -0.09, 0, 0.03, 0.09, 0, 0.03, -0.09, -0.42, 0.1, -0.03], '#f2ece2');
+-    this.doves = new THREE.InstancedMesh(wing.geometry(), paint, 30);
+-    this.doves.count = 0;
+-    this.doves.castShadow = true;
+-    this.doves.frustumCulled = false;
+-    this.group.add(this.doves);
++    this.group.add(this.flock.group);
+   }
+ 
+-  private born(home: PieceId, shape: Shape, size: number, pace: number, margin: number, at: Point): Animal {
+-    const root = new THREE.Group();
+-    const part = (g: THREE.BufferGeometry): THREE.Mesh => {
+-      const mesh = new THREE.Mesh(g, paint);
+-      mesh.castShadow = true;
+-      root.add(mesh);
+-      return mesh;
+-    };
+-    part(shape.body);
+-    const head = part(shape.head);
+-    head.position.copy(shape.neck);
+-    const legs = shape.legs.map(([x, z]) => {
+-      const leg = part(shape.leg);
+-      leg.position.set(x, shape.hip, z);
+-      return leg;
+-    });
+-    root.scale.setScalar(size);
++  private born(home: PieceId, beast: Beast, pace: number, margin: number, at: Point): Animal {
++    const { root } = beast;
+     root.rotation.y = Math.random() * 6.28;
+     this.group.add(root);
+-    return { root, head, legs, home, x: at.x, z: at.z, goal: at, wait: Math.random() * 6, pace, phase: Math.random() * 6, margin, size };
++    return { beast, root, home, x: at.x, z: at.z, goal: at, wait: Math.random() * 6, pace, phase: Math.random() * 6, margin };
+   }
+ 
+   /** A free place inside the pen, in world space. */
+@@ -107,9 +65,27 @@
+     const pens = Object.values(world.pieces).filter((p) => p.type === 'pasture' || p.type === 'pigsty');
+     this.animals = this.animals.filter((a) => {
+       if (world.pieces[a.home]) return true;
+-      a.root.removeFromParent();
++      a.beast.dispose();
+       return false;
+     });
++    const carts = Object.values(world.pieces).filter((p) => p.type === 'cart').slice(0, MOST_TEAMS);
++    const hasCart = carts.length > 0;
++    for (const [id, team] of this.teams) {
++      if (carts.some((c) => c.id === id)) continue;
++      team.dispose();
++      this.teams.delete(id);
++    }
++    carts.forEach(({ id }, i) => {
++      let team = this.teams.get(id);
++      if (!team) {
++        this.teams.set(id, (team = new OxTeam([i * 2, i * 2 + 1])));
++        this.group.add(team.root);
++      }
++      const pose = poseOf(world, id);
++      const at = toWorld(pose, { x: 0, z: CART_FRONT - OxTeam.HITCH.z });
++      team.root.position.set(at.x, height(pose.x, pose.z), at.z);
++      team.root.rotation.y = pose.rotation;
++    });
+     for (const pen of pens) {
+       const here = this.animals.filter((a) => a.home === pen.id);
+       const cows = pen.type === 'pasture';
+@@ -118,10 +94,12 @@
+       for (let i = here.length; i < wanted; i++) {
+         // The last one is always a young one.
+         const young = i === wanted - 1 && wanted > 1;
+-        const shape = cows ? this.cows[(i + Number(pen.id.slice(1))) % 3]! : this.pigs[i % 2]!;
+-        this.animals.push(this.born(pen.id, shape, cows ? (young ? 0.62 : 1) : young ? 0.6 : 1.08, cows ? 0.5 : 0.6, margin, this.inside(pen, margin)));
++        const n = i + Number(pen.id.slice(1));
++        // In a big pasture there is room for a horse, and where there is an ox cart, for the pair that pulls it.
++        const kind = !cows ? 'pig' : hasCart && i < 2 && wanted > 3 ? 'ox' : wanted > 4 && i === wanted - 2 ? 'horse' : 'cow';
++        this.animals.push(this.born(pen.id, new Beast(kind, { coat: kind === 'pig' ? i + Number(pen.id.slice(1)) : n, young }, n), cows ? 0.5 : 0.6, margin, this.inside(pen, margin)));
+       }
+-      for (const a of here.slice(wanted)) { a.root.removeFromParent(); this.animals.splice(this.animals.indexOf(a), 1); }
++      for (const a of here.slice(wanted)) { a.beast.dispose(); this.animals.splice(this.animals.indexOf(a), 1); }
+       const pose = poseOf(world, pen.id);
+       const outline = outlineOf(pen).map((p) => toWorld(pose, p));
+       for (const a of here) {
+@@ -130,22 +108,22 @@
+         a.goal = { x: a.x, z: a.z };
+       }
+     }
+-    this.roosts = Object.values(world.pieces).filter((p) => p.type === 'dovecote').slice(0, 6).map((p) => {
+-      const pose = poseOf(world, p.id);
+-      return new THREE.Vector3(pose.x, height(pose.x, pose.z) + 5.4, pose.z);
+-    });
++    this.flock.settle(Object.values(world.pieces).filter((p) => p.type === 'dovecote').map((p) => {
++      const { x, z, rotation } = poseOf(world, p.id);
++      return { x, y: height(x, z), z, turn: rotation };
++    }), height);
+   }
+ 
+-  update(time: number, dt: number): void {
++  update(time: number, dt: number, night: boolean): void {
+     const { world } = this;
+     if (!world) return;
+     for (const a of this.animals) {
++      // By day the oxen of the pasture are at the cart.
++      a.root.visible = night || a.beast.kind !== 'ox' || this.teams.size === 0;
+       const dx = a.goal.x - a.x;
+       const dz = a.goal.z - a.z;
+       const far = Math.hypot(dx, dz);
+       const walking = far > 0.1;
+-      const swing = walking ? Math.sin(time * (4.2 / a.size) + a.phase) * 0.4 : 0;
+-      a.legs.forEach((leg, i) => { leg.rotation.x = i === 0 || i === 3 ? swing : -swing; });
+       if (walking) {
+         const want = Math.atan2(dx, dz);
+         const off = Math.atan2(Math.sin(want - a.root.rotation.y), Math.cos(want - a.root.rotation.y));
+@@ -153,30 +131,21 @@
+         const step = Math.min(far, dt * a.pace) * Math.max(0, Math.cos(off));
+         a.x += (dx / far) * step;
+         a.z += (dz / far) * step;
+-        a.head.rotation.x += (0 - a.head.rotation.x) * Math.min(1, dt * 3);
+       } else {
+-        // Grazing: the head goes down for a while, chews, and comes up to look.
+-        const down = Math.sin(time * 0.35 + a.phase) > -0.35 ? 0.95 + Math.sin(time * 3 + a.phase) * 0.05 : 0;
+-        a.head.rotation.x += (down - a.head.rotation.x) * Math.min(1, dt * 2);
+-        a.head.rotation.y = down ? 0 : Math.sin(time * 0.6 + a.phase) * 0.5;
+         if ((a.wait -= dt) <= 0) {
+           a.wait = 5 + Math.random() * 11;
+           a.goal = this.inside(world.pieces[a.home]!, a.margin, a);
+         }
+       }
+       a.root.position.set(a.x, height(a.x, a.z), a.z);
++      // They eat most of the time, and lie down to chew or to sleep in the sun.
++      const rests = Math.sin(time * 0.05 + a.phase * 2) > 0.6;
++      a.beast.pose(walking ? 'walk' : rests && a.wait > 2 ? (a.beast.kind === 'pig' ? 'sleep' : a.beast.kind === 'horse' ? 'stand' : 'lie') : 'graze', time, a.pace);
+     }
+-    const m = new THREE.Matrix4();
+-    this.doves.count = this.roosts.length * 5;
+-    this.roosts.forEach((roost, k) => {
+-      for (let i = 0; i < 5; i++) {
+-        const a = time * 0.75 + i * 0.42 + k * 2;
+-        const r = 4.6 + Math.sin(time * 0.4 + i * 1.7) * 0.9;
+-        const flap = 0.35 + Math.abs(Math.sin(time * 9 + i * 1.9)) * 1.5;
+-        m.makeRotationY(-a).scale(new THREE.Vector3(1, flap, 1)).setPosition(roost.x + Math.cos(a) * r, roost.y + Math.sin(time * 0.7 + i * 2) * 0.6, roost.z + Math.sin(a) * r);
+-        this.doves.setMatrixAt(k * 5 + i, m);
+-      }
+-    });
+-    this.doves.instanceMatrix.needsUpdate = true;
++    for (const team of this.teams.values()) {
++      team.yoked = !night;
++      team.pose(false, time);
++    }
++    this.flock.update(time, night);
+   }
+ }
+diff -ruN a/apps/game/src/world/life.ts b/apps/game/src/world/life.ts
+--- a/apps/game/src/world/life.ts	2026-12-25 04:07:23.498308043 +0000
++++ b/apps/game/src/world/life.ts	2026-12-25 04:17:44.328072032 +0000
+@@ -2,264 +2,35 @@
+ import { poseOf, toWorld } from '@paiol/sim';
+ import type { PieceId, Point, World } from '@paiol/sim';
+ import { createRng } from '../core/random';
+-import { Builder, paint } from './builder';
++import { Builder } from './builder';
+ import { Herd } from './herd';
+-import type { Farm, Tool, Year } from '@paiol/ano';
++import { Beast, Bird, lookOf, Person } from '@paiol/gente-bichos';
++import type { Feet } from '@paiol/gente-bichos';
++import type { Farm, Standing, Year } from '@paiol/ano';
+ import { householdsOf, isShod, lightAt, yearFor } from '@paiol/ano';
+ import type { Household } from '@paiol/ano';
+ import { behind, chimneys, choppingSpot, dutiesOf, postsOf, wayIn } from './household';
+ import type { Chore, Post, Who } from './household';
+ import { height } from './land';
+ import { isFeastPiece } from '../year/stores';
+-import { NEWCOMER_LOOKS } from '../year/newcomers';
+-import { DARK_WOOD, SKIN, STRAW, WOOD } from './palette';
++import { DARK_WOOD, WOOD } from './palette';
+ import { outlineDistance } from './wear';
+ import { haltOf } from './troop';
+ import type { Halt } from './troop';
+ import { WalkMap } from './walk';
+ import { grownBy, STORE_FRONT, WORKSHOPS } from './workshops';
+ 
+-interface Look {
+-  shirt: string;
+-  bottom: string;
+-  skin: string;
+-  hair: string;
+-  skirt?: boolean;
+-  hat?: string;
+-  scarf?: string;
+-  scale?: number;
+-  /** What is on the feet: nothing, shoes or boots up to the shin. */
+-  feet?: Feet;
+-  /** Feast clothes: a neckerchief, a hem and a flower in the hair. */
+-  best?: string;
+-}
+-type Feet = 'bare' | 'shoes' | 'boots';
+-const LEATHER = '#5a3420';
+-const BOOT = '#3b2a20';
+-
+-/** The clothes kept for feasts. */
+-const inBest = (look: Look): Look => ({
+-  ...look,
+-  shirt: '#fbf4e4',
+-  bottom: look.skirt ? look.bottom : '#3a3f4d',
+-  best: look.skirt ? '#d8342b' : look.shirt === '#fbf4e4' ? '#3f6fb0' : look.shirt,
+-  ...(look.hat ? { hat: '#4a3426' } : {}),
+-});
+-
+-/** What goes in a hand, in the space of the arm. */
+-const TOOLS: Record<Tool, { arm: 0 | 1; draw(b: Builder): void }> = {
+-  hoe: { arm: 1, draw: (b) => { b.beam([-0.12, -0.5, -0.45], [-0.12, -0.44, 1.05], 0.022, WOOD[0]).box(0.24, 0.2, 0.03, '#6b7074', -0.12, -0.54, 1.05); } },
+-  // The mattock is heavier, with a long narrow blade.
+-  mattock: { arm: 1, draw: (b) => { b.beam([-0.12, -0.5, -0.4], [-0.12, -0.45, 0.95], 0.028, WOOD[1]).box(0.13, 0.32, 0.045, '#565b60', -0.12, -0.6, 0.95).box(0.09, 0.09, 0.09, '#565b60', -0.12, -0.44, 0.95); } },
+-  shovel: { arm: 1, draw: (b) => { b.beam([-0.12, -0.5, -0.5], [-0.12, -0.52, 0.8], 0.022, WOOD[2]).box(0.26, 0.03, 0.34, '#7a8086', -0.12, -0.54, 0.95); } },
+-  axe: { arm: 1, draw: (b) => { b.beam([-0.12, -0.5, -0.3], [-0.12, -0.46, 0.72], 0.022, WOOD[2]).box(0.045, 0.26, 0.13, '#7a8086', -0.12, -0.53, 0.68); } },
+-  hammer: { arm: 1, draw: (b) => { b.beam([0, -0.52, -0.05], [0, -0.52, 0.3], 0.018, WOOD[2]).box(0.06, 0.16, 0.07, '#565b60', 0, -0.52, 0.3); } },
+-  spoon: { arm: 1, draw: (b) => { b.beam([0, -0.52, -0.05], [0, -0.56, 0.36], 0.013, WOOD[2]).ball(0.035, WOOD[2], 0, -0.56, 0.38, [1, 0.6, 1.3], 0); } },
+-  basket: { arm: 0, draw: (b) => { b.add(new THREE.CylinderGeometry(0.19, 0.13, 0.16, 8).translate(0.1, -0.52, 0.06), STRAW[1]); } },
+-  'watering-can': { arm: 1, draw: (b) => { b.add(new THREE.CylinderGeometry(0.1, 0.11, 0.22, 8).translate(0, -0.66, 0.08), '#7f8a8c').beam([0, -0.7, 0.18], [0, -0.55, 0.42], 0.02, '#7f8a8c').beam([0, -0.55, -0.02], [0, -0.52, 0.16], 0.014, '#6b7074'); } },
+-};
+-
+-/** A small jointed figure, in the proportions of the WAKALAKI people. */
+-class Person {
+-  readonly root = new THREE.Group();
+-  readonly torso = new THREE.Group();
+-  readonly arms: THREE.Group[] = [];
+-  readonly head = new THREE.Group();
+-  private readonly legs: THREE.Group[] = [];
+-  private readonly tools = new Map<Tool, THREE.Mesh>();
+-  private tool: Tool | null = null;
+-
+-  constructor(look: Look, seated: boolean) {
+-    const b = new Builder(createRng(look.shirt.length + look.bottom.charCodeAt(2)));
+-    const hip = seated ? 0.52 : 0.78;
+-    const feet = look.feet ?? 'bare';
+-    const sole = feet === 'bare' ? look.skin : feet === 'shoes' ? LEATHER : BOOT;
+-    for (const s of [-0.09, 0.09]) {
+-      if (seated) {
+-        b.box(0.13, 0.13, 0.42, look.bottom, s, hip - 0.02, 0.2);
+-        b.box(0.11, 0.44, 0.11, look.skirt ? look.skin : look.bottom, s, hip - 0.26, 0.4).box(0.12, feet === 'bare' ? 0.07 : 0.1, 0.24, sole, s, 0.045, 0.45);
+-        if (feet === 'boots') b.box(0.14, 0.26, 0.14, sole, s, 0.18, 0.4);
+-        continue;
+-      }
+-      // Standing legs swing from the hip.
+-      const leg = new THREE.Group();
+-      const l = new Builder(createRng(4)).box(0.13, hip, 0.14, look.skirt ? look.skin : look.bottom, 0, -hip / 2, 0);
+-      if (feet === 'bare') l.box(0.13, 0.07, 0.23, sole, 0, 0.035 - hip, 0.05);
+-      else l.box(0.15, 0.11, 0.27, sole, 0, 0.055 - hip, 0.05);
+-      if (feet === 'boots') l.box(0.165, 0.3, 0.18, sole, 0, 0.2 - hip, 0);
+-      leg.add(l.mesh());
+-      leg.position.set(s, hip, 0);
+-      this.legs.push(leg);
+-      this.root.add(leg);
+-    }
+-    if (look.skirt && !seated) b.add(new THREE.CylinderGeometry(0.17, 0.32, 0.58, 8).translate(0, hip - 0.25, 0), look.bottom);
+-    if (look.skirt && !seated && look.best) b.add(new THREE.CylinderGeometry(0.302, 0.328, 0.08, 8).translate(0, hip - 0.5, 0), '#fbf4e4');
+-    if (look.skirt && seated) b.box(0.42, 0.18, 0.5, look.bottom, 0, hip, 0.18);
+-    if (seated || look.skirt) this.root.add(b.mesh());
+-
+-    const t = new Builder(createRng(9));
+-    t.add(new THREE.CylinderGeometry(0.21, 0.17, 0.52, 7).scale(1, 1, 0.72).translate(0, 0.26, 0), look.shirt);
+-    t.post(0.06, 0.1, look.skin, 0, 0.5, 0);
+-    if (look.best) {
+-      t.add(new THREE.CylinderGeometry(0.1, 0.15, 0.08, 8).scale(1, 1, 0.85).translate(0, 0.5, 0), look.best).box(0.09, 0.14, 0.03, look.best, 0, 0.42, 0.14);
+-      if (look.skirt) t.add(new THREE.CylinderGeometry(0.182, 0.182, 0.07, 7).scale(1, 1, 0.76).translate(0, 0.04, 0), look.best);
+-    }
+-    this.torso.add(t.mesh());
+-    this.torso.position.y = hip;
+-    this.root.add(this.torso);
+-
+-    const h = new Builder(createRng(3));
+-    h.ball(0.15, look.skin, 0, 0.13, 0.01, [0.95, 1.08, 0.95], 1, 0.02);
+-    h.ball(0.165, look.scarf ?? look.hair, 0, 0.17, -0.035, [1, 0.95, 0.95], 1, 0.04);
+-    if (look.skirt && !look.scarf) h.ball(0.085, look.hair, 0, 0.2, -0.19, [1, 1, 1], 1, 0.04);
+-    if (look.best && look.skirt) for (const [x, y] of [[0.13, 0.26], [0.17, 0.2]] as const) h.ball(0.045, x > 0.15 ? '#f6c234' : '#e2476a', x, y, 0.04, [1, 1, 1], 0);
+-    if (look.hat) {
+-      h.add(new THREE.CylinderGeometry(0.33, 0.35, 0.03, 10).translate(0, 0.23, 0), look.hat);
+-      h.add(new THREE.CylinderGeometry(0.13, 0.17, 0.15, 8).translate(0, 0.31, 0), look.hat).add(new THREE.CylinderGeometry(0.172, 0.176, 0.045, 8).translate(0, 0.26, 0), '#a3392c');
+-    }
+-    this.head.add(h.mesh());
+-    this.head.position.y = 0.58;
+-    this.torso.add(this.head);
+-
+-    for (const s of [-1, 1]) {
+-      const a = new Builder(createRng(5));
+-      a.box(0.095, 0.27, 0.1, look.shirt, 0, -0.12, 0).box(0.075, 0.27, 0.08, look.skin, 0, -0.38, 0);
+-      const arm = new THREE.Group();
+-      arm.add(a.mesh());
+-      arm.position.set(s * 0.24, 0.46, 0);
+-      this.arms.push(arm);
+-      this.torso.add(arm);
+-    }
+-    this.root.scale.setScalar(look.scale ?? 1.06);
+-  }
+-
+-  /** Takes a tool in hand, or puts down the one it has. */
+-  hold(tool: Tool | null): void {
+-    if (tool === this.tool) return;
+-    if (this.tool) this.tools.get(this.tool)!.visible = false;
+-    this.tool = tool;
+-    if (!tool) return;
+-    let mesh = this.tools.get(tool);
+-    if (!mesh) {
+-      const b = new Builder(createRng(5));
+-      TOOLS[tool].draw(b);
+-      mesh = b.mesh();
+-      this.arms[TOOLS[tool].arm]!.add(mesh);
+-      this.tools.set(tool, mesh);
+-    }
+-    mesh.visible = true;
+-  }
+-
+-  pose(chore: Chore, t: number): void {
+-    const [left, right] = this.arms as [THREE.Group, THREE.Group];
+-    const stride = chore === 'walk' ? Math.sin(t * 8.5) * 0.5 : 0;
+-    this.legs.forEach((leg, i) => { leg.rotation.x = i ? stride : -stride; });
+-    if (chore === 'walk') {
+-      left.rotation.set(stride * 0.7, 0, -0.05);
+-      right.rotation.set(-stride * 0.7, 0, 0.05);
+-      this.torso.rotation.set(0.04, 0, 0);
+-      this.head.rotation.set(0, 0, 0);
+-    } else if (chore === 'rest') {
+-      left.rotation.set(-0.1, 0, -0.08);
+-      right.rotation.set(-0.1 - Math.max(0, Math.sin(t * 0.5) - 0.8) * 9, 0, 0.08);
+-      this.torso.rotation.set(Math.sin(t * 1.4) * 0.01, Math.sin(t * 0.3) * 0.15, 0);
+-      this.head.rotation.set(0, Math.sin(t * 0.37) * 0.5, 0);
+-    } else if (chore === 'reach') {
+-      const u = Math.sin(t * 1.5);
+-      left.rotation.set(-1.5 - u * 0.5, 0, 0.1);
+-      right.rotation.set(-1.5 + u * 0.5, 0, -0.1);
+-      this.torso.rotation.set(0.12 + u * 0.06, u * 0.12, 0);
+-      this.head.rotation.set(0.05, 0, 0);
+-    } else if (chore === 'feed') {
+-      const throwing = Math.max(0, Math.sin(t * 1.7));
+-      left.rotation.set(-0.75, 0, 0.12);
+-      right.rotation.set(-0.5 - throwing * 0.9, 0, 0.15 + throwing * 0.35);
+-      this.torso.rotation.set(0.1 + throwing * 0.08, Math.sin(t * 0.85) * 0.25, 0);
+-      this.head.rotation.set(0.22, Math.sin(t * 0.5) * 0.3, 0);
+-    } else if (chore === 'hoe' || chore === 'chop') {
+-      const u = (t * (chore === 'chop' ? 0.42 : 0.55)) % 1;
+-      const lift = u < 0.5 ? Math.sin((u / 0.5) * Math.PI * 0.5) : u < 0.64 ? 1 - ((u - 0.5) / 0.14) ** 2 : 0;
+-      this.torso.rotation.set(0.55 - lift * 0.42, 0, 0);
+-      left.rotation.set(-0.95 - lift * 1.05, 0, 0.45);
+-      right.rotation.set(-0.75 - lift * 1.15, 0, -0.18);
+-      this.head.rotation.set(-0.12, 0, 0);
+-    } else if (chore === 'pick') {
+-      // Down to the plant, up to the basket.
+-      const u = Math.sin(t * 1.9);
+-      this.torso.rotation.set(0.62 + u * 0.22, Math.sin(t * 0.6) * 0.3, 0);
+-      left.rotation.set(-0.55, 0, 0.1);
+-      right.rotation.set(-1.15 - u * 0.45, 0, -0.1 + Math.cos(t * 1.9) * 0.25);
+-      this.head.rotation.set(0.1, 0, 0);
+-    } else if (chore === 'shovel') {
+-      const u = (t * 0.5) % 1;
+-      const toss = u < 0.55 ? 0 : Math.sin(((u - 0.55) / 0.45) * Math.PI);
+-      this.torso.rotation.set(0.5 - toss * 0.3, toss * 0.7, 0);
+-      left.rotation.set(-1 - toss * 0.4, 0, 0.45);
+-      right.rotation.set(-0.45 - toss * 0.65, 0, -0.18);
+-      this.head.rotation.set(-0.1, 0, 0);
+-    } else if (chore === 'water') {
+-      this.torso.rotation.set(0.22, Math.sin(t * 0.7) * 0.4, 0);
+-      left.rotation.set(-0.15, 0, -0.1);
+-      right.rotation.set(-1 + Math.sin(t * 1.4) * 0.1, 0, 0);
+-      this.head.rotation.set(0.25, 0, 0);
+-    } else if (chore === 'hammer') {
+-      const u = (t * 1.6) % 1;
+-      const back = u < 0.6 ? Math.sin((u / 0.6) * Math.PI * 0.5) : 1 - ((u - 0.6) / 0.4) ** 2;
+-      // Three blows and a look at the work.
+-      const busy = (t * 1.6) % 5 < 3 ? back : 0;
+-      this.torso.rotation.set(0.1, 0.1, 0);
+-      left.rotation.set(-1.35, 0, 0.1);
+-      right.rotation.set(-1.35 - busy * 0.75, 0, -0.1);
+-      this.head.rotation.set(0.05, 0, 0);
+-    } else if (chore === 'dance') {
+-      const u = Math.sin(t * 4.2);
+-      this.legs.forEach((leg, i) => { leg.rotation.x = i ? u * 0.28 : -u * 0.28; });
+-      left.rotation.set(-0.5 - u * 0.3, 0, -0.9 - Math.abs(u) * 0.5);
+-      right.rotation.set(-0.5 + u * 0.3, 0, 0.9 + Math.abs(u) * 0.5);
+-      this.torso.rotation.set(0, u * 0.28, Math.sin(t * 2.1) * 0.08);
+-      this.head.rotation.set(0, -u * 0.2, 0);
+-    } else if (chore === 'lie' || chore === 'away') {
+-      left.rotation.set(-0.08, 0, 0.06);
+-      right.rotation.set(-0.08, 0, -0.06);
+-      this.torso.rotation.set(0, 0, 0);
+-      this.head.rotation.set(0, 0.2, 0);
+-    } else if (chore === 'sit') {
+-      left.rotation.set(-0.7, 0, 0.25);
+-      right.rotation.set(-0.7 + Math.max(0, Math.sin(t * 0.6)) * -0.15, 0, -0.25);
+-      this.head.rotation.set(Math.sin(t * 0.4) * 0.05, Math.sin(t * 0.27) * 0.55, 0);
+-      this.torso.rotation.x = -0.05 + Math.sin(t * 1.3) * 0.012;
+-    } else {
+-      left.rotation.set(-2.5, 0, 0.1);
+-      right.rotation.set(-2.5, 0, -0.1);
+-      this.torso.rotation.x = Math.sin(t * 1.75) * 0.16;
+-    }
+-  }
+-}
+-
+-function henGeometry(feather: string, tail: string, scale: number): { body: THREE.BufferGeometry; head: THREE.BufferGeometry } {
+-  const b = new Builder(createRng(8));
+-  b.ball(0.17 * scale, feather, 0, 0.27 * scale, 0, [0.82, 0.85, 1.2], 1, 0.06);
+-  b.triangles([0, 0.3, -0.12, 0.07, 0.42, -0.36, 0, 0.54, -0.3, 0, 0.3, -0.12, 0, 0.54, -0.3, -0.07, 0.42, -0.36].map((v) => v * scale), tail);
+-  for (const s of [-1, 1]) {
+-    b.ball(0.12 * scale, tail, s * 0.12 * scale, 0.28 * scale, -0.03 * scale, [0.35, 0.65, 1.1], 0, 0.05);
+-    b.beam([s * 0.05 * scale, 0.14 * scale, 0], [s * 0.05 * scale, 0, 0.02 * scale], 0.012 * scale, '#e6a23a', 3).box(0.05 * scale, 0.012, 0.09 * scale, '#e6a23a', s * 0.05 * scale, 0.006, 0.04 * scale);
+-  }
+-  const h = new Builder(createRng(8));
+-  h.beam([0, -0.09 * scale, -0.05 * scale], [0, 0.06 * scale, 0.03 * scale], 0.055 * scale, feather).ball(0.066 * scale, feather, 0, 0.09 * scale, 0.04 * scale);
+-  h.add(new THREE.ConeGeometry(0.022 * scale, 0.07 * scale, 4).rotateX(Math.PI / 2).translate(0, 0.085 * scale, 0.12 * scale), '#efb13b');
+-  for (let i = 0; i < 3; i++) h.ball(0.026 * scale, '#d8332a', 0, (0.165 - Math.abs(i - 1) * 0.012) * scale, (0.075 - i * 0.035) * scale, [0.6, 1.2, 1], 0, 0);
+-  h.ball(0.022 * scale, '#d8332a', 0, 0.035 * scale, 0.1 * scale, [0.7, 1.4, 0.8], 0, 0);
+-  return { body: b.geometry(), head: h.geometry() };
+-}
++/** Metres per second, and a different moment for each one. */
++const PACES: Readonly<Record<Who, number>> = { mother: 1.45, father: 1.5, grandmother: 0.95, child: 2.2 };
++/** Name of the family that is here from the start. */
++const FIRST = 'Silva';
+ 
+-interface Hen { root: THREE.Group; head: THREE.Mesh; coop: PieceId; x: number; z: number; goalX: number; goalZ: number; wait: number; phase: number }
++interface Hen { bird: Bird; coop: PieceId; x: number; z: number; goalX: number; goalZ: number; wait: number; phase: number }
+ 
+ /** Someone of the family: walks from one thing to do to the next. */
+ class Villager {
+   readonly group = new THREE.Group();
+-  private standing!: Person;
+-  private seated!: Person;
+-  private readonly wardrobe = new Map<string, readonly [Person, Person]>();
++  private readonly person: Person;
+   private post: Post | null = null;
+   private way: (Point & { y?: number })[] = [];
+   private stay = 0;
+@@ -268,23 +39,23 @@
+   private z = 0;
+   private turn = 0;
+ 
+-  constructor(readonly who: Who, private readonly look: Look, private readonly pace: number, private readonly offset: number) {
+-    this.wear('bare', false);
+-  }
+-
+-  /** Changes shoes and clothes. Each set is only made the first time it is needed. */
+-  wear(feet: Feet, best: boolean): void {
+-    const key = `${feet} ${best}`;
+-    let clothes = this.wardrobe.get(key);
+-    if (!clothes) {
+-      const look: Look = { ...(best ? inBest(this.look) : this.look), feet };
+-      clothes = [new Person(look, false), new Person(look, true)];
+-      this.wardrobe.set(key, clothes);
+-    }
+-    if (clothes[0] === this.standing) return;
+-    this.group.clear();
+-    [this.standing, this.seated] = clothes;
+-    this.group.add(this.standing.root, this.seated.root);
++  constructor(readonly who: Who, private readonly family: string, private readonly pace: number, private readonly offset: number) {
++    this.person = new Person(lookOf(family, who), Math.round(offset * 10));
++    this.group.add(this.person.root);
++  }
++
++  /** Changes shoes and clothes. Whoever dresses alike shares one shape. */
++  wear(standing: Standing, feet: Feet, feast: boolean): void {
++    const key = `${standing} ${feet} ${feast}`;
++    if (key === this.worn) return;
++    this.worn = key;
++    this.person.wear(lookOf(this.family, this.who, { standing, feet, feast }));
++  }
++  private worn = '';
++
++  leave(): void {
++    this.group.removeFromParent();
++    this.person.dispose();
+   }
+ 
+   get doing(): string {
+@@ -418,17 +189,15 @@
+     const goalY = step !== undefined ? step : there || (this.way.length === 1 && near < 1.6) ? post.at.y : ground;
+     this.y += (goalY - this.y) * Math.min(1, dt * 7);
+     if (there) this.turn += Math.atan2(Math.sin(post.at.turn - this.turn), Math.cos(post.at.turn - this.turn)) * Math.min(1, dt * 6);
+-    const sitting = there && post.chore === 'sit';
+     const lying = there && post.chore === 'lie';
+-    const swinging = there && post.chore === 'swing';
+-    this.standing.root.visible = !sitting && !swinging && !(there && post.chore === 'away');
+-    this.seated.root.visible = sitting;
+-    const person = sitting ? this.seated : this.standing;
++    const { person } = this;
++    person.root.visible = !(there && (post.chore === 'swing' || post.chore === 'away'));
+     person.root.position.set(this.x, this.y, this.z);
+     person.root.rotation.set(lying ? -Math.PI / 2 : 0, this.turn, 0, 'YXZ');
+     if (lying) person.root.position.set(this.x + Math.sin(this.turn) * 0.72, this.y + 0.58, this.z + Math.cos(this.turn) * 0.72);
+     person.hold(post.tool);
+-    person.pose(there ? post.chore : 'walk', t + this.offset);
++    // Feet keep up with the ground, but never run like in an old film.
++    person.pose(there ? post.chore : 'walk', t + this.offset, { pace: Math.min(3.2, this.pace * haste * this.hurry) });
+     if (there && (this.stay -= dt * haste) <= 0) this.go(this.next(), walk);
+   }
+ }
+@@ -517,16 +286,48 @@
+   posts: Post[];
+ }
+ 
+-function newcomers(name: string, home: Household, order: number): Villager[] {
+-  const { wear } = NEWCOMER_LOOKS[name] ?? Object.values(NEWCOMER_LOOKS)[0]!;
+-  const { skin, mother, father, child } = wear;
+-  const looks: Record<Who, [Look, number]> = {
+-    mother: [{ shirt: mother.shirt, bottom: mother.skirt, skin, hair: '#2a1c14', skirt: true, ...(mother.scarf ? { scarf: mother.scarf } : {}) }, 1.45],
+-    father: [{ shirt: father.shirt, bottom: father.trousers, skin, hair: '#2a1c14', hat: father.hat }, 1.5],
+-    grandmother: [{ shirt: mother.skirt, bottom: '#5b5048', skin, hair: '#e2ddd2', skirt: true, scale: 0.98 }, 0.95],
+-    child: [{ shirt: child.shirt, bottom: child.trousers, skin, hair: '#2a1c14', scale: 0.74 }, 2.2],
+-  };
+-  return home.family.people.map((who, i) => new Villager(who, looks[who][0], looks[who][1], order * 1.3 + i * 0.7));
++const peopleOf = (name: string, home: Household, order: number): Villager[] => home.family.people.map((who, i) => new Villager(who, name, PACES[who], order * 1.3 + i * 0.7));
++
++/** A dog or a cat of one house. It sleeps, sits, and every now and then goes to see something else. */
++class Pet {
++  readonly beast: Beast;
++  private x: number;
++  private z: number;
++  private way: Point[] = [];
++  private wait = 4 + Math.random() * 30;
++  private rests: 'sleep' | 'sit' | 'stand' = 'sleep';
++
++  constructor(readonly house: PieceId, kind: 'dog' | 'cat', coat: number, at: Point) {
++    this.beast = new Beast(kind, { coat }, coat);
++    ({ x: this.x, z: this.z } = at);
++    this.beast.root.rotation.y = Math.random() * 6.28;
++  }
++
++  update(t: number, dt: number, walk: WalkMap, spots: readonly Point[], night: boolean): void {
++    const { beast } = this;
++    const { root } = beast;
++    const pace = beast.kind === 'dog' ? 1.1 : 0.7;
++    const next = this.way[0];
++    if (next) {
++      const [dx, dz] = [next.x - this.x, next.z - this.z];
++      const far = Math.hypot(dx, dz);
++      const step = Math.min(far, pace * dt);
++      if (far > 0.05) {
++        const want = Math.atan2(dx, dz);
++        root.rotation.y += Math.atan2(Math.sin(want - root.rotation.y), Math.cos(want - root.rotation.y)) * Math.min(1, dt * 6);
++        this.x += (dx / far) * step;
++        this.z += (dz / far) * step;
++      }
++      if (far <= step + 0.02) this.way.shift();
++    } else if ((this.wait -= dt) <= 0) {
++      this.wait = 15 + Math.random() * 40;
++      this.rests = night ? 'sleep' : (['sleep', 'sit', 'stand', 'sleep'] as const)[Math.floor(Math.random() * 4)]!;
++      const to = spots[Math.floor(Math.random() * spots.length)];
++      if (to && !night) this.way = walk.path({ x: this.x, z: this.z }, { x: to.x + Math.random() * 0.8, z: to.z + Math.random() * 0.8 }) ?? [];
++    }
++    root.position.set(this.x, height(this.x, this.z), this.z);
++    beast.pose(this.way.length ? 'walk' : this.rests, t, pace);
++  }
+ }
+ 
+ export interface Life {
+@@ -554,13 +355,7 @@
+   const herd = new Herd();
+   group.add(herd.group);
+   const rng = createRng(101);
+-  const child: Look = { shirt: '#f0c23b', bottom: '#3f6fb0', skin: SKIN[1], hair: '#1f1712', scale: 0.74 };
+-  const family = [
+-    new Villager('mother', { shirt: '#f6efe0', bottom: '#c8433a', skin: SKIN[1], hair: '#241a14', skirt: true, scarf: '#f0c23b' }, 1.5, 0),
+-    new Villager('father', { shirt: '#e8e0cc', bottom: '#4b6079', skin: SKIN[1], hair: '#1f1712', hat: STRAW[2] }, 1.55, 0.4),
+-    new Villager('grandmother', { shirt: '#7f5a94', bottom: '#5a4a6b', skin: SKIN[0], hair: '#e9e4da', skirt: true, scale: 0.98 }, 0.95, 2),
+-    new Villager('child', child, 2.3, 0),
+-  ];
++  const family = [new Villager('mother', FIRST, 1.5, 0), new Villager('father', FIRST, 1.55, 0.4), new Villager('grandmother', FIRST, 0.95, 2), new Villager('child', FIRST, 2.3, 0)];
+   for (const villager of family) group.add(villager.group);
+ 
+   // The swing hangs from the first mango tree.
+@@ -569,38 +364,25 @@
+   for (const s of [-0.26, 0.26]) ropes.beam([s, 0.3, 0], [s, -3.25, 0], 0.016, '#d8c79a', 3);
+   ropes.box(0.66, 0.05, 0.26, WOOD[2], 0, -3.25, 0);
+   swing.add(ropes.mesh());
+-  const rider = new Person(child, true);
++  const rider = new Person(lookOf(FIRST, 'child'));
+   rider.root.position.set(0, -3.57, -0.06);
+   swing.add(rider.root);
+   group.add(swing);
+ 
+-  // Hens, a rooster and chicks for each coop.
+-  const coats = [['#f4ead8', '#e0cfae'], ['#b5532c', '#7a3218'], ['#c98a45', '#8f5a2a'], ['#3d3430', '#231d1b']].map(([a, c]) => henGeometry(a!, c!, 1.12));
+-  const rooster = henGeometry('#c4502a', '#1f5a4a', 1.4);
+-  const chick = henGeometry('#f8d755', '#efc63d', 0.48);
++  // Hens, a rooster and chicks for each coop. After the first one, each coop also has a bird of another kind.
+   let hens: Hen[] = [];
+-  const hatch = (coop: PieceId, i: number, x: number, z: number): Hen => {
+-    const kind = i === 0 ? rooster : i > 5 ? chick : coats[i % 4]!;
+-    const scale = i === 0 ? 1.4 : i > 5 ? 0.48 : 1.12;
+-    const root = new THREE.Group();
+-    const body = new THREE.Mesh(kind.body, paint);
+-    const head = new THREE.Mesh(kind.head, paint);
+-    head.position.set(0, 0.36 * scale, 0.17 * scale);
+-    body.castShadow = head.castShadow = true;
+-    root.add(body, head);
+-    root.rotation.y = rng() * 6.28;
+-    group.add(root);
+-    return { root, head, coop, x, z, goalX: x, goalZ: z, wait: rng() * 3, phase: rng() * 6 };
++  const hatch = (coop: PieceId, i: number, k: number, x: number, z: number): Hen => {
++    const other = (['guinea', 'duck', 'turkey'] as const)[(k - 1) % 3];
++    const kind = i === 0 ? 'rooster' : k && other && i > 2 ? other : i > 5 ? 'chick' : 'hen';
++    const bird = new Bird(kind, i + k * 2, i + k);
++    bird.root.rotation.y = rng() * 6.28;
++    group.add(bird.root);
++    return { bird, coop, x, z, goalX: x, goalZ: z, wait: rng() * 3, phase: rng() * 6 };
+   };
+ 
+-  // A dog asleep in the sun, near the door.
+-  const dog = new Builder(createRng(15));
+-  const fur = '#c98f55';
+-  dog.ball(0.26, fur, 0, 0.17, 0, [0.85, 0.62, 1.5], 1, 0.04).ball(0.15, fur, 0.1, 0.13, 0.46, [0.9, 0.8, 1.15], 1, 0.04).ball(0.07, '#5a3a24', 0.12, 0.1, 0.62, [1, 0.8, 1], 0);
+-  for (const s of [0, 0.18]) dog.ball(0.06, '#8f5a2f', 0.02 + s, 0.22, 0.42, [0.6, 0.5, 1.3], 0);
+-  dog.beam([0, 0.14, -0.36], [0.3, 0.07, -0.5], 0.035, fur).beam([0.18, 0.07, 0.2], [0.34, 0.05, 0.42], 0.045, fur).beam([0.2, 0.07, -0.2], [0.38, 0.05, -0.05], 0.045, fur);
+-  const dogMesh = dog.mesh();
+-  group.add(dogMesh);
++  // A dog in the sun near the door, a cat, and those of the neighbours.
++  let pets: Pet[] = [];
++  const haunts = new Map<PieceId, readonly Point[]>();
+ 
+   // Smoke: small puffs that grow and shrink away.
+   const PUFFS = 9;
+@@ -653,7 +435,7 @@
+     const names = homes.map((h) => h.neighbour?.name ?? '');
+     for (const [name, crew] of crews) {
+       if (names.includes(name)) continue;
+-      for (const villager of crew.people) villager.group.removeFromParent();
++      for (const villager of crew.people) villager.leave();
+       crew.woodpile.removeFromParent();
+       crews.delete(name);
+     }
+@@ -680,7 +462,7 @@
+       }
+       // What belongs to everyone has a place for each family: around the fig, or in line at the spout.
+       posts = posts.map((p) => (own[p.piece]?.type === 'big-tree' ? around(p, poseOf(land, p.piece), k) : own[p.piece]?.type === 'spout' ? behind(p, k) : p));
+-      const crew: Crew = known ?? { people: k ? newcomers(name, home, k) : family, woodpile: k ? woodpile.clone() : woodpile, home, world: land, posts };
++      const crew: Crew = known ?? { people: k ? peopleOf(name, home, k) : family, woodpile: k ? woodpile.clone() : woodpile, home, world: land, posts };
+       Object.assign(crew, { home, world: land, posts });
+       if (!known) {
+         group.add(...crew.people.map((v) => v.group), crew.woodpile);
+@@ -711,29 +493,44 @@
+       const coops = Object.values(world.pieces).filter((p) => p.type === 'coop').map((p) => p.id);
+       hens = hens.filter((hen) => {
+         if (coops.includes(hen.coop)) return true;
+-        hen.root.removeFromParent();
++        hen.bird.dispose();
+         return false;
+       });
+       for (const [k, coop] of coops.entries()) {
+         const flock = hens.filter((hen) => hen.coop === coop);
+         for (let i = flock.length; i < (k ? FEW_HENS : HENS); i++) {
+           const from = atOnce ? scratch(coop) : toWorld(poseOf(world, coop), { x: -0.7, z: 1.2 });
+-          const hen = hatch(coop, i, from.x, from.z);
++          const hen = hatch(coop, i, k, from.x, from.z);
+           hen.wait = atOnce ? rng() * 4 : 0.5 + i * 0.25;
+           hens.push(hen);
+         }
+         for (const hen of flock) ({ x: hen.goalX, z: hen.goalZ } = scratch(coop));
+       }
+ 
+-      const house = Object.values(world.pieces).find((p) => p.type === 'house');
+-      if (house) {
++      const houses = Object.values(world.pieces).filter((p) => p.type === 'house');
++      haunts.clear();
++      for (const house of houses) {
+         const pose = poseOf(world, house.id);
+         const door = wayIn(world, house)!;
+         const spots = [[4.6, 5.8], [-3, 6], [3, 7.4], [-5, 5], [5.4, 2]].map(([x, z]) => toWorld(pose, { x: x!, z: z! }));
+-        const place = spots.find((p) => walk!.isFree(p) && outlineDistance([door, door], p.x, p.z) > 1.4) ?? door;
+-        dogMesh.position.set(place.x, height(place.x, place.z), place.z);
+-        dogMesh.rotation.y = pose.rotation - 0.9;
++        const free = spots.filter((p) => walk!.isFree(p) && outlineDistance([door, door], p.x, p.z) > 1.4);
++        haunts.set(house.id, free.length ? free : [door]);
+       }
++      pets = pets.filter((pet) => {
++        if (haunts.has(pet.house)) return true;
++        pet.beast.dispose();
++        return false;
++      });
++      houses.forEach(({ id }, k) => {
++        if (pets.some((pet) => pet.house === id)) return;
++        // The first house has both; the others, one or the other.
++        for (const kind of k ? [k % 2 ? 'cat' as const : 'dog' as const] : ['dog' as const, 'cat' as const]) {
++          const spots = haunts.get(id)!;
++          const pet = new Pet(id, kind, k, spots[(kind === 'cat' ? 1 : 0) % spots.length]!);
++          group.add(pet.beast.root);
++          pets.push(pet);
++        }
++      });
+     },
+     work(year, farm) {
+       if (!world || !walk) return;
+@@ -764,7 +561,7 @@
+         const asleep = light === 'night' && !feast;
+         for (const villager of crew.people) {
+           const boots = villager.who === 'father' && !feast;
+-          villager.wear(asleep || !shod ? 'bare' : boots ? 'boots' : 'shoes', feast && standing === 'thriving');
++          villager.wear(standing, asleep || !shod ? 'bare' : boots ? 'boots' : 'shoes', feast);
+         }
+         for (const villager of crew.people) villager.work(duties, crew.posts, walk, routine(duties, villager.who), atOnceNext);
+         const spot = chopping ? choppingSpot(crew.world, walk) : null;
+@@ -779,7 +576,7 @@
+     },
+     update(time, dt, haste, night) {
+       if (!world || !walk) return;
+-      herd.update(time, dt);
++      herd.update(time, dt, night);
+       for (const crew of crews.values()) for (const villager of crew.people) villager.update(time, dt, walk, haste);
+       swing.visible = swingAt !== null;
+       if (swingAt) {
+@@ -789,12 +586,14 @@
+         swing.position.set(swingAt.x, swingAt.y + 3.75, swingAt.z);
+         swing.rotation.set(Math.sin(time * 1.75) * (riding ? 0.42 : 0.05), swingAt.turn, 0, 'YXZ');
+       }
++      for (const pet of pets) pet.update(time, dt, walk, haunts.get(pet.house) ?? [], night);
+       for (const hen of hens) {
++        const { root } = hen.bird;
+         // They go up to roost at dusk and come out with the sun.
+         const pose = world.pieces[hen.coop] ? poseOf(world, hen.coop) : null;
+         if (night && pose) ({ x: hen.goalX, z: hen.goalZ } = toWorld(pose, { x: -0.7, z: 1.1 }));
+-        else if (!hen.root.visible) hen.wait = 0;
+-        hen.root.visible = !night || Math.hypot(hen.goalX - hen.x, hen.goalZ - hen.z) > 0.12;
++        else if (!root.visible) hen.wait = 0;
++        root.visible = !night || Math.hypot(hen.goalX - hen.x, hen.goalZ - hen.z) > 0.12;
+         const dx = hen.goalX - hen.x;
+         const dz = hen.goalZ - hen.z;
+         const far = Math.hypot(dx, dz);
+@@ -803,19 +602,18 @@
+           hen.x += (dx / far) * step;
+           hen.z += (dz / far) * step;
+           const want = Math.atan2(dx, dz);
+-          const turn = Math.atan2(Math.sin(want - hen.root.rotation.y), Math.cos(want - hen.root.rotation.y));
+-          hen.root.rotation.y += turn * Math.min(1, dt * 7);
+-          hen.head.rotation.x = Math.sin(time * 13 + hen.phase) * 0.18;
++          const turn = Math.atan2(Math.sin(want - root.rotation.y), Math.cos(want - root.rotation.y));
++          root.rotation.y += turn * Math.min(1, dt * 7);
+         } else {
+           hen.wait -= dt;
+-          const peck = Math.sin(time * 2.1 + hen.phase) > 0 ? Math.max(0, Math.sin(time * 8 + hen.phase)) : 0;
+-          hen.head.rotation.x = peck * 1.75;
+           if (hen.wait <= 0) {
+             hen.wait = 1.5 + Math.random() * 5;
+             ({ x: hen.goalX, z: hen.goalZ } = scratch(hen.coop));
+           }
+         }
+-        hen.root.position.set(hen.x, height(hen.x, hen.z) + (far > 0.08 ? Math.abs(Math.sin(time * 13 + hen.phase)) * 0.02 : 0), hen.z);
++        root.position.set(hen.x, height(hen.x, hen.z), hen.z);
++        const pecks = Math.sin(time * 0.35 + hen.phase) > -0.2;
++        hen.bird.pose(far > 0.08 ? 'walk' : pecks ? 'peck' : 'stand', time, far > 4 ? 2.4 : 0.85);
+       }
+       smoke.count = mouths.length * PUFFS;
+       mouths.forEach((c, k) => {
+diff -ruN a/apps/game/src/world/troop.ts b/apps/game/src/world/troop.ts
+--- a/apps/game/src/world/troop.ts	2026-12-25 04:07:23.504122391 +0000
++++ b/apps/game/src/world/troop.ts	2026-12-25 04:17:44.334295078 +0000
+@@ -1,9 +1,9 @@
+ import * as THREE from 'three';
+ import type { Year } from '@paiol/ano';
+-import { Figure } from '@paiol/pecas-festa';
++import { Beast, Figure } from '@paiol/gente-bichos';
+ import type { Point } from '@paiol/sim';
+ import { createRng } from '../core/random';
+-import { Builder, paint } from './builder';
++import { Builder } from './builder';
+ import { height, ROAD } from './land';
+ import { kit } from './looks';
+ import { CLOTH, DARK_WOOD, STRAW, WOOD } from './palette';
+@@ -24,55 +24,6 @@
+   return at ? { ...at, turn: -Math.PI / 2 } : null;
+ }
+ 
+-const HIP = 0.86;
+-interface Mule { root: THREE.Group; head: THREE.Mesh; legs: THREE.Mesh[] }
+-
+-/** A mule with a load. The first one, the madrinha, wears a red fringe and the bell. */
+-function createMule(coat: string, dark: string, load: 'baskets' | 'chests', leads: boolean): Mule {
+-  const b = new Builder(createRng(31));
+-  b.ball(0.36, coat, 0, 1.12, 0, [0.82, 0.86, 1.75], 2, 0.03).beam([0, 1.24, 0.42], [0, 1.6, 0.76], 0.15, coat, 7).box(0.06, 0.2, 0.44, dark, 0, 1.6, 0.6);
+-  b.beam([0, 1.25, -0.6], [0, 0.72, -0.74], 0.035, dark, 4).ball(0.07, dark, 0, 0.68, -0.74, [1, 1.9, 1], 0);
+-  // The straw pad and the wooden saddle under the load.
+-  b.box(0.68, 0.1, 0.86, STRAW[1], 0, 1.43, -0.05).box(0.1, 0.2, 0.7, DARK_WOOD, 0, 1.55, -0.05);
+-  for (const s of [-1, 1]) {
+-    if (load === 'baskets') {
+-      b.add(new THREE.CylinderGeometry(0.27, 0.2, 0.62, 8).translate(s * 0.52, 1.18, -0.05), STRAW[0], 0.08).add(new THREE.CylinderGeometry(0.29, 0.29, 0.07, 8).translate(s * 0.52, 1.5, -0.05), STRAW[2]);
+-      for (let i = 0; i < 3; i++) b.ball(0.13, [CLOTH[3], CLOTH[0], CLOTH[4]][i]!, s * 0.52 + (i - 1) * 0.12, 1.56, -0.05 + (i % 2) * 0.14, [1, 0.7, 1], 1);
+-    } else {
+-      b.box(0.3, 0.52, 0.76, '#8a5a35', s * 0.52, 1.2, -0.05, 0.04);
+-      for (const z of [-0.28, 0.18]) b.box(0.33, 0.55, 0.06, DARK_WOOD, s * 0.52, 1.2, z);
+-    }
+-  }
+-  if (load === 'chests') b.beam([-0.42, 1.68, -0.05], [0.42, 1.68, -0.05], 0.14, CLOTH[4], 8).beam([-0.36, 1.68, -0.3], [0.36, 1.68, -0.3], 0.12, CLOTH[1], 8);
+-  const h = new Builder(createRng(32));
+-  h.beam([0, 0.02, 0], [0, -0.16, 0.42], 0.115, coat, 7).box(0.19, 0.19, 0.16, '#d9c7ae', 0, -0.18, 0.45, 0.02);
+-  for (const s of [-1, 1]) h.beam([s * 0.07, 0.08, -0.02], [s * 0.14, 0.42, -0.06], 0.045, coat, 5).ball(0.024, '#241a14', s * 0.115, -0.01, 0.17, [1, 1, 1], 0);
+-  h.box(0.25, 0.04, 0.05, DARK_WOOD, 0, -0.12, 0.3).box(0.05, 0.05, 0.3, DARK_WOOD, 0.11, -0.04, 0.16);
+-  if (leads) {
+-    for (let i = 0; i < 5; i++) h.box(0.035, 0.15, 0.03, i % 2 ? CLOTH[1] : CLOTH[0], (i - 2) * 0.05, 0.06, 0.15);
+-    h.ball(0.05, CLOTH[0], 0, 0.2, 0.05, [1, 1, 1], 0);
+-    b.box(0.34, 0.05, 0.34, CLOTH[0], 0, 1.4, 0.62).add(new THREE.CylinderGeometry(0.05, 0.09, 0.15, 7).translate(0, 1.14, 0.78), '#d9a93a');
+-  }
+-  const l = new Builder(createRng(33)).box(0.125, HIP - 0.08, 0.14, coat, 0, -(HIP - 0.08) / 2, 0).box(0.13, 0.09, 0.16, '#3a2c22', 0, 0.045 - HIP, 0.01);
+-  const root = new THREE.Group();
+-  const part = (g: THREE.BufferGeometry): THREE.Mesh => {
+-    const mesh = new THREE.Mesh(g, paint);
+-    mesh.castShadow = true;
+-    root.add(mesh);
+-    return mesh;
+-  };
+-  part(b.geometry());
+-  const head = part(h.geometry());
+-  head.position.set(0, 1.62, 0.78);
+-  const leg = l.geometry();
+-  const legs = [[-0.16, 0.42], [0.16, 0.42], [-0.16, -0.42], [0.16, -0.42]].map(([x, z]) => {
+-    const mesh = part(leg);
+-    mesh.position.set(x!, HIP, z!);
+-    return mesh;
+-  });
+-  return { root, head, legs };
+-}
+-
+ /** What he sells, on a cloth over low trestles: iron pots, rolls of cloth and sacks of salt. */
+ function createWares(): THREE.Mesh {
+   const b = new Builder(createRng(34));
+@@ -103,7 +54,8 @@
+   readonly group = new THREE.Group();
+   private readonly man = new Figure('farmer', kit, 1);
+   private readonly boy = new Figure('farmer', kit, 3);
+-  private readonly mules = [createMule('#7a5a42', '#3b2a20', 'baskets', true), createMule('#a07a58', '#5a4230', 'chests', false), createMule('#5a463a', '#2c211b', 'baskets', false), createMule('#8d7460', '#46362b', 'chests', false)];
++  /** The first one, the madrinha, wears a red fringe and the bell. */
++  private readonly mules = [new Beast('mule', { coat: 0, gear: ['baskets', 'madrinha'] }, 0), new Beast('mule', { coat: 1, gear: ['chests'] }, 1), new Beast('mule', { coat: 2, gear: ['baskets'] }, 2), new Beast('mule', { coat: 3, gear: ['chests'] }, 3)];
+   private readonly wares = createWares();
+   private walk: WalkMap | null = null;
+   private halt: Halt | null = null;
+@@ -209,11 +161,8 @@
+       // The turn of a long animal is the way from its tail to its head.
+       const tail = this.along(this.done - MULES[i]! - 0.7);
+       stand(mule.root, at, Math.hypot(at.x - tail.x, at.z - tail.z) > 0.1 ? Math.atan2(at.x - tail.x, at.z - tail.z) : at.turn);
+-      const swing = Math.sin(time * 5.2 + i) * 0.42 * step;
+-      mule.legs.forEach((leg, k) => { leg.rotation.x = k === 0 || k === 3 ? swing : -swing; });
+-      const grazes = here && Math.sin(time * 0.3 + i * 2.1) > 0.1 ? 0.75 : 0;
+-      mule.head.rotation.x += (grazes + Math.sin(time * 5.2 + i) * 0.06 * step - mule.head.rotation.x) * Math.min(1, dt * 2);
+-      mule.head.rotation.y = here ? Math.sin(time * 0.5 + i * 1.7) * 0.3 : 0;
++      const grazes = here && Math.sin(time * 0.3 + i * 2.1) > 0.1;
++      mule.pose(step > 0.4 ? 'walk' : grazes ? 'graze' : 'stand', time, PACE * haste);
+     });
+     this.wares.visible = here;
+     if (here) {
+diff -ruN a/apps/game/src/world/yard.ts b/apps/game/src/world/yard.ts
+--- a/apps/game/src/world/yard.ts	2026-12-25 04:17:44.293899510 +0000
++++ b/apps/game/src/world/yard.ts	2026-12-25 04:17:44.326036625 +0000
+@@ -206,8 +206,6 @@
+       });
+     }
+     b.ball(0.08, '#f6c234', 0, 4.28, 0);
+-    // A few of them are always at home.
+-    for (const [x, y, z] of [[0.35, 2.7, 0.48], [-0.48, 2.7, 0.1], [0.1, 4.1, 0.16]] as const) b.ball(0.1, '#f6f1ea', x, y, z, [0.8, 0.8, 1.35]).ball(0.055, '#e9e2da', x, y + 0.1, z + 0.1);
+   })];
+ }
+ 
+diff -ruN a/packages/pecas-festa/package.json b/packages/pecas-festa/package.json
+--- a/packages/pecas-festa/package.json	2026-12-25 04:07:23.521492751 +0000
++++ b/packages/pecas-festa/package.json	2026-12-25 04:17:44.312031437 +0000
+@@ -9,6 +9,7 @@
+     "typecheck": "tsc -p tsconfig.json"
+   },
+   "dependencies": {
++    "@paiol/gente-bichos": "workspace:*",
+     "three": "^0.187.0"
+   },
+   "devDependencies": {
+diff -ruN a/packages/pecas-festa/src/cortege.ts b/packages/pecas-festa/src/cortege.ts
+--- a/packages/pecas-festa/src/cortege.ts	2026-12-25 04:07:23.511652153 +0000
++++ b/packages/pecas-festa/src/cortege.ts	2026-12-25 04:17:44.318190027 +0000
+@@ -1,6 +1,6 @@
+ import * as THREE from 'three';
+ import { BLUE, DARK_WOOD, GOLD, OLD_WOOD, SKIN, WHITE, WOOD } from './colors';
+-import { Figure, SHOULDERS } from './figures';
++import { Figure, SHOULDERS } from '@paiol/gente-bichos';
+ import { FLOWERS, posy } from './props';
+ import type { Brush, Gesture, Kit, Point, Role } from './types';
+ 
+diff -ruN a/packages/pecas-festa/src/feast.ts b/packages/pecas-festa/src/feast.ts
+--- a/packages/pecas-festa/src/feast.ts	2026-12-25 04:17:44.300545662 +0000
++++ b/packages/pecas-festa/src/feast.ts	2026-12-25 04:22:34.949317890 +0000
+@@ -1,4 +1,5 @@
+ import * as THREE from 'three';
++import { nativityImages } from '@paiol/gente-bichos';
+ import { BLUE, CHEESE, CLAY, CLOTH, CORN, DARK_WOOD, GOLD, GREEN, INSIDE, IRON, LEAF, OCHRE, OLD_WOOD, PINK, RED, SKIN, STONE, STRAW, SWEET, TEAL, WHITE, WOOD } from './colors';
+ import { basket, bench, bottle, bunting, cake, cross, disc, flames, FLOWERS, footing, lantern, pick, plate, posy, table } from './props';
+ import type { Brush, FeastPiece, FeastPieceType, Part, Post, Vec3 } from './types';
+@@ -175,21 +176,6 @@
+     () => { for (let i = 0; i < 24; i++) b.box(0.2, 0.2, 0.03, CLOTH[(i * 5 + Math.floor(i / 6)) % 6]!, 0.2 + (i % 6) * 0.2, eave - 0.3 - Math.floor(i / 6) * 0.2, z - 0.95, 0.03); },
+     () => { b.beam([-0.45, eave, z - 0.85], [-0.45, eave - 0.75, z - 0.85], 0.035, LEAF[2], 5); for (let i = 0; i < 18; i++) { const a = i * 1.05; b.beam([-0.45, eave - 0.3 - Math.floor(i / 6) * 0.18, z - 0.85], [-0.45 + Math.cos(a) * 0.19, eave - 0.2 - Math.floor(i / 6) * 0.18, z - 0.85 + Math.sin(a) * 0.19], 0.04, CORN[i % 3]!, 5); } },
+   ]);
+-  // Beside the stand: a calf tied for the last bid, and a hen in her crate.
+-  if (fill >= 0.5) {
+-    b.at(-1.7, 0, 1.15, 0.9, () => {
+-      b.box(0.34, 0.36, 0.86, '#c98a55', 0, 0.68, 0, 0.05).ball(0.18, WHITE, 0.12, 0.72, 0.1, [0.5, 0.8, 1.3], 1);
+-      for (const x of [-0.11, 0.11]) for (const s of [-0.32, 0.32]) b.post(0.05, 0.54, '#b97b48', x, 0, s);
+-      b.beam([0, 0.78, 0.4], [0, 1, 0.58], 0.12, '#c98a55', 6).box(0.2, 0.2, 0.34, '#d39a66', 0, 1.02, 0.7).box(0.16, 0.13, 0.07, '#e9c4a6', 0, 0.98, 0.88);
+-      for (const s of [-1, 1]) b.ball(0.08, '#b97b48', s * 0.17, 1.08, 0.58, [1.4, 0.6, 0.6], 0).ball(0.025, INSIDE, s * 0.1, 1.08, 0.78, [1, 1, 1], 0);
+-      b.add(new THREE.TorusGeometry(0.16, 0.035, 5, 9).rotateX(0.7).translate(0, 0.9, 0.5), RED).beam([0, 0.84, -0.42], [0, 0.45, -0.52], 0.025, '#b97b48');
+-    });
+-    b.post(0.05, 0.9, DARK_WOOD, -0.95, 0, 1.6).beam([-0.95, 0.75, 1.6], [-1.32, 0.86, 1.44], 0.014, STRAW[2], 3);
+-    b.at(0.35, 0, 0.75, 0.15, () => {
+-      for (const y0 of [0.05, 0.25, 0.45]) for (const s of [-1, 1]) b.box(0.62, 0.05, 0.04, WOOD[0], 0, y0, s * 0.24).box(0.04, 0.05, 0.48, WOOD[1], s * 0.3, y0, 0);
+-      b.ball(0.16, '#f4ead8', 0, 0.24, 0, [1.2, 0.95, 0.85]).ball(0.075, '#f4ead8', 0.17, 0.43, 0).ball(0.035, RED, 0.17, 0.52, 0, [1, 1, 0.5], 0).beam([0.23, 0.43, 0], [0.28, 0.42, 0], 0.018, GOLD, 4);
+-    });
+-  }
+ }
+ 
+ export const auction: FeastPiece = {
+@@ -355,16 +341,6 @@
+   entry: { x: 0, z: 1.5 },
+ };
+ 
+-/** A clay figure, 0.3 tall. */
+-function clay(b: Brush, x: number, z: number, robe: string, cloak: string, skin: string, h = 0.34, crown = false): void {
+-  b.at(x, 0.62, z, 0, () => {
+-    b.add(new THREE.ConeGeometry(h * 0.34, h * 0.82, 7).translate(0, h * 0.41, 0), robe).add(new THREE.ConeGeometry(h * 0.38, h * 0.76, 7, 1, true, 1.6, 3.1).translate(0, h * 0.42, -0.012), cloak);
+-    b.ball(h * 0.17, skin, 0, h * 0.88, 0.01).ball(h * 0.185, crown ? '#33251b' : cloak, 0, h * 0.92, -h * 0.05, [1, 1, 0.9]);
+-    if (crown) for (let i = 0; i < 5; i++) b.add(new THREE.ConeGeometry(0.018, 0.07, 3).translate(Math.cos(i * 1.257) * h * 0.13, h * 1.1, Math.sin(i * 1.257) * h * 0.13), GOLD);
+-    if (crown) b.box(0.06, 0.06, 0.06, GOLD, 0, h * 0.5, h * 0.3);
+-  });
+-}
+-
+ /** "Presépio": a straw hut with clay figures, where the folia sings and says goodbye. */
+ export const nativity: FeastPiece = {
+   type: 'nativity',
+@@ -372,29 +348,20 @@
+   width: 2.4,
+   depth: 1.8,
+   parts: () => [
++    { shape: () => nativityImages().translate(0, 0.625, 0) },
+     { draw: (b) => {
+       b.box(2, 0.56, 1.3, OLD_WOOD[1], 0, 0.28, 0).box(2.04, 0.34, 1.34, WHITE, 0, 0.42, 0, 0.02).box(1.96, 0.05, 1.26, LEAF[1], 0, 0.6, 0, 0.1);
+-      for (const s of [-1, 1]) for (const z of [-0.42, 0.22]) b.post(0.035, 0.92, DARK_WOOD, s * 0.62, 0.6, z);
++      for (const s of [-1, 1]) for (const [z, h] of [[-0.42, 0.92], [0.04, 1.12]] as const) b.post(0.035, h, DARK_WOOD, s * 0.62, 0.6, z);
+       b.box(1.24, 0.75, 0.04, WOOD[1], 0, 0.98, -0.44);
+-      b.slope([-0.78, 1.92, -0.1], [1.56, 0, 0], [0, -0.48, 0.52], STRAW, 'straw').slope([-0.78, 1.92, -0.1], [1.56, 0, 0], [0, -0.48, -0.52], STRAW, 'straw');
++      // Short in front, so that who looks from above sees the images.
++      b.slope([-0.78, 1.92, -0.1], [1.56, 0, 0], [0, -0.2, 0.22], STRAW, 'straw').slope([-0.78, 1.92, -0.1], [1.56, 0, 0], [0, -0.48, -0.52], STRAW, 'straw');
+       // The star, with its tail.
+       for (let i = 0; i < 5; i++) { const a = (i / 5) * Math.PI * 2 + Math.PI / 2; b.triangles([Math.cos(a) * 0.24, 2.2 + Math.sin(a) * 0.24, 0.06, Math.cos(a + 0.63) * 0.1, 2.2 + Math.sin(a + 0.63) * 0.1, 0.06, 0, 2.2, 0.1, Math.cos(a) * 0.24, 2.2 + Math.sin(a) * 0.24, 0.06, 0, 2.2, 0.1, Math.cos(a - 0.63) * 0.1, 2.2 + Math.sin(a - 0.63) * 0.1, 0.06], GOLD, 0.05); }
+       b.triangles([0.1, 2.25, 0.04, 0.08, 2.1, 0.04, 0.72, 2.42, 0], '#ffe27a').beam([0, 1.85, 0], [0, 2.2, 0.03], 0.012, DARK_WOOD);
+-      clay(b, -0.24, 0, '#f6efe0', '#3f6fb0', SKIN[2]);
+-      clay(b, 0.24, 0, '#a9774a', '#7a4f2c', SKIN[2], 0.38);
+-      b.box(0.22, 0.09, 0.14, OLD_WOOD[0], 0, 0.67, 0.12).box(0.18, 0.05, 0.1, STRAW[2], 0, 0.73, 0.12).ball(0.045, WHITE, 0.01, 0.77, 0.12, [1.6, 0.7, 0.8]).ball(0.032, SKIN[2], -0.06, 0.785, 0.12);
+-      clay(b, -0.8, 0.28, RED, GOLD, SKIN[1], 0.36, true);
+-      clay(b, -0.62, 0.45, '#7f5a94', '#5d3f73', SKIN[2], 0.34, true);
+-      clay(b, 0.78, 0.3, GREEN, OCHRE, SKIN[3], 0.35, true);
+-      // Ox and donkey.
+-      for (const [x, c, dark] of [[-0.42, '#b5703f', '#8f5530'], [0.45, '#9a948c', '#77716a']] as const) {
+-        b.ball(0.13, c, x, 0.78, -0.24, [1.3, 0.8, 0.75]).ball(0.075, c, x * 0.5, 0.86, -0.2, [1.2, 0.95, 0.9]);
+-        for (const s of [-1, 1]) b.beam([x * 0.55, 0.9, -0.2 + s * 0.05], [x * 0.55, 1, -0.2 + s * 0.09], 0.018, dark, 4);
+-      }
+       for (let i = 0; i < 9; i++) posy(b, -0.92 + i * 0.23, 0.64, 0.6, FLOWERS[i % 4]!, 0.42);
+-      for (const s of [-1, 1]) posy(b, s * 0.76, 1.5, 0.35, s < 0 ? PINK : GOLD, 0.7);
++      for (const s of [-1, 1]) posy(b, s * 0.72, 1.62, 0.12, s < 0 ? PINK : GOLD, 0.7);
+     } },
+-    { draw: (b) => { for (const s of [-1, 1]) b.box(0.045, 0.17, 0.045, WHITE, s * 0.46, 0.7, 0.42).ball(0.034, '#ffc642', s * 0.46, 0.83, 0.42, [0.8, 1.6, 0.8], 0); }, as: 'glow' },
++    { draw: (b) => { for (const s of [-1, 1]) b.box(0.045, 0.17, 0.045, WHITE, s * 0.93, 0.7, 0.44).ball(0.034, '#ffc642', s * 0.93, 0.83, 0.44, [0.8, 1.6, 0.8], 0); }, as: 'glow' },
+   ],
+   posts: [],
+   lights: [[0, 1.05, 0.8]],
+diff -ruN a/packages/pecas-festa/src/index.ts b/packages/pecas-festa/src/index.ts
+--- a/packages/pecas-festa/src/index.ts	2026-12-25 04:07:23.511624357 +0000
++++ b/packages/pecas-festa/src/index.ts	2026-12-25 04:17:44.316241390 +0000
+@@ -8,7 +8,7 @@
+ export type { CortegeKind, Stop } from './cortege';
+ export { builderSpots } from './churches';
+ export type { BuilderSpot } from './churches';
+-export { Figure } from './figures';
++export { Figure } from '@paiol/gente-bichos';
+ export type { Brush, FeastPiece, FeastPieceType, Gesture, Kit, Point, Post, Role, Vec3 } from './types';
+ 
+ export const FEAST_PIECES: Readonly<Record<FeastPieceType, FeastPiece>> = {
+@@ -47,8 +47,8 @@
+ export function buildFeast(type: FeastPieceType, kit: Kit, fill = 1, raised = 6): THREE.Mesh[] {
+   return FEAST_PIECES[type].parts(stepOf(fill) / STEPS, halvesOf(raised)).map((part, i) => {
+     const b = kit.brush(900 + i);
+-    part.draw(b);
+-    const geometry = b.geometry();
++    part.draw?.(b);
++    const geometry = part.shape?.() ?? b.geometry();
+     if (part.as === 'hanging') swaying(geometry, part.sway ?? (() => 0));
+     if (part.as === 'flame') {
+       const p = geometry.getAttribute('position');
+diff -ruN a/packages/pecas-festa/src/types.ts b/packages/pecas-festa/src/types.ts
+--- a/packages/pecas-festa/src/types.ts	2026-12-25 04:17:44.298481590 +0000
++++ b/packages/pecas-festa/src/types.ts	2026-12-25 04:17:44.321995219 +0000
+@@ -36,7 +36,9 @@
+ 
+ /** One mesh of a piece. */
+ export interface Part {
+-  draw(b: Brush): void;
++  draw?(b: Brush): void;
++  /** A new shape that comes ready, already painted. Instead of `draw`. */
++  shape?(): THREE.BufferGeometry;
+   /** How it is painted. Still by default. */
+   as?: 'hanging' | 'flame' | 'glow';
+   /** Only there after dark. */

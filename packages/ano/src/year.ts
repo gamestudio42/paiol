@@ -1,0 +1,506 @@
+import { churchFrom, giftOf, isPatron, raise } from './church';
+import { makeFood } from './crafts';
+import { hasTrade, householdsOf, improved, newOffers, NEWCOMERS, nextWish, yearFor } from './families';
+import { DAYLIGHT, farmYearOf, monthOf } from './calendar';
+import { feastAt, nextTurn } from './feasts';
+import { growField, newField, pull, startStage, turnYear, workField, type FieldDraft } from './field';
+import {
+  CASSAVA_BASKET,
+  CHURCH,
+  CRAFTS,
+  DAYS_PER_MONTH,
+  EGGS_PER_COOP,
+  FULL_AGAIN,
+  GARDEN_PER_AREA,
+  HEAP,
+  MILK_PER_AREA,
+  PIGS,
+  SECONDS_PER_MONTH,
+  SUPPLIES,
+  TRADER,
+  TREES,
+  VILLAGE,
+} from './numbers';
+import { dayRoutine, fieldAtWork, mutiraoAt, workDone } from './routine';
+import {
+  age,
+  amountOf,
+  capacityOf,
+  eat,
+  rearrange,
+  store,
+  type LotDraft,
+} from './store';
+import type {
+  Family,
+  Farm,
+  Field,
+  Food,
+  Meals,
+  Mutable,
+  PieceId,
+  TableLevel,
+  Turn,
+  Year,
+  YearCommand,
+  YearEvent,
+  YearResult,
+} from './types';
+import { BAREFOOT, leatherDay } from './shoes';
+import { nextStep } from './standing';
+import { trade, traderIsHere } from './trader';
+import { isGranted, newWishes, tableLevel } from './wishes';
+
+type Draft = Omit<Mutable<Year>, 'fields' | 'lots'> & {
+  fields: Record<PieceId, FieldDraft>;
+  lots: LotDraft[];
+};
+
+const NO_MEALS: Meals = { kinds: [], eaten: 0, wanted: 0 };
+
+export const FIRST_FAMILY: Family = {
+  name: 'Silva',
+  taste: 'orchard',
+  people: ['mother', 'father', 'grandmother', 'child'],
+};
+
+/** A morning in October, with the ox cart just unloaded. */
+export function createYear(family: Family = FIRST_FAMILY, seed = 1): Year {
+  const lots: LotDraft[] = Object.entries(SUPPLIES).map(([food, amount]) => ({
+    food: food as Food,
+    amount,
+    used: 0,
+    at: 'house',
+  }));
+  const year: Year = {
+    seed,
+    months: 0,
+    seconds: DAYLIGHT.from,
+    days: 0,
+    family,
+    fields: {},
+    lots,
+    full: [],
+    feed: 0,
+    manure: 0,
+    meals: NO_MEALS,
+    lastMeals: null,
+    made: [],
+    wishes: [],
+    granted: [],
+    feast: null,
+    neighbours: false,
+    goodMonths: 0,
+    plentyMonths: 0,
+    standing: 'new',
+    offers: [],
+    families: [],
+    goods: { coins: TRADER.purse, iron: 0, cloth: 0, lamp: 0, salt: 0, leather: 0 },
+    trader: null,
+    store: null,
+    church: churchFrom(false),
+    shoes: BAREFOOT,
+  };
+  return { ...year, wishes: newWishes(year, { pieces: [] }) };
+}
+
+const TURNS: readonly Turn[] = ['corn', 'beans', 'cassava', 'rest'];
+
+/** Applies a choice of the player. What is already in the ground stays until its harvest. */
+export function applyToYear(year: Year, command: YearCommand): YearResult {
+  if (command.do === 'welcome') {
+    const newcomer = NEWCOMERS.find((n) => n.name === command.name);
+    if (!newcomer || !year.offers.includes(command.name)) return { ok: false, problem: { code: 'unknown' } };
+    const families = [...year.families, { ...newcomer, house: null, since: null, wishes: [], granted: [], standing: 'new' as const, goodMonths: 0, plentyMonths: 0 }];
+    return { ok: true, year: { ...year, offers: [], families } };
+  }
+  if (command.do === 'trade') {
+    const traded = trade(year, command.trade);
+    return traded ? { ok: true, year: traded } : { ok: false, problem: { code: 'bad-trade' } };
+  }
+  if (command.do === 'patron') {
+    if (!isPatron(command.patron)) return { ok: false, problem: { code: 'unknown' } };
+    return { ok: true, year: { ...year, church: { ...year.church, patron: command.patron } } };
+  }
+  const field = year.fields[command.field];
+  if (!field) return { ok: false, problem: { code: 'unknown' } };
+  const { plan } = command;
+  if (plan.length !== 3 || !plan.every((turn) => TURNS.includes(turn))) {
+    return { ok: false, problem: { code: 'bad-plan' } };
+  }
+  const next: Field = { ...field, plan: [plan[0], plan[1], plan[2]] };
+  return { ok: true, year: { ...year, fields: { ...year.fields, [field.id]: next } } };
+}
+
+export interface Passed {
+  readonly year: Year;
+  readonly events: readonly YearEvent[];
+}
+
+/**
+ * Lets time pass. `seconds` is game time: multiply by the speed first, and pass 0 while paused,
+ * so new fields and granted wishes show at once.
+ */
+export function pass(year: Year, farm: Farm, seconds: number): Passed {
+  let clock = year.seconds + Math.max(0, seconds);
+  if (clock < nextStop(year) - SLACK && !hasNews(year, farm)) {
+    return { year: clock === year.seconds ? year : { ...year, seconds: clock }, events: [] };
+  }
+  const draft = thaw(year);
+  const events: YearEvent[] = [];
+  notice(draft, farm, events);
+  noticeFeast(draft, farm, events);
+  noticeTrader(draft, events);
+  for (let stop = nextStop(draft); clock >= stop - SLACK; stop = nextStop(draft)) {
+    const mark = nextMark(draft);
+    draft.seconds = stop;
+    if (stop >= mark - SLACK) {
+      if (draft.days < DAYS_PER_MONTH) {
+        liveDay(draft, farm, events);
+      } else {
+        clock = Math.max(0, clock - SECONDS_PER_MONTH);
+        draft.seconds = 0;
+        beginMonth(draft, farm, events);
+      }
+    }
+    noticeFeast(draft, farm, events);
+    noticeTrader(draft, events);
+  }
+  draft.seconds = clock;
+  return { year: draft, events };
+}
+
+/** Keeps the days the same however the seconds are sliced. */
+const SLACK = 1e-6;
+
+/** The second of the month when something happens next: the end of a day, or of the month. */
+function nextMark({ days }: Pick<Year, 'days'>): number {
+  if (days >= DAYS_PER_MONTH) return SECONDS_PER_MONTH;
+  return DAYLIGHT.from + ((DAYLIGHT.to - DAYLIGHT.from) * (days + 1)) / DAYS_PER_MONTH;
+}
+
+/** The next mark, or the next moment when a feast may start or end. */
+function nextStop(year: Pick<Year, 'days' | 'seconds'>): number {
+  return Math.min(nextMark(year), nextTurn(year.seconds, SLACK));
+}
+
+function thaw(year: Year): Draft {
+  return {
+    ...year,
+    fields: Object.fromEntries(Object.entries(year.fields).map(([id, f]) => [id, { ...f }])),
+    lots: year.lots.map((lot) => ({ ...lot })),
+  };
+}
+
+const sameArea = (a: number, b: number): boolean => Math.abs(a - b) < 1e-6;
+
+const isNewField = (year: Year, piece: Farm['pieces'][number]): boolean => {
+  const known = year.fields[piece.id];
+  return piece.type === 'field' && (!known || !sameArea(known.area, piece.area));
+};
+
+const isNewChurch = (year: Year, farm: Farm): boolean => !year.church.founded && farm.pieces.some((p) => p.type === 'church');
+
+function hasNews(year: Year, farm: Farm): boolean {
+  return (
+    feastAt(year, farm) !== year.feast ||
+    traderIsHere(year) !== (year.trader !== null) ||
+    storeIsOpen(year, farm) !== (year.store !== null) ||
+    isNewChurch(year, farm) ||
+    farm.pieces.some((piece) => isNewField(year, piece)) ||
+    housesMoved(year, farm) ||
+    householdsOf(year, farm).some((h) => (h.neighbour ?? year).wishes.some((wish) => isGranted(wish, year, h.farm)))
+  );
+}
+
+/** Houses after the first, in the order they were built. */
+const newHouses = (farm: Farm): PieceId[] => farm.pieces.filter((p) => p.type === 'house').slice(1).map((p) => p.id);
+
+function housesMoved(year: Year, farm: Farm): boolean {
+  if (!year.families.length) return false;
+  const houses = newHouses(farm);
+  const lived = year.families.map((f) => f.house);
+  return lived.some((house) => house && !houses.includes(house)) || (lived.includes(null) && houses.some((h) => !lived.includes(h)));
+}
+
+/** Families move into the houses the player gives them. If a house is undone, its family waits for another. */
+function moveIn(draft: Draft, farm: Farm, events: YearEvent[]): void {
+  if (!housesMoved(draft, farm)) return;
+  const houses = newHouses(farm);
+  const kept = draft.families.map((f) => (f.house && !houses.includes(f.house) ? { ...f, house: null } : f));
+  const free = houses.filter((h) => !kept.some((f) => f.house === h));
+  draft.families = kept.map((f) => {
+    const house = f.house ?? free.shift() ?? null;
+    if (f.house || !house) return f;
+    if (f.since !== null) return { ...f, house };
+    events.push({ kind: 'arrived', family: f.name });
+    for (const [food, amount] of Object.entries(VILLAGE.supplies)) store(draft.lots, farm, food as Food, amount);
+    return { ...f, house, since: draft.months };
+  });
+  askNeighbours(draft, farm, events, (since) => since === draft.months);
+}
+
+/** One wish at a time for each neighbour. */
+function askNeighbours(draft: Draft, farm: Farm, events: YearEvent[], when: (since: number) => boolean): void {
+  for (const { neighbour, farm: own } of householdsOf(draft, farm)) {
+    if (!neighbour || !when(neighbour.since ?? 0)) continue;
+    const wish = nextWish(draft, neighbour, own);
+    if (!wish) continue;
+    draft.families = draft.families.map((f) => (f.name === neighbour.name ? { ...f, wishes: [wish] } : f));
+    events.push({ kind: 'wish', wish, family: neighbour.name });
+  }
+}
+
+/** Catches up with what the player built since the last call. */
+function notice(draft: Draft, farm: Farm, events: YearEvent[]): void {
+  for (const piece of farm.pieces) {
+    if (!isNewField(draft, piece)) continue;
+    // After an undo an id may come back as another field, and then it is another land.
+    const others = fieldsOf(draft, farm).filter((field) => field.id !== piece.id).length;
+    const field = { ...newField(piece.id, piece.area, others) };
+    draft.fields[piece.id] = field;
+    start(draft, field, events);
+  }
+  if (isNewChurch(draft, farm)) {
+    draft.church = { ...draft.church, founded: true };
+    events.push({ kind: 'founded' });
+  }
+  moveIn(draft, farm, events);
+  if (storeIsOpen(draft, farm) !== (draft.store !== null)) draft.store = draft.store ? null : { sold: [] };
+  const homes = householdsOf(draft, farm);
+  for (const { neighbour, farm: own } of homes) {
+    if (!neighbour) continue;
+    const met = neighbour.wishes.filter((wish) => isGranted(wish, draft, own));
+    if (!met.length) continue;
+    const left = { wishes: neighbour.wishes.filter((w) => !met.includes(w)), granted: [...neighbour.granted, ...met] };
+    draft.families = draft.families.map((f) => (f.name === neighbour.name ? { ...f, ...left } : f));
+    for (const wish of met) events.push({ kind: 'granted', wish, family: neighbour.name });
+  }
+  for (const wish of draft.wishes) {
+    if (!isGranted(wish, draft, homes[0]!.farm)) continue;
+    draft.wishes = draft.wishes.filter((w) => w !== wish);
+    draft.granted = [...draft.granted, wish];
+    events.push({ kind: 'granted', wish });
+  }
+}
+
+function start(draft: Draft, field: FieldDraft, events: YearEvent[]): void {
+  const takeManure = (wanted: number): boolean => {
+    if (draft.manure < wanted) return false;
+    draft.manure -= wanted;
+    return true;
+  };
+  const ripe = startStage(field, monthOf(draft.months), farmYearOf(draft.months), takeManure);
+  if (ripe) events.push({ kind: 'ripe', field: field.id, crop: ripe });
+}
+
+/** Only the fields standing now. */
+function fieldsOf(draft: Draft, farm: Farm): FieldDraft[] {
+  return farm.pieces.flatMap((p) => (p.type === 'field' ? (draft.fields[p.id] ?? []) : []));
+}
+
+function liveDay(draft: Draft, given: Farm, events: YearEvent[]): void {
+  const farm = improved(draft, given);
+  const month = monthOf(draft.months);
+  const fields = fieldsOf(draft, farm);
+
+  rearrange(draft.lots, farm);
+  workDay(draft, farm, events);
+  for (const field of fields) growField(field);
+  for (const { type, area } of farm.pieces) {
+    if (type === 'garden') store(draft.lots, farm, 'greens', area * GARDEN_PER_AREA);
+    if (type === 'pasture') store(draft.lots, farm, 'milk', area * MILK_PER_AREA);
+    if (type === 'coop') store(draft.lots, farm, 'eggs', EGGS_PER_COOP);
+    const tree = TREES[type];
+    if (tree?.bears.includes(month)) store(draft.lots, farm, tree.fruit, tree.perDay);
+  }
+  noticeFull(draft, farm, events);
+  craftDay(draft, farm, events);
+  haveMeals(draft, fields);
+  useOld(draft, farm, age(draft.lots, farm, draft.goods.salt > 0));
+
+  draft.days += 1;
+  for (const field of fields) start(draft, field, events);
+  notice(draft, farm, events);
+}
+
+function workDay(draft: Draft, farm: Farm, events: YearEvent[]): void {
+  const homes = householdsOf(draft, farm).map((home) => {
+    const own = yearFor(draft, home);
+    return { job: fieldAtWork(own, home.farm), routine: dayRoutine(own, home.farm), helps: mutiraoAt(own, home.farm) };
+  });
+  if (draft.days === VILLAGE.mutirao[0]) {
+    const helped = homes.find((h) => !h.job && h.helps)?.helps;
+    if (helped) events.push({ kind: 'mutirao', field: helped });
+  }
+  const builders = homes.flatMap((h) => h.routine.filter((a) => a.task === 'build')).length;
+  if (builders) {
+    if (draft.days === CHURCH.days[0]) events.push({ kind: 'church-day' });
+    raiseChurch(draft, builders * CHURCH.hand, events);
+  }
+  for (const { job, routine } of homes) {
+    if (!job) continue;
+    const { id } = job.field;
+    const helpers = homes.flatMap((h) => (h.routine === routine ? [] : h.routine.filter((a) => a.at === id)));
+    workFieldOf(draft, farm, events, job, workDone([...routine, ...helpers], job.task, farm));
+  }
+}
+
+function raiseChurch(draft: Draft, amount: number, events: YearEvent[]): void {
+  const { church, ready } = raise(draft.church, amount);
+  draft.church = church;
+  for (const part of ready) events.push({ kind: 'raised', part });
+}
+
+function workFieldOf(draft: Draft, farm: Farm, events: YearEvent[], job: NonNullable<ReturnType<typeof fieldAtWork>>, work: number): void {
+  const field = draft.fields[job.field.id]!;
+  const { crop, yield: amount } = field;
+  const taken = workField(field, work);
+  if (!crop) return;
+  if (taken > 0) store(draft.lots, farm, crop, taken);
+  if (job.task === 'sow' && field.stage === 'growing') {
+    events.push({ kind: 'sown', field: field.id, crop });
+  }
+  if (job.task === 'harvest' && field.stage === 'idle') {
+    events.push({ kind: 'harvested', field: field.id, crop, amount });
+  }
+}
+
+/** Food is made where someone spent the day, and where water does the work. */
+function craftDay(draft: Draft, farm: Farm, events: YearEvent[]): void {
+  const hands = new Set(householdsOf(draft, farm).flatMap((h) => dayRoutine(yearFor(draft, h), h.farm)).flatMap((a) => (a.task === 'make' && a.at ? [a.at] : [])));
+  leatherDay(draft, farm, hands, (home) => !fieldAtWork(yearFor(draft, home), home.farm), events);
+  for (const { id, type } of farm.pieces) {
+    const craft = CRAFTS[type];
+    if (!craft || !(craft.alone || hands.has(id))) continue;
+    const food = makeFood(draft, farm, type);
+    if (!food) continue;
+    if (!draft.made.includes(food)) {
+      draft.made = [...draft.made, food];
+      events.push({ kind: 'first-made', food });
+    }
+    if (type === 'smokehouse' && draft.days === craft.days![0]) events.push({ kind: 'pig-day' });
+  }
+}
+
+function noticeFull(draft: Draft, farm: Farm, events: YearEvent[]): void {
+  draft.full = farm.pieces.flatMap((paiol) => {
+    if (paiol.type !== 'paiol') return [];
+    const fill = amountOf(draft.lots, undefined, paiol.id) / capacityOf(paiol);
+    const known = draft.full.includes(paiol.id);
+    if (!known && fill > 1 - 1e-6) events.push({ kind: 'paiol-full', paiol: paiol.id });
+    return fill > (known ? FULL_AGAIN : 1 - 1e-6) ? [paiol.id] : [];
+  });
+}
+
+/** When the farm falls short, neighbours and the woods fill the plate: a simpler table, no hunger. */
+function haveMeals(draft: Draft, fields: readonly FieldDraft[]): void {
+  const wanted = draft.family.people.length;
+  if (amountOf(draft.lots, 'cassava') < 1) {
+    const ripe = fields.find((field) => field.stage === 'waiting');
+    // Pulled cassava lives only in the house, so no farm is needed to place it.
+    if (ripe) store(draft.lots, { pieces: [] }, 'cassava', pull(ripe, CASSAVA_BASKET));
+  }
+  const { eaten, kinds } = eat(draft.lots, wanted);
+  const { meals } = draft;
+  draft.meals = {
+    kinds: [...new Set([...meals.kinds, ...kinds])],
+    eaten: meals.eaten + eaten,
+    wanted: meals.wanted + wanted,
+  };
+  // Neighbours cook what they grow, and share in what is left over.
+  const guests = draft.families.reduce((sum, f) => sum + (f.house ? f.people.length : 0), 0);
+  const spare = amountOf(draft.lots) - wanted * VILLAGE.reserve;
+  if (guests && spare > 0) eat(draft.lots, Math.min(guests * VILLAGE.share, spare));
+}
+
+/** Old food goes to the pigs, and from them to the soil. Without pigs it goes straight there. */
+function useOld(draft: Draft, farm: Farm, old: number): void {
+  const sties = farm.pieces.filter((p) => p.type === 'pigsty').length;
+  if (sties > 0) draft.feed += old;
+  else draft.manure += old;
+  const eaten = Math.min(draft.feed, sties * PIGS.eat);
+  draft.feed = Math.min(HEAP, draft.feed - eaten);
+  draft.manure = Math.min(HEAP, draft.manure + eaten * PIGS.manure);
+}
+
+function beginMonth(draft: Draft, farm: Farm, events: YearEvent[]): void {
+  draft.months += 1;
+  draft.days = 0;
+  if (draft.store) draft.store = { sold: [] };
+  if (draft.goods.salt > 0) draft.goods = { ...draft.goods, salt: draft.goods.salt - 1 };
+  const month = monthOf(draft.months);
+  draft.lastMeals = draft.meals;
+  draft.meals = NO_MEALS;
+  events.push({ kind: 'month', month, table: tableLevel(draft.lastMeals) });
+  for (const field of fieldsOf(draft, farm)) {
+    if (month === 10) turnYear(field);
+    start(draft, field, events);
+  }
+  const table = tableLevel(draft.lastMeals);
+  liveBetter(draft, farm, table, events);
+  const offers = newOffers(draft, table !== 'simple');
+  if (offers.length) {
+    draft.offers = offers;
+    events.push({ kind: 'offer', names: offers });
+  }
+  askNeighbours(draft, farm, events, () => true);
+  const wishes = newWishes(draft, householdsOf(draft, farm)[0]!.farm);
+  draft.wishes = [...draft.wishes, ...wishes];
+  for (const wish of wishes) events.push({ kind: 'wish', wish });
+  notice(draft, farm, events);
+}
+
+/** A month at the table counts for everyone who already lives here, and may take a family a step up. */
+function liveBetter(draft: Draft, farm: Farm, table: TableLevel, events: YearEvent[]): void {
+  const good = table === 'simple' ? 0 : 1;
+  const plenty = table === 'plenty' ? 1 : 0;
+  draft.goodMonths += good;
+  draft.plentyMonths += plenty;
+  draft.families = draft.families.map((f) => (f.house ? { ...f, goodMonths: f.goodMonths + good, plentyMonths: f.plentyMonths + plenty } : f));
+  for (const home of householdsOf(draft, farm)) {
+    const standing = nextStep(draft, home);
+    if (!standing) continue;
+    const { neighbour } = home;
+    if (neighbour) draft.families = draft.families.map((f) => (f.name === neighbour.name ? { ...f, standing } : f));
+    else draft.standing = standing;
+    events.push({ kind: 'step', standing, ...(neighbour ? { family: neighbour.name } : {}) });
+  }
+}
+
+/** The store opens as soon as it has walls and someone who knows the trade. */
+const storeIsOpen = (year: Year, farm: Farm): boolean => hasTrade(year, farm, 'shopkeeper');
+
+function noticeTrader(draft: Draft, events: YearEvent[]): void {
+  const here = traderIsHere(draft);
+  if (here === (draft.trader !== null)) return;
+  draft.trader = here ? { sold: [] } : null;
+  if (here) events.push({ kind: 'trader' });
+}
+
+function noticeFeast(draft: Draft, farm: Farm, events: YearEvent[]): void {
+  const feast = feastAt(draft, farm);
+  if (feast === draft.feast) return;
+  draft.feast = feast;
+  if (!feast) return;
+  events.push({ kind: 'feast', feast });
+  if (feast === 'quermesse' && draft.church.gave !== farmYearOf(draft.months)) {
+    raiseChurch(draft, giftOf(draft), events);
+    draft.church = { ...draft.church, gave: farmYearOf(draft.months) };
+  }
+  if (feast !== 'sao-joao') return;
+  events.push({ kind: 'portrait', year: farmYearOf(draft.months) + 1 });
+  if (draft.neighbours || tableLevel(draft.lastMeals) === 'simple') return;
+  draft.neighbours = true;
+  events.push({ kind: 'neighbours' });
+}
+
+/** Area of a polygon on the ground, for `Placed.area`. */
+export function areaOf(points: readonly { readonly x: number; readonly z: number }[]): number {
+  let twice = 0;
+  points.forEach((a, i) => {
+    const b = points[(i + 1) % points.length]!;
+    twice += a.x * b.z - b.x * a.z;
+  });
+  return Math.abs(twice) / 2;
+}

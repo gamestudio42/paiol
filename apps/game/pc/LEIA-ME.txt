@@ -1,0 +1,15 @@
+PAIOL
+de Game Studio 42
+
+Para instalar: dê dois cliques em "Instalar Paiol". Não precisa de internet.
+Se veio em um zip, extraia tudo antes.
+O jogo aparece na área de trabalho e no menu Iniciar.
+
+O que você constrói se salva sozinho neste computador, em %LOCALAPPDATA%\Paiol\terreno.
+Para atualizar, feche o jogo e instale a versão nova por cima. O terreno continua.
+
+Jogo lento? Em computadores com duas placas de vídeo, o Paiol pede a mais forte.
+Se ainda ficar lento, abra Ajustes no jogo e clique em "Escolher a melhor qualidade".
+
+Para desinstalar, feche o jogo e apague os atalhos do Paiol e a pasta %LOCALAPPDATA%\Paiol.
+Isso apaga também o terreno.

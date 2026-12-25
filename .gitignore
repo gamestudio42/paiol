@@ -1,0 +1,18 @@
+node_modules/
+dist/
+.vite/
+*.local
+.DS_Store
+Thumbs.db
+/_site/
+/_pc/
+/.to_delete/
+
+# Only on the computer of the author: design notes and working standards.
+/.gs42/
+/AGENTS.md
+/docs/HANDOFF.md
+/docs/decisoes.md
+/docs/design/
+/docs/IDENTITY.md
+/docs/REUSE.md
