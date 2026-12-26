@@ -1,4 +1,6 @@
 import { VILLAGE } from './numbers';
+import { AGES } from './people';
+import { isOpen } from './unlocks';
 import type { Family, Farm, Kin, Neighbour, Newcomer, Person, PieceId, Placed, Taste, Trade, WishId, Year } from './types';
 
 /** Where each trade is done. */
@@ -48,7 +50,7 @@ const SHARED: ReadonlySet<string> = new Set([
 ]);
 
 /** What feeds or serves everyone: nobody asks for a second one because the first stands by another house. */
-const FOR_ALL: ReadonlySet<string> = new Set([...Object.values(TRADES), 'jerky-rack', 'bakery']);
+const FOR_ALL: ReadonlySet<string> = new Set([...Object.values(TRADES), 'jerky-rack', 'bakery', 'school', 'playground', 'haberdashery', 'notice-board', 'milk-cart']);
 /** The place already has one of these, as far as the family of this farm cares. */
 export const stands = (farm: Farm, type: string): boolean => ((FOR_ALL.has(type) && farm.all) || farm.pieces).some((p) => p.type === type);
 
@@ -119,22 +121,65 @@ export function newOffers(year: Year, tableIsGood: boolean): string[] {
   return NEWCOMERS.filter((n) => !families.some((f) => f.name === n.name)).slice(0, 2).map((n) => n.name);
 }
 
-/** Its trade comes first; then what makes a yard, one at a time. */
+/** What makes a yard in the country. */
 const YARD: readonly WishId[] = ['garden', 'coop', 'porch', 'clothesline', 'flowers', 'well', 'oven'];
-/** Then what each one likes, and at last a bigger house. */
-const LIKES: Readonly<Record<Taste, readonly WishId[]>> = {
-  orchard: ['orange-tree', 'banana', 'mango-tree'],
-  animals: ['pigsty', 'dovecote', 'orange-tree'],
-  workshop: ['shed', 'paiol', 'banana'],
-  comfort: ['orange-tree', 'banana', 'shed'],
-};
+/** What makes a house in the largo: a pretty front, and nothing that takes much ground. */
+const FRONT: readonly WishId[] = ['porch', 'flowers', 'street-lamp', 'privy', 'square-bench', 'clothesline', 'planter', 'hand-pump'];
 /** Whoever lives on a clearing also wants to work the land. */
 const LAND: readonly WishId[] = ['field', 'pasture', 'paiol'];
-const wishesOf = ({ trade, taste, couple }: Neighbour, farm: Farm): WishId[] => {
-  const land = farm.pieces.some((p) => p.type === 'house' && p.wide) ? LAND : [];
-  // Only with someone grinding flour.
-  const oven: readonly WishId[] = trade === 'sweets' && stands(farm, 'monjolo') ? ['bakery'] : [];
-  return [...new Set<WishId>([...(couple ? [] : [TRADES[trade] as WishId, ...oven]), ...land, ...YARD, ...LIKES[taste], 'room', 'outdoor-kitchen'])];
+type Life = 'town' | 'country';
+/** Then what each one likes, and at last a bigger house. */
+const LIKES: Readonly<Record<Life, Readonly<Record<Taste, readonly WishId[]>>>> = {
+  country: {
+    orchard: ['orange-tree', 'banana', 'mango-tree'],
+    animals: ['pigsty', 'dovecote', 'orange-tree'],
+    workshop: ['shed', 'paiol', 'banana'],
+    comfort: ['orange-tree', 'banana', 'shed'],
+  },
+  town: {
+    orchard: ['orange-tree', 'roses'],
+    animals: ['dovecote', 'doghouse'],
+    workshop: ['tool-rack', 'yard-table'],
+    comfort: ['roses', 'flower-tins'],
+  },
+};
+/** What goes with each trade, after its own place. */
+const CALLING: Readonly<Record<Trade, Readonly<Record<Life, readonly WishId[]>>>> = {
+  carpenter: { town: ['woodpile', 'yard-table', 'cart'], country: ['shed', 'woodpile', 'cart'] },
+  potter: { town: ['kiln', 'planter', 'oven'], country: ['kiln', 'oven', 'planter'] },
+  cheese: { town: ['milk-cart', 'barrels', 'herb-bed'], country: ['pasture', 'trough', 'salt-lick'] },
+  // Whoever knows sweets also has a hand for dough.
+  sweets: { town: ['jar-table', 'bakery', 'guava'], country: ['guava', 'jar-table', 'bakery'] },
+  coffee: { town: ['drying-mat', 'mortar', 'yard-table'], country: ['coffee-row', 'drying-mat', 'mortar'] },
+  sausage: { town: ['woodpile', 'barrels', 'herb-bed'], country: ['pigsty', 'woodpile', 'herb-bed'] },
+  flour: { town: ['sacks', 'bread-table', 'oven'], country: ['field', 'sacks', 'bread-table'] },
+  shopkeeper: { town: ['notice-board', 'haberdashery', 'street-lamp'], country: ['cart', 'barrels', 'hitching-post'] },
+  blacksmith: { town: ['hitching-post', 'grindstone', 'buggy'], country: ['grindstone', 'tool-rack', 'wheelbarrow'] },
+  butcher: { town: ['chopping-block', 'jerky-rack', 'herb-bed'], country: ['pigsty', 'jerky-rack', 'chopping-block'] },
+  tanner: { town: ['wash-trough', 'rain-barrel', 'hand-pump'], country: ['pasture', 'wash-trough', 'rain-barrel'] },
+  shoemaker: { town: ['square-bench', 'hitching-post', 'notice-board'], country: ['tool-rack', 'hitching-post', 'cart'] },
+};
+/** Where the work of each trade feels at home. The player may still choose any place. */
+export const suitsTown = (trade: Trade): boolean => !['cheese', 'sweets', 'coffee', 'sausage', 'flour'].includes(trade);
+
+/** Whether the house of this farm stands in the largo. */
+export const inTown = (farm: Farm): boolean => farm.pieces.some((p) => p.type === 'house' && p.town);
+
+/** One of each in turn, so the trade and the house go together. */
+const inTurns = (a: readonly WishId[], b: readonly WishId[]): WishId[] => Array.from({ length: Math.max(a.length, b.length) }, (_, i) => [a[i], b[i]]).flat().filter((w) => w !== undefined);
+
+/** Children who were still of an age for school when they came, or were born since. */
+const hasPupils = ({ people, since }: Neighbour): boolean => people.some((p) => p.born !== undefined && p.born > (since ?? 0) - AGES.youth * 12);
+
+/** Everything a neighbour may wish for, in order: first its trade, then what goes with it and with where it lives. */
+const wishesOf = (neighbour: Neighbour, farm: Farm): WishId[] => {
+  const { trade, taste, couple } = neighbour;
+  const life: Life = inTown(farm) ? 'town' : 'country';
+  const wide = farm.pieces.some((p) => p.type === 'house' && p.wide);
+  const calling = couple ? [] : CALLING[trade][life].filter((w) => wide || life === 'town' || (w !== 'field' && w !== 'pasture'));
+  const around = life === 'town' ? FRONT : [...(wide ? LAND : []), ...YARD];
+  const pupils: readonly WishId[] = hasPupils(neighbour) ? ['school', 'playground'] : [];
+  return [...new Set<WishId>([...(couple ? [] : [TRADES[trade] as WishId]), ...inTurns(calling, around), ...pupils, ...LIKES[life][taste], 'room', 'outdoor-kitchen'])];
 };
 
 /** How many clearings the village may have opened by now. */
@@ -149,10 +194,10 @@ export function comfortsOf(neighbour: Neighbour, farm: Farm): number {
   return has.length + (farm.pieces.some((p) => p.type === 'house' && !p.straw) ? 1 : 0);
 }
 
-export function nextWish(year: People, neighbour: Neighbour, farm: Farm): WishId | null {
+export function nextWish(year: People & Pick<Year, 'unlocked'>, neighbour: Neighbour, farm: Farm): WishId | null {
   const { wishes, granted } = neighbour;
   if (wishes.length) return null;
   const bare = farm.pieces.some((p) => p.type === 'house' && p.straw);
   if (granted.length && bare && hasTrade(year, farm, 'potter')) return 'tile-roof';
-  return wishesOf(neighbour, farm).find((w) => !granted.includes(w) && !stands(farm, w)) ?? null;
+  return wishesOf(neighbour, farm).find((w) => isOpen(year, w) && !granted.includes(w) && !stands(farm, w)) ?? null;
 }

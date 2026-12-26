@@ -1,0 +1,35 @@
+/* The quilt of the village: one patch for each deed. */
+:root { --img-quilt: url('./cloth/quilt.webp'); --img-quilt-button: url('./cloth/quilt-button.webp'); }
+.fb .bt.qb { position: relative; background: var(--img-quilt-button) 0 0 / 72px 144px; }
+.fb .qn { position: absolute; right: -4px; top: -4px; min-width: 28px; height: 28px; padding: 0 7px; border-radius: 14px; display: grid; place-items: center; background: var(--milho); color: var(--ink); font-size: 15px; font-style: normal; font-weight: 700; text-shadow: none; }
+.qp { background: var(--img-quilt) calc(mod(var(--at), 5) * 25%) calc(round(down, var(--at) / 5) * 25%) / 500% 500%; }
+#quilt-box { --q: clamp(56px, calc((100vh - 345px) / 5), 104px); left: 50%; right: auto; top: 92px; width: calc(var(--q) * 5 + 350px); max-width: calc(100vw - 24px); transform: translateX(-50%); }
+#quilt-box .in { max-height: calc(100vh - 170px); }
+.quilt { display: flex; gap: 24px; align-items: flex-start; padding-bottom: 4px; }
+.patches { flex: none; display: grid; grid-template-columns: repeat(5, var(--q)); border-radius: 6px; overflow: hidden; background: #f6ead8; box-shadow: 0 0 0 5px var(--chita), 0 5px 10px rgb(58 12 28 / 0.35); margin: 5px; }
+.patches button { position: relative; width: var(--q); height: var(--q); }
+.patches button::before { content: ''; position: absolute; inset: 7px; border: 2px dashed #cdb497; border-radius: 4px; }
+.patches i { position: absolute; inset: 0; }
+.patches button:not(.sewn) i { filter: grayscale(1); opacity: 0.17; }
+.patches button.sewn::before { display: none; }
+.patches .hush { font: 700 30px 'Sansita Swashed', Georgia, serif; color: #b99b7a; text-align: center; }
+.patches button:hover, .patches button[aria-pressed='true'] { z-index: 1; }
+.patches button:hover::after, .patches button[aria-pressed='true']::after { content: ''; position: absolute; inset: 0; border-radius: 4px; box-shadow: inset 0 0 0 3px #fff, inset 0 0 0 6px var(--ink); }
+.patches button:hover:not([aria-pressed='true'])::after { box-shadow: inset 0 0 0 3px var(--milho); }
+.patches .new i { animation: sewn 0.55s cubic-bezier(0.3, 1.5, 0.5, 1) both; animation-delay: calc(var(--n) * 0.12s + 0.25s); }
+@keyframes sewn { from { transform: scale(1.7) rotate(-9deg); opacity: 0; } }
+.told { flex: 1; min-width: 0; }
+.told .qp { display: block; width: 168px; height: 168px; border-radius: 6px; margin: 5px auto 14px; box-shadow: 0 4px 8px rgb(58 12 28 / 0.3); }
+.told .qp.not { filter: grayscale(1) opacity(0.3); box-shadow: none; }
+.told .qp.hush { background: #f6ead8; display: grid; place-items: center; font: 700 64px 'Sansita Swashed', Georgia, serif; color: #b99b7a; filter: none; }
+.told h3 { margin-top: 0; font-size: 25px; }
+.told p { margin-top: 6px; font-weight: 500; }
+/* A new patch shows itself for a while over the round buttons, clear of the news, and a click opens the quilt. */
+.won { position: absolute; left: var(--edge); bottom: 138px; display: flex; align-items: center; gap: 14px; height: 92px; padding: 0 26px 0 14px; pointer-events: auto; z-index: 2; animation: rise 0.4s ease-out both; }
+.won i { width: 66px; height: 66px; border-radius: 4px; box-shadow: 0 2px 4px rgb(58 12 28 / 0.35); }
+.won small { color: var(--soft); } .won b { font: 700 21px/1.1 'Sansita Swashed', Georgia, serif; color: var(--chita); white-space: nowrap; }
+.inside .won, #hud:not([data-open='']):is([data-open]) .won { display: none; }
+@keyframes rise { from { opacity: 0; transform: translateY(24px); } }
+@media (max-height: 640px) { .told .qp { width: 120px; height: 120px; } }
+@media (max-width: 1100px) { #quilt-box { width: calc(var(--q) * 5 + 290px); } }
+@media (prefers-reduced-motion: reduce) { .patches .new i, .won { animation: none; } }

@@ -127,8 +127,12 @@ export class OrbitCamera {
     // Around the yard, the largo, the open clearings and the ways between them.
     const home = nearestOn({ x: 0, z: 0 }, LARGO, g);
     const { x, z } = this.places.map((p) => nearestOn(LARGO, p, g)).reduce((a, b) => (Math.hypot(g.x - b.x, g.z - b.z) < Math.hypot(g.x - a.x, g.z - a.z) ? b : a), home);
+    // The largo is too large to be seen whole from its middle: every corner of it can be the middle of the view.
+    const inLargo = { x: clamp(g.x, LARGO.x - LARGO.width / 2, LARGO.x + LARGO.width / 2), z: clamp(g.z, LARGO.z - LARGO.depth / 2, LARGO.z + LARGO.depth / 2) };
+    const out = Math.hypot(g.x - inLargo.x, g.z - inLargo.z);
     const r = Math.hypot(g.x - x, g.z - z);
-    if (r > LIMITS.reach) {
+    if (out < r - LIMITS.reach) Object.assign(g, inLargo);
+    else if (r > LIMITS.reach) {
       g.x = x + ((g.x - x) * LIMITS.reach) / r;
       g.z = z + ((g.z - z) * LIMITS.reach) / r;
     }

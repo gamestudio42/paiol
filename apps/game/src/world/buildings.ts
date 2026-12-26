@@ -600,7 +600,8 @@ export function buildGate(b: Builder): void {
   for (const s of [-1, 1]) b.box(0.24, 2.7, 0.24, DARK_WOOD, (s * w) / 2, 1.2, 0);
   b.box(w + 1, 0.2, 0.22, DARK_WOOD, 0, 2.62, 0);
   for (const s of [-1, 1]) b.slope([-w / 2 - 0.65, 3.12, 0], [w + 1.3, 0, 0], [0, -0.3, s * 0.55], TILE);
-  b.at(-w / 2 + 0.16, 0, 0, -0.75, () => {
+  // Open to the inside, so that the way out to the bridge stays clear.
+  b.at(-w / 2 + 0.16, 0, 0, 0.62, () => {
     for (let i = 0; i < 5; i++) b.box(2.9, 0.12, 0.05, WOOD[i % 3]!, 1.48, 0.35 + i * 0.26, 0);
     for (const x of [0.08, 1.48, 2.88]) b.box(0.12, 1.35, 0.09, DARK_WOOD, x, 0.85, 0);
     b.beam([0.1, 0.35, 0.05], [2.85, 1.4, 0.05], 0.045, DARK_WOOD);

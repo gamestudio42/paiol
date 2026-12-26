@@ -22,10 +22,10 @@ import type { WalkMap } from './walk';
 import { FITTING, grownBy, isWorkshop, WORKSHOPS } from './workshops';
 
 export type Chore = 'feed' | 'hoe' | 'sit' | 'swing' | 'reach' | 'rest' | 'walk' | 'lie' | 'pick' | 'water' | 'shovel' | 'chop' | 'hammer' | 'dance' | 'away' | 'gather' | 'milk'
-  | 'husk' | 'grate' | 'tie' | 'stir' | 'eat' | 'sit-eat' | 'squat' | 'talk' | 'drink' | 'serve' | 'bless' | 'clap' | 'reap' | 'pound' | 'sift';
+  | 'husk' | 'grate' | 'tie' | 'stir' | 'eat' | 'sit-eat' | 'squat' | 'talk' | 'drink' | 'serve' | 'bless' | 'clap' | 'reap' | 'pound' | 'sift' | 'wash' | 'fish';
 export type Who = 'mother' | 'father' | 'grandmother' | 'child';
 
-export type Errand = 'birth' | 'newborn' | 'visit' | 'company' | 'hosting' | 'herbs' | 'blessing' | 'wedding';
+export type Errand = 'birth' | 'newborn' | 'visit' | 'company' | 'hosting' | 'herbs' | 'blessing' | 'wedding' | 'washing' | 'paddling' | 'fishing';
 
 /** Someone who swings, runs or hops. */
 export interface Motion {

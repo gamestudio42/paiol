@@ -5,6 +5,7 @@ import { leanOnFence } from './boundary';
 import { clearingAt, clearingsOf, distanceTo } from './clearings';
 import type { Clearing } from './clearings';
 import { LARGO, PLACE, YARD } from './land';
+import { isWater } from './stream';
 import { outlineDistance } from './wear';
 
 const CELL = 0.5;
@@ -34,7 +35,7 @@ export class WalkMap {
     const open = clearingsOf(world);
     for (let k = 0; k < this.solid.length; k++) {
       const p = this.centre(k);
-      if (!atHome(p) && !beyond(p, open)) this.solid[k] = 1;
+      if ((!atHome(p) && !beyond(p, open)) || isWater(p.x, p.z)) this.solid[k] = 1;
     }
     for (const [id, piece] of Object.entries(world.pieces)) {
       if (isPath(piece.type) || OPEN.includes(piece.type)) continue;

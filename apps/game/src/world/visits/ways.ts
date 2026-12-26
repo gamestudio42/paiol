@@ -4,11 +4,14 @@ import { isNewLine, isPath } from '../../year/stores';
 import { FENCE } from '../boundary';
 import { clearingsOf, distanceTo } from '../clearings';
 import { woodsEdge } from '../land';
+import { streamAway } from '../stream';
 import { outlineDistance } from '../wear';
 
 const STEP = 0.25;
 /** The thickest thing that can be jumped over. */
-const THICK = 2.6;
+const THICK = 3.2;
+/** Half of the width of the water that they fly over. */
+const WATER = 1.15;
 /** They come from this deep in the woods, and from no farther than this. */
 const DEEP = 3.5;
 const FARTHEST = 52;
@@ -29,7 +32,7 @@ export function blocks(world: World, room: number, except?: PieceId): (x: number
   }
   return (x, z) => {
     if (shut.some((area) => outlineDistance(area, x, z) < room)) return 'shut';
-    return lines.some((line) => distanceTo(line, x, z) < 0.35) || low.some((area) => outlineDistance(area, x, z) < 0.35) ? 'low' : 'free';
+    return streamAway(x, z) < WATER || lines.some((line) => distanceTo(line, x, z) < 0.35) || low.some((area) => outlineDistance(area, x, z) < 0.35) ? 'low' : 'free';
   };
 }
 

@@ -223,6 +223,13 @@ export function serve(dishes: readonly Dish[]): THREE.Object3D {
   const y = 0.83;
   if (dishes.includes('rice-and-beans')) for (const x of [-0.45, 0.45]) for (const z of [-0.24, 0.24]) b.ball(0.066, '#fffaf0', x - 0.038, y + 0.012, z, [1, 0.55, 1.15], 1, 0.03).ball(0.058, '#5a2f1d', x + 0.05, y + 0.008, z, [0.9, 0.45, 1.2], 1, 0.08);
   if (dishes.includes('rice-pudding')) pudding(b, 0.64, y - 0.02, 0, 0.1);
+  if (dishes.includes('fish')) {
+    // Two fried lambari on the rim of each plate.
+    for (const x of [-0.45, 0.45]) for (const z of [-0.24, 0.24]) for (const i of [0, 1]) {
+      const out = z + 0.075 + i * 0.04;
+      b.ball(0.025, i ? '#c98534' : '#dc9a40', x, y + 0.03, out, [2.7, 0.8, 0.72], 1, 0.08).ball(0.02, '#a35f24', x + 0.075, y + 0.03, out, [0.6, 0.6, 1.1], 0, 0.05);
+    }
+  }
   return b.mesh();
 }
 export function pudding(b: Builder, x: number, y: number, z: number, r: number): void {

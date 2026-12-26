@@ -105,6 +105,8 @@ export const LIFE: Readonly<Record<Food, { house: number; paiol?: number; raised
   rice: { house: 6, paiol: 13, raised: 18 },
   'white-rice': { house: 5 },
   'rice-pudding': { house: 0.5 },
+  // Fried, it goes fast.
+  fish: { house: 0.15 },
   // Whole pumpkins keep for months on a shelf.
   pumpkin: { house: 5, paiol: 7, raised: 9 },
   cane: { house: 0.5 },
@@ -484,5 +486,39 @@ export const CHURCH = {
   stalls: 8,
 } as const;
 
+/** Washing at the stream. Guesses, to tune by playing. */
+export const STREAM = {
+  /** Days of the month when the women take the clothes there, and the most houses that go at a time. */
+  washing: [[5, 11], [20, 27]],
+  houses: 3,
+  /** With more rain than this everyone stays home. */
+  rain: 0.15,
+  /** A field on the low ground gives this much more rice, and rice does not tire it. */
+  rice: 1.4,
+} as const;
+
+/** Fishing for lambari, and the fish of Lent. Guesses, to tune by playing. */
+export const FISHING = {
+  /** From this day until this much of the dusk, so that everyone is home for supper. */
+  from: 23,
+  until: 0.5,
+  houses: 2,
+  children: 2,
+  /** With more rain than this everyone stays home. */
+  rain: 0.15,
+  /** Portions a day from each rod. */
+  perRod: 0.6,
+  /** What each one eats of it in a day, beside everything else, and for how many days it is fried ahead: none is left to spoil. */
+  bite: 0.2,
+  ahead: 3,
+  lent: [2, 3] as readonly Month[],
+} as const;
+
+/** A diamond in the gravel is great luck: a chance each month, on this day, and never two close together. Guesses. */
+export const DIAMOND = { day: 23, chance: 0.045, from: 8, gap: 18, coins: 40, church: 18 } as const;
+
 /** The saint gives the month of the feast. */
 export const PATRONS: Readonly<Record<Patron, Month>> = { sebastian: 1, anthony: 6, anne: 7, roch: 8, conception: 12 };
+
+/** Neighbours who live here when the village gets its patch of five families. A guess. */
+export const QUILT = { families: 5 } as const;

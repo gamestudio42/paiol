@@ -1,10 +1,12 @@
-import { applyToYear, areaOf, churchFrom, createYear, dateOf, pass, peopleFrom, SECONDS_PER_MONTH, weatherOf } from '@paiol/ano';
-import type { Barter, CalendarDate, Farm, GardenPlant, Patron, Plan, Year, YearEvent } from '@paiol/ano';
+import { applyToYear, areaOf, churchFrom, createYear, dateOf, pass, peopleFrom, SECONDS_PER_MONTH, unlockOld, weatherOf } from '@paiol/ano';
+import type { Barter, CalendarDate, Farm, GardenPlant, GemChoice, Patron, Plan, Year, YearEvent } from '@paiol/ano';
 import { footprintOf, homeOf, poseOf } from '@paiol/sim';
 import type { World } from '@paiol/sim';
 import { read, write } from '../core/keep';
 import { clearingAt, clearingsOf } from '../world/clearings';
+import { LARGO } from '../world/land';
 import { ownerOf } from '../world/owners';
+import { isLowGround } from '../world/stream';
 import { HOURS } from '../render/daylight';
 import type { Heavens } from '../render/daylight';
 
@@ -18,7 +20,7 @@ const SKIES: Record<Exclude<SkyChoice, 'month'>, Omit<Heavens, 'hour'>> = {
   cloudy: { rain: 0, cloud: 0.75, mist: 0 },
   rain: { rain: 0.65, cloud: 0.9, mist: 0 },
 };
-const YEAR = 'paiol.year.1';
+export const YEAR = 'paiol.year.1';
 const VIEW = 'paiol.sky.1';
 
 export const newYear = (): Year => createYear(undefined, 1 + Math.floor(Math.random() * 1e6));
@@ -27,7 +29,9 @@ export const newYear = (): Year => createYear(undefined, 1 + Math.floor(Math.ran
 const START = { standing: 'new', goodMonths: 0, plentyMonths: 0 } as const;
 
 /** A new year on land that was already built on. A church from before it went up part by part came whole, and stays whole. */
-export const yearOn = (world: World): Year => ({ ...newYear(), church: churchFrom(Object.values(world.pieces).some((p) => p.type === 'church')) });
+export const yearOn = (world: World): Year => unlockOld({ ...newYear(), church: churchFrom(Object.values(world.pieces).some((p) => p.type === 'church')) }, standingOn(world));
+/** Only what stands there, which is all it takes to tell what is open. */
+const standingOn = (world: World): Farm => ({ pieces: Object.values(world.pieces).map(({ id, type }) => ({ id, type, x: 0, z: 0, area: 0 })) });
 
 /** The year kept in this browser, if it still makes sense to these rules. */
 export const loadYear = (world: World): Year | null => yearFrom(read(YEAR), world);
@@ -40,10 +44,12 @@ export function yearFrom(kept: unknown, world: World): Year | null {
     // Families that had shoes for mass before there was a shoemaker keep them.
     const shod = [...(year.standing && year.standing !== 'new' ? [year.family.name] : []), ...(year.families ?? []).filter((f) => f.standing && f.standing !== 'new').map((f) => f.name)];
     const fresh = { ...yearOn(world), ...year };
-    const known: Year = { ...fresh, goods: { ...createYear().goods, ...fresh.goods }, shoes: year.shoes ?? { ...fresh.shoes, shod }, 
+    const all: Year = { ...fresh, goods: { ...createYear().goods, ...fresh.goods }, quilt: year.quilt ?? null, shoes: year.shoes ?? { ...fresh.shoes, shod }, 
       // Before each one had a name and an age, a family was a list of places in the house.
       family: { ...fresh.family, people: peopleFrom(fresh.family.name, fresh.family.people, fresh.months) },
       families: fresh.families.map((f) => ({ ...START, ...f, people: peopleFrom(f.name, f.people, fresh.months) })) };
+    // From before pieces opened little by little: what the village already reached is open.
+    const known = Array.isArray(year.unlocked) && year.gathered ? all : unlockOld(all, standingOn(world));
     pass(known, { pieces: [] }, 0);
     dateOf(known);
     return known;
@@ -80,7 +86,7 @@ export class Almanac {
         const { x, z } = poseOf(world, id);
         const home = ownerOf(world, piece);
         const straw = type === 'house' && homeOf(world, id).outside.roof === 'straw';
-        return { id, type, x, z, area: areaOf(footprintOf(world, id)), ...(home ? { home } : {}), ...(straw ? { straw } : {}), ...(type === 'house' && clearingAt(open, x, z) ? { wide: true } : {}) };
+        return { id, type, x, z, area: areaOf(footprintOf(world, id)), ...(home ? { home } : {}), ...(straw ? { straw } : {}), ...(type === 'house' && clearingAt(open, x, z) ? { wide: true } : {}), ...(type === 'house' && Math.abs(x - LARGO.x) <= LARGO.width / 2 && Math.abs(z - LARGO.z) <= LARGO.depth / 2 ? { town: true } : {}), ...(type === 'field' && isLowGround(footprintOf(world, id)) ? { wet: true } : {}) };
       }),
     };
   }
@@ -128,6 +134,21 @@ export class Almanac {
     const done = applyToYear(this.year, { do: 'patron', patron });
     if (done.ok) this.place.year = done.year;
     this.save();
+  }
+
+  /** The player saw the new patches of the quilt. */
+  admire(): void {
+    const done = applyToYear(this.year, { do: 'admire' });
+    if (done.ok) this.place.year = done.year;
+    this.save();
+  }
+
+  /** What becomes of the diamond. False when there is none. */
+  gem(choice: GemChoice): boolean {
+    const done = applyToYear(this.year, { do: 'gem', choice });
+    if (done.ok) this.place.year = done.year;
+    this.save();
+    return done.ok;
   }
 
   /** What the player wants planted. */

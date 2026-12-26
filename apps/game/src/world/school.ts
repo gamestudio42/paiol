@@ -12,6 +12,7 @@ import { FLOOR } from './buildings';
 import { wayIn } from './household';
 import type { Motion, Post, Who } from './household';
 import { height } from './land';
+import { dryWay } from './stream';
 import { DARK_WOOD, WOOD } from './palette';
 import type { Property } from './property';
 import type { WalkMap } from './walk';
@@ -299,7 +300,7 @@ export class SchoolPlace {
     const from = before.inside && !this.way.length ? entry : { x: this.at.x, z: this.at.z };
     this.way = [
       ...(before.inside && !this.way.length ? [step] : []),
-      ...(walk.path(from, goal.inside ? entry : goal) ?? [entry]),
+      ...(walk.path(from, goal.inside ? entry : goal) ?? dryWay(from, entry)),
       ...(goal.inside ? [step, { x: goal.x, z: goal.z, y }] : [{ x: goal.x, z: goal.z }]),
     ];
   }

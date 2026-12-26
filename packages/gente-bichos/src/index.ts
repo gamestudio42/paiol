@@ -3,6 +3,7 @@ export { dressed, FAMILIES, lookOf } from './families';
 export type { Standing, Wearing, Who } from './families';
 export type { Chore, ExtraGesture, FeastGesture, Gesture } from './gestures';
 export type { Feet, Look } from './looks';
+export { LOG } from './fishing';
 export { MORTAR } from './rice';
 export { Person } from './person';
 export type { Way } from './person';

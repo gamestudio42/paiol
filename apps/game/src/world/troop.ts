@@ -4,13 +4,13 @@ import { Beast, Figure } from '@paiol/gente-bichos';
 import type { Point } from '@paiol/sim';
 import { createRng } from '../core/random';
 import { Builder } from './builder';
-import { height, ROAD } from './land';
+import { ENTRANCE, height, ROAD_AWAY } from './land';
 import { kit } from './looks';
 import { CLOTH, DARK_WOOD, STRAW, WOOD } from './palette';
 import type { WalkMap } from './walk';
 
 /** Where the road comes into the largo. */
-const ENTRY: Point = { x: 24, z: 43.3 };
+const ENTRY: Point = ENTRANCE;
 const PACE = 1.25;
 /** Places to halt, the best first: in the open, by the road and the fig tree. */
 const HALTS: readonly Point[] = [{ x: 7, z: 41 }, { x: 9, z: 44 }, { x: 4, z: 44 }, { x: 12, z: 46 }, { x: 0, z: 41 }, { x: -4, z: 45 }, { x: 5, z: 49 }, { x: 16, z: 44 }];
@@ -97,7 +97,7 @@ export class Troop {
     const { walk, halt } = this;
     const way = halt && walk?.path(ENTRY, halt);
     if (!way) return;
-    const road = ROAD.filter(([x]) => x > 26).map(([x, z]) => ({ x, z })).reverse().slice(1);
+    const road = [...ROAD_AWAY].reverse().slice(1);
     this.take([...road, ...way]);
     this.done = already ? this.miles.at(-1)! : BOY;
     this.stage = 'coming';
@@ -112,7 +112,7 @@ export class Troop {
     if (!out || !back) { this.stage = 'away'; return; }
     const walked = this.road.filter((_, i) => this.miles[i]! > this.done - 14 && this.miles[i]! < this.done);
     const from = this.along(this.done);
-    this.take([...walked, from, ...out, ...back.slice(1), ...ROAD.filter(([x]) => x > 26).map(([x, z]) => ({ x, z }))]);
+    this.take([...walked, from, ...out, ...back.slice(1), ...ROAD_AWAY]);
     this.done = this.miles[walked.length] ?? 0;
     this.stage = 'leaving';
   }

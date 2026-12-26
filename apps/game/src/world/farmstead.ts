@@ -25,6 +25,7 @@ import { Pets } from './pets';
 import { Property } from './property';
 import { SchoolPlace } from './school';
 import { Songbirds } from './songbirds';
+import { Stream } from './stream';
 import { Troop } from './troop';
 import { Visitors } from './visitors';
 import { WeddingPlace } from './wedding';
@@ -80,7 +81,8 @@ export function createFarmstead(): Farmstead {
   const wear = new Wear();
   const lamps = new Lamps();
   const land = createLand();
-  scene.add(land.mesh, b.mesh(), greenery.group, property.group, life.group, festival.group, troop.group, pamonhada.group, wedding.group, lamps.group, pets.group, birds.group, visitors.group, peppers.group, school.group);
+  const stream = new Stream(land.material, land.uvOf);
+  scene.add(land.mesh, stream.group, b.mesh(), greenery.group, property.group, life.group, festival.group, troop.group, pamonhada.group, wedding.group, lamps.group, pets.group, birds.group, visitors.group, peppers.group, school.group);
   let before: World | null = null;
   // One lamp at the door and one for the fire: windows glow on their own.
   const lamp = new THREE.PointLight('#ffb45e', 0, 17, 1.6);
@@ -89,6 +91,8 @@ export function createFarmstead(): Farmstead {
   /** Clearings already open. */
   let cleared: string[] = [];
   let hasFire = false;
+  /** Something shines in the gravel of the stream. */
+  let gem = false;
   let month = 0;
   let stocked = '';
 
@@ -112,6 +116,7 @@ export function createFarmstead(): Farmstead {
       cleared = open.map((c) => c.id);
       land.clear(open, quiet);
       greenery.clear(open, quiet);
+      stream.clear(cleared);
       property.show(world, quiet);
       if (!quiet) for (const { x, z, width, depth } of news) property.puff(x, z, width * 0.8, depth * 0.8);
       const walk = new WalkMap(world);
@@ -145,6 +150,7 @@ export function createFarmstead(): Farmstead {
     },
     stir: (type) => property.stir(type),
     live(year, farm, atOnce = false) {
+      gem = year.gems.fresh;
       property.grow(year, atOnce);
       const laid = pamonhada.follow(year, farm);
       if (laid && !atOnce) property.puff(laid.x, laid.z, 6, 4);
@@ -176,6 +182,8 @@ export function createFarmstead(): Farmstead {
       greenery.update(dt, sight);
       land.update();
       windTime.value = time;
+      stream.follow(life.washing, gem);
+      stream.update(time);
       festival.update(time, dt, haste, light.night);
       troop.update(time, dt, haste);
       pamonhada.update(time, dt, haste);

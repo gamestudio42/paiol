@@ -1,4 +1,4 @@
-import { ageOf, AGES, healerOf, householdsOf, isMan, isShared, isShod, membersOf, midwifeOf, tableLevel } from '@paiol/ano';
+import { ageOf, AGES, healerOf, householdsOf, inTown, isMan, isShared, isShod, membersOf, midwifeOf, tableLevel } from '@paiol/ano';
 import type { Family, Farm, Kin, Person, PieceId, Standing, WishId, Year } from '@paiol/ano';
 import type { PieceType } from '@paiol/sim';
 import { isNewPiece, NEW_PIECES } from '@paiol/pecas-novas';
@@ -55,6 +55,8 @@ const ERRANDS: Record<Errand, readonly [string, string]> = {
   birth: ['indo ver o bebê que vai nascer', 'esperando o bebê nascer'], newborn: ['indo receber a visita', 'recebendo visita'], visit: ['indo visitar o bebê', 'visitando o bebê'],
   company: ['indo visitar os vizinhos', 'fazendo uma visita'], hosting: ['indo receber a visita', 'recebendo visita com café'],
   herbs: ['indo cuidar das ervas', 'cuidando das ervas'], blessing: ['indo benzer', 'benzendo'], wedding: ['indo para o casamento', 'no casamento'],
+  washing: ['levando a roupa para o rio', 'lavando roupa no rio'], paddling: ['indo brincar no rio', 'brincando no rio'],
+  fishing: ['indo pescar no rio', 'pescando lambari no rio'],
 };
 /** Children at school and around it. */
 function atSchool({ chore, type }: Doing): string | null {
@@ -174,6 +176,7 @@ export function createFamilyCard(root: HTMLElement, panels: Panels, actions: { c
       drawn = key;
       const facts = make('dl', '', 'facts');
       if (first || home.since !== null) facts.append(...pair('Aqui desde', dateName(first ? 0 : home.since!)));
+      if (!first && mine) facts.append(...pair('Vida', inTown(mine.farm) ? 'de cidade, no largo' : 'de roça'));
       if (year.lastMeals) facts.append(...pair('Mesa da vila', TABLES[table]));
       facts.append(...pair('Calçados', isShod(year, name) ? 'sim, todos' : 'ainda não'));
       if (kept.length) facts.append(...pair('Cuidam de', kept.join(', ').toLowerCase()));

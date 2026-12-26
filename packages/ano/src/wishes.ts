@@ -3,13 +3,16 @@ import { roofedChurch } from './church';
 import { stands } from './families';
 import { OPEN_WISHES, SHADE, TABLE } from './numbers';
 import { paiolLook } from './store';
+import { isOpen } from './unlocks';
 import type { Farm, Meals, Month, TableLevel, Taste, WishId, Year } from './types';
 
 export function tableLevel(meals: Meals | null): TableLevel {
   if (!meals || meals.wanted === 0) return 'simple';
   const share = meals.eaten / meals.wanted;
+  // The river is for everyone: a varied table comes from what the family grows and raises.
+  const grown = meals.kinds.filter((food) => food !== 'fish').length;
   const reaches = (level: { kinds: number; share: number }): boolean =>
-    meals.kinds.length >= level.kinds && share >= level.share;
+    grown >= level.kinds && share >= level.share;
   if (reaches(TABLE.plenty)) return 'plenty';
   return reaches(TABLE.good) ? 'good' : 'simple';
 }
@@ -111,7 +114,7 @@ export const comforts = (year: Year, farm: Farm): number =>
 /** Something to do while nobody asks for anything: what would be asked later. Null once everything is there. */
 export function ideaOf(year: Year, farm: Farm): WishId | null {
   const known = new Set([...year.wishes, ...year.granted]);
-  const possible = WISHES.filter((wish) => !known.has(wish.id) && !NOT_PIECES.has(wish.id) && (!wish.needs || stands(farm, wish.needs)) && !isGranted(wish.id, year, farm));
+  const possible = WISHES.filter((wish) => !known.has(wish.id) && !NOT_PIECES.has(wish.id) && isOpen(year, wish.id) && (!wish.needs || stands(farm, wish.needs)) && !isGranted(wish.id, year, farm));
   return (possible.find((wish) => wish.opens) ?? possible.find((wish) => wish.taste === year.family.taste) ?? possible[0])?.id ?? null;
 }
 /** These come with time, not from the player's hands. */
@@ -126,6 +129,8 @@ export function newWishes(year: Year, farm: Farm): WishId[] {
     (wish) =>
       !known.has(wish.id) &&
       wish.after <= months &&
+      // Nobody wishes for what cannot be built yet.
+      isOpen(year, wish.id) &&
       (!wish.months || wish.months.includes(month)) &&
       (!wish.needs || stands(farm, wish.needs)) &&
       !isGranted(wish.id, year, farm),

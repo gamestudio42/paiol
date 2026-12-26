@@ -31,13 +31,13 @@ import { createHud } from './ui/hud';
 import { floorModel, pieceModel, takePictures, thingModel } from './ui/pictures';
 import { dateName, newsOf, rumourOf } from './ui/calendar';
 import { wantedIn } from './ui/family';
-import { clearingsFor, hasTrade, TRADES } from '@paiol/ano';
+import { CHURCH_PARTS, clearingsFor, hasTrade, raisedOf } from '@paiol/ano';
 import { outsideOf } from './year/newcomers';
 import { CLEARINGS, clearingsOf, groundOf } from './world/clearings';
 import type { Clearing } from './world/clearings';
 import { LARGO } from './world/land';
+import { heardAt, isLowGround, POOL } from './world/stream';
 import { season } from './world/wind';
-import { isWorkshop } from './world/workshops';
 import { createFarmstead } from './world/farmstead';
 import { Almanac } from './year/almanac';
 
@@ -131,7 +131,7 @@ const HOME_VIEW = { x: orbit.goal.x, z: orbit.goal.z, distance: orbit.goal.dista
 let opening = false;
 function showOpening(up: boolean): void {
   opening = up;
-  hud.opening.show(up ? { date: dateName(session.year.months), started: session.started } : null);
+  hud.opening.show(up ? { date: dateName(session.year.months), started: session.started, outgrown: session.outgrown } : null);
 }
 
 function lookAtYard(): void {
@@ -140,7 +140,7 @@ function lookAtYard(): void {
 
 function lookAtLargo(): void {
   shownLargo = true;
-  Object.assign(orbit.goal, { x: LARGO.x, z: LARGO.z - 3, distance: Math.max(orbit.goal.distance, 62) });
+  Object.assign(orbit.goal, { x: LARGO.x, z: LARGO.z - LARGO.depth / 2 + 16, distance: Math.max(orbit.goal.distance, 62) });
   // A church is seen from its door side, never from behind.
   const church = Object.values(session.world.pieces).find((p) => p.type === 'church') ?? Object.values(session.world.pieces).find((p) => p.type === 'village-chapel');
   if (!church) return;
@@ -201,7 +201,7 @@ function placeHouse(): void {
   sounds.wake();
   hands.choose(null);
   hands.choose('house', { ...outsideOf(waiting.name), roof });
-  if (orbit.goal.z < 25) lookAtLargo();
+  if (orbit.goal.z < 30) lookAtLargo();
 }
 
 const hud = createHud(document.querySelector<HTMLElement>('#hud')!, {
@@ -209,7 +209,7 @@ const hud = createHud(document.querySelector<HTMLElement>('#hud')!, {
     sounds.wake();
     hands.choose(type);
     // The church and the store belong in the largo: the first time, the view goes there.
-    if ((type !== 'church' && type !== 'store') || !hands.inHand || shownLargo || orbit.goal.z > 25) return;
+    if ((type !== 'church' && type !== 'store') || !hands.inHand || shownLargo || orbit.goal.z > 30) return;
     lookAtLargo();
   },
   chooseHouse: (house) => { sounds.wake(); hands.select(house); },
@@ -258,6 +258,17 @@ const hud = createHud(document.querySelector<HTMLElement>('#hud')!, {
     if (almanac.trade(barter)) sounds.coins();
     live(0, true);
   },
+  lookAtStream: () => { if (indoors.active) leave(); Object.assign(orbit.goal, { ...POOL, distance: Math.min(orbit.goal.distance, 26) }); },
+  settleGem: (choice) => {
+    const built = Math.floor(raisedOf(almanac.year));
+    if (!almanac.gem(choice)) return;
+    if (choice === 'sell') sounds.coins(); else score.cheer();
+    // The gift can finish what was being raised.
+    const part = Math.floor(raisedOf(almanac.year)) > built ? CHURCH_PARTS[built] : undefined;
+    if (part) { place.stir('church'); hud.calendar.tell(newsOf({ kind: 'raised', part })!); }
+    live(0, true);
+  },
+  admire: () => almanac.admire(),
   christen: (patron) => { almanac.christen(patron); score.cheer(); live(0, true); },
   lookAtChurch: () => {
     const { world } = session;
@@ -370,7 +381,11 @@ place.birds.onSing = place.visitors.onSing = place.pets.onSing = (voice, volume,
 };
 place.school.onTell = (news) => hud.calendar.tell(news);
 place.visitors.sight = { at: orbit.view, camera: orbit.camera };
-place.property.onLand = (piece) => { sounds.land(piece.type); score.strum(); };
+place.property.onLand = (piece) => {
+  sounds.land(piece.type);
+  score.strum();
+  if (piece.type === 'field' && isLowGround(footprintOf(session.world, piece.id))) hands.say('Terra de brejo, perto do rio: boa para arroz');
+};
 /** Lets the view and the cards know which clearings are open. */
 function showClearings(): void {
   const open = clearingsOf(session.world);
@@ -382,20 +397,11 @@ session.onChange = (world, how) => {
   showClearings();
   almanac.look(world);
   place.show(world, how === 'swap');
-  if (how === 'swap') { feasting = false; hud.calendar.tell(''); almanac.save(); live(0, true); }
+  if (how === 'swap') { hud.tellUnlocked(null); feasting = false; hud.calendar.tell(''); almanac.save(); live(0, true); }
   hands.worldChanged();
   indoors.worldChanged();
   hud.showHistory(session.canUndo, session.canRedo);
 };
-
-let trades = '?';
-/** A workshop can be built once someone who knows the trade lives here. */
-function showTrades(): void {
-  const known = almanac.year.families.flatMap((f) => (f.house && isWorkshop(TRADES[f.trade]) ? [TRADES[f.trade] as PieceType] : []));
-  if (known.join() === trades) return;
-  trades = known.join();
-  hud.setTrades(known.length ? [...known, 'lean-to'] : known);
-}
 
 const homes = (): number => almanac.year.families.filter((f) => f.house).length;
 
@@ -406,21 +412,23 @@ let mayOpen = -1;
 function live(dt: number, atOnce = false): void {
   for (const event of almanac.update(dt)) {
     // With a store, the news of the month is what they say over the counter.
+    if (event.kind === 'unlocked') hud.tellUnlocked(event.pieces as readonly PieceType[]);
     const news = event.kind === 'month' && almanac.year.store ? rumourOf(almanac.year, almanac.farm) : newsOf(event);
     // A feast is the news of its month: only the next month takes its place.
     if (event.kind === 'month') feasting = false;
     if (news !== null && (!feasting || event.kind === 'feast' || event.kind === 'raised')) hud.calendar.tell(news);
     if (event.kind === 'feast') feasting = event.feast !== 'mass';
     if (event.kind === 'raised') { place.stir('church'); sounds.land('church'); }
-    if (event.kind === 'raised' || event.kind === 'granted' || event.kind === 'arrived' || event.kind === 'step' || event.kind === 'shod' || event.kind === 'offer') score.cheer();
+    if (event.kind === 'patch' || event.kind === 'raised' || event.kind === 'granted' || event.kind === 'arrived' || event.kind === 'step' || event.kind === 'shod' || event.kind === 'unlocked' || event.kind === 'offer') score.cheer();
   }
   const may = clearingsFor(almanac.year) - clearingsOf(session.world).length;
   if (may > mayOpen && mayOpen >= 0 && !atOnce) { hud.calendar.tell('A mata pode abrir em uma clareira'); score.cheer(); }
   mayOpen = may;
   place.live(almanac.year, almanac.farm, atOnce);
   hud.calendar.show(almanac.year, almanac.farm, almanac);
+  hud.quilt.show(almanac.year);
   showFamily();
-  showTrades();
+  hud.showUnlocks(almanac.year, almanac.farm);
 }
 
 function resize(): void {
@@ -583,7 +591,7 @@ function momentNow(): Moment {
     carpentry: has('carpentry'),
     smithy: has('smithy'),
     fire: daylight.night * near('bonfire', 'feast-bonfire'),
-    water: near('spout', 'fountain'),
+    water: Math.max(near('spout', 'fountain'), heardAt(goal.x, goal.z, goal.distance) * 0.75),
   };
 }
 

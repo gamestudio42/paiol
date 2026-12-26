@@ -34,8 +34,8 @@ export function readyCorner(): World {
 
 /** What the largo already has when the first family comes. The player may move or remove it. */
 const COMMONS: readonly Command[] = [
-  { do: 'place', piece: 'big-tree', spot: { on: 'ground', x: 14.5, z: 34, rotation: -0.5 } },
-  { do: 'place', piece: 'spout', spot: { on: 'ground', x: 20.5, z: 37, rotation: -0.6 } },
-  { do: 'place', piece: 'wayside-cross', spot: { on: 'ground', x: -7, z: 34, rotation: 0.35 } },
+  { do: 'place', piece: 'big-tree', spot: { on: 'ground', x: 14.5, z: 38, rotation: -0.5 } },
+  { do: 'place', piece: 'spout', spot: { on: 'ground', x: 20.5, z: 41, rotation: -0.6 } },
+  { do: 'place', piece: 'wayside-cross', spot: { on: 'ground', x: -7, z: 38, rotation: 0.35 } },
 ];
 export const withCommons = (world: World): World => COMMONS.reduce((now, command) => { const done = apply(now, command); return done.ok ? done.world : now; }, world);

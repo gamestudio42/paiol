@@ -39,19 +39,19 @@ const tree = (piece: 'mango-tree' | 'orange-tree' | 'banana', x: number, z: numb
 export const CLEARINGS: readonly Clearing[] = [
   {
     id: 'mango', name: 'Clareira da Mangueira', text: 'Do lado do poente, com uma mangueira velha', x: -50, z: 44, width: 32, depth: 30,
-    trail: [[-17, 42], [-26, 42.5], [-32.2, 43.6], [-38, 44]],
+    trail: [[-24, 42.5], [-29.4, 43.2], [-32.2, 43.6], [-38, 44]],
     ...around({ x: -50, z: 44, width: 32, depth: 30 }, 1, 43.6),
     wild: [tree('mango-tree', -61, 34)],
   },
   {
     id: 'orange', name: 'Clareira das Laranjeiras', text: 'Do lado do nascente, com três pés de laranja', x: 54, z: 27, width: 30, depth: 28,
-    trail: [[21, 36], [29, 33.5], [37.2, 30.4], [43, 29]],
+    trail: [[29, 33.5], [34, 31.6], [37.2, 30.4], [43, 29]],
     ...around({ x: 54, z: 27, width: 30, depth: 28 }, -1, 30.4),
     wild: [tree('orange-tree', 65.5, 16), tree('orange-tree', 65.8, 20), tree('orange-tree', 61.8, 15.8)],
   },
   {
     id: 'banana', name: 'Clareira das Bananeiras', text: 'Atrás da casa de vocês, com um bananal', x: -58, z: -1, width: 30, depth: 30,
-    trail: [[-17, 32], [-27, 27], [-35, 15.5], [-41.2, 10], [-48, 8]],
+    trail: [[-17, 34], [-27, 27.6], [-35, 15.5], [-41.2, 10], [-48, 8]],
     ...around({ x: -58, z: -1, width: 30, depth: 30 }, 1, 10),
     wild: [tree('banana', -70, -13), tree('banana', -68.6, -13.4), tree('banana', -69.6, -11.4), tree('banana', -67.4, -12.2), tree('banana', -70.6, -9.8)],
   },

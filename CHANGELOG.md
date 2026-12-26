@@ -8,6 +8,18 @@ Como o número anda:
 - **beta**: todo o conteúdo dentro, só polimento;
 - **1.0**: o lançamento.
 
+## Alfa 0.6.0 (25 de dezembro de 2026)
+
+O seu jogo continua valendo: a vila antiga é levada para o terreno novo.
+
+- **Largo três vezes maior.** Cabe a vila inteira, com ruas, igreja, escola e festa.
+- **A vila vai se abrindo.** As construções liberam aos poucos, com o que a vila já tem e já colheu. O menu mostra o que falta.
+- **Desejos com a cara de cada família.** Casa de cidade e casa de roça pedem coisas diferentes, e cada ofício tem os seus pedidos.
+- **A colcha da vila.** Cada feito vira um retalho costurado. São 24 para completar.
+- **Um rio na vila.** Ele atravessa o mapa fazendo curvas, com ponte para o largo. As mulheres lavam roupa nas pedras, e as crianças brincam na beira.
+- **Peixes.** Lambaris nadam e pulam na água. No fim da tarde, avós e crianças pescam, e o lambari vai frito para a mesa. Na Quaresma tem peixe todo dia.
+- **Brejinho.** Roça perto do rio dá mais arroz e não cansa a terra.
+
 ## Alfa 0.5.0 (25 de dezembro de 2026)
 
 O seu jogo continua valendo.

@@ -2,27 +2,37 @@ import * as THREE from 'three';
 import { clamp, lerp, noise, smoothstep } from '../core/random';
 import { clearingEdge, CLEARINGS, distanceTo } from './clearings';
 import type { Clearing } from './clearings';
+import { BURIED, carve, deckAt, streamAway } from './stream';
 import { WEAR, wearMap } from './wear';
 import { DRY_GRASS, season } from './wind';
 
 /** The yard the player builds in, centred on 0,0. +z is towards the gate. */
 export const YARD = { width: 38, depth: 37 } as const;
 
-/** The clearing by the road, beyond the gate, where the village starts: the church, its feasts and, one day, the neighbours. */
-export const LARGO = { x: 2, z: 45, width: 46, depth: 35 } as const;
+/** The clearing by the road, beyond the gate and the stream, where the village starts: the church, its feasts and, one day, the neighbours. */
+export const LARGO = { x: 2, z: 72, width: 60, depth: 80 } as const;
+/** Metres from a point to the largo, negative inside. */
+export function largoAway(x: number, z: number): number {
+  const [qx, qz] = [Math.abs(x - LARGO.x) - LARGO.width / 2, Math.abs(z - LARGO.z) - LARGO.depth / 2];
+  return Math.hypot(Math.max(qx, 0), Math.max(qz, 0)) + Math.min(Math.max(qx, qz), 0);
+}
 
 /** What the player does not move. */
 export const PLACE = {
-  gate: { x: 0.8, z: 20.4 },
+  gate: { x: 0.8, z: 20.1 },
 } as const;
 
 /** How far the woods go, around the middle of the yard and the largo. */
-export const WORLD = { x: 0, z: 22, radius: 128 } as const;
+export const WORLD = { x: 0, z: 38, radius: 128 } as const;
 
 /** The road beyond the gate. Inside the yard the paths come from use, in `wear.ts`. */
 export const ROAD: readonly (readonly [number, number])[] = [
-  [0.8, 20.8], [1.2, 28], [4, 35], [10, 39.5], [20, 42], [31, 45], [44, 54], [58, 70], [70, 95],
+  [0.8, 20.5], [1.8, 24.6], [3, 28.6], [4.4, 33.5], [7.2, 38], [12, 41], [20, 42.6], [31, 45], [44, 54], [58, 70], [70, 95],
 ];
+/** Where the road comes into the largo, for whoever arrives on foot or on a mule. */
+export const ENTRANCE = { x: 30.6, z: 44.9 } as const;
+/** The road from there on. */
+export const ROAD_AWAY = ROAD.filter(([x]) => x > 31.5).map(([x, z]) => ({ x, z }));
 
 /** The last answer, because the same point is asked about more than once in a row. */
 const last = { x: NaN, z: NaN, away: 0 };
@@ -31,24 +41,30 @@ function pathDistance(x: number, z: number): number {
   return last.away;
 }
 
-/** Gentle hills far away; almost flat where the family lives. */
-export function height(x: number, z: number): number {
+/** Gentle hills far away; almost flat where the family lives. As it was before the stream. */
+export function naturalHeight(x: number, z: number): number {
   const r = Math.hypot(x, z);
   const hills = (noise(x / 34 + 5, z / 34 + 9) - 0.42) * 7 + (noise(x / 13, z / 13) - 0.5) * 1.3;
-  const village = Math.hypot(x - LARGO.x, (z - LARGO.z) * 1.2);
   // The places that may open are level too, before and after.
   let level = 1;
   for (const c of CLEARINGS) level *= smoothstep(22, 44, Math.hypot(x - c.x, z - c.z));
-  return hills * level * smoothstep(22, 70, r) * smoothstep(25, 62, village) + (noise(x / 7 + 40, z / 7) - 0.5) * 0.16;
+  return hills * level * smoothstep(22, 70, r) * smoothstep(2, 36, largoAway(x, z)) + (noise(x / 7 + 40, z / 7) - 0.5) * 0.16;
 }
+
+/** The ground, with the bed of the stream. */
+export const ground = (x: number, z: number): number => carve(x, z, naturalHeight(x, z));
+
+/** Where feet stand: on the ground, or on the planks of the bridge. */
+export const height = (x: number, z: number): number => deckAt(x, z) ?? ground(x, z);
 
 /** Negative inside the clearing, positive in the woods. `open` are the clearings that already are. */
 export function woodsEdge(x: number, z: number, open: readonly Clearing[] = []): number {
   const a = Math.atan2(z, x);
   const radius = 32 + 6 * noise(Math.cos(a) * 2.3 + 8, Math.sin(a) * 2.3 + 3);
   const clearing = Math.hypot(x, z) - radius;
-  // The largo is wider than deep.
-  const square = Math.hypot(x - LARGO.x, (z - LARGO.z) * 1.22) - (27.5 + 5 * noise(Math.cos(a) * 3 + 20, z / 9 + 4));
+  const beyond = largoAway(x, z);
+  // Far inside or outside, the shape of the edge does not matter, and this is asked for every blade of grass.
+  const square = beyond - (Math.abs(beyond) > 20 ? 5 : 3.4 + 3.2 * noise(x / 9 + 20, z / 9 + 4));
   let edge = Math.min(clearing, square) - Math.max(0, 5.2 - pathDistance(x, z)) * 6;
   for (const c of open) edge = Math.min(edge, clearingEdge(c, x, z));
   return edge;
@@ -71,6 +87,9 @@ const EARTH_A = new THREE.Color('#d09a6c');
 const EARTH_B = new THREE.Color('#bd8052');
 const SOIL = new THREE.Color('#8a5538');
 const WOODS = new THREE.Color('#48693a');
+const LUSH = new THREE.Color('#5f9440');
+const SAND = new THREE.Color('#c39c68');
+const BED = new THREE.Color('#6f6244');
 
 export function groundColor(x: number, z: number, out = new THREE.Color(), open: readonly Clearing[] = []): THREE.Color {
   const n = noise(x / 6, z / 6 + 50);
@@ -88,6 +107,13 @@ export function groundColor(x: number, z: number, out = new THREE.Color(), open:
     out.g = lerp(out.g, g, earth);
     out.b = lerp(out.b, b, earth);
   }
+  const away = streamAway(x, z);
+  if (away < 5) {
+    // Green all year by the water, then damp sand and the bed.
+    out.lerp(LUSH, (1 - smoothstep(2, 4.6, away + (m - 0.5) * 1.4)) * 0.55 * (1 - earth));
+    out.lerp(SAND, 1 - smoothstep(1.5, 2, away + (m - 0.5) * 0.8));
+    out.lerp(BED, 1 - smoothstep(0.9, 1.4, away));
+  }
   return out;
 }
 
@@ -96,10 +122,13 @@ const ROWS_A_FRAME = 24;
 /** Cells of the map painted together the first time. */
 const ROUGH = 6;
 /** The square that the map covers, around the yard, the largo and the clearings. */
-const MAP = { x: 0, z: 12, span: 172 } as const;
+const MAP = { x: 0, z: 33, span: 172 } as const;
 
 export interface Land {
   readonly mesh: THREE.Mesh;
+  /** Its material, and where each point of it is on the map: for ground that is made apart. */
+  readonly material: THREE.Material;
+  uvOf(x: number, z: number): readonly [number, number];
   /** Paints the clearings that opened or closed since the last time. */
   clear(open: readonly Clearing[], atOnce: boolean): void;
   /** Paints a few rows more, so opening a clearing never stops the game. */
@@ -165,6 +194,7 @@ export function createLand(): Land {
   map.generateMipmaps = true;
   map.anisotropy = 8;
 
+  const uvOf = (x: number, z: number): readonly [number, number] => [(x - MAP.x) / MAP.span + 0.5, (z - MAP.z) / MAP.span + 0.5];
   const span = WORLD.radius * 2 + 100;
   const n = 170;
   const g = new THREE.PlaneGeometry(span, span, n, n).rotateX(-Math.PI / 2);
@@ -175,8 +205,9 @@ export function createLand(): Land {
     const bend = (v: number): number => Math.sign(v) * (Math.abs(v) * 0.45 + (Math.abs(v) ** 2 / (span / 2)) * 0.55);
     const x = bend(p.getX(i));
     const z = bend(p.getZ(i));
-    p.setXYZ(i, x, height(x, z), z);
-    uv.setXY(i, (x - MAP.x) / MAP.span + 0.5, (z - MAP.z) / MAP.span + 0.5);
+    // Too coarse for the banks: there it goes under the ones of `stream.ts`.
+    p.setXYZ(i, x, ground(x, z) - (streamAway(x, z) < BURIED ? 0.5 : 0), z);
+    uv.setXY(i, ...uvOf(x, z));
   }
   g.computeVertexNormals();
   const material = new THREE.MeshLambertMaterial({ map });
@@ -201,6 +232,8 @@ export function createLand(): Land {
   mesh.receiveShadow = true;
   return {
     mesh,
+    material,
+    uvOf,
     clear(open, atOnce) {
       const changed = CLEARINGS.filter((one) => open.includes(one) !== shown.includes(one));
       shown = open;

@@ -29,7 +29,7 @@ Não tem dinheiro para gastar nas peças, prazo nem fim de jogo. Dá para jogar 
 3. Clique em **Instalar no computador** e confirme. Se o botão não aparecer, use o ícone de instalar na barra de endereço.
 
 O Paiol ganha um ícone próprio, abre em uma janela só dele e funciona sem internet. Quando sai uma versão nova, um aviso
-grande aparece no meio da tela, na abertura ou durante o jogo. Clique em **Usar a versão nova**: o terreno continua como estava.
+grande aparece no meio da tela, na abertura ou durante o jogo. Clique em **Usar a versão nova**, e o jogo fecha e abre de novo sozinho.
 
 ## Os primeiros minutos
 
@@ -75,7 +75,7 @@ A mesma lista está no jogo, em **Menu**, **Ajuda**.
 
 - **Calendário**, em cima à esquerda: o mês, o dia, a estação e, no bastidor bordado, a hora e o céu. Clique para ver o ano inteiro
   e mudar a velocidade do tempo.
-- **Pedidos**, **Despensa** e **Vizinhos**, embaixo à esquerda: o que as famílias queriam, o que há para comer e quem mora na vila.
+- **Pedidos**, **Despensa**, **Vizinhos** e **Colcha**, embaixo à esquerda: o que as famílias queriam, o que há para comer, quem mora na vila e o que ela já viveu.
 - **Construir**, no meio: todas as peças. Dentro da casa, ele mostra os móveis, os pisos e as cores.
 - **Desfazer** e **Refazer**, embaixo à direita.
 - **Girar** e **Menu**, em cima à direita. Com uma peça na mão, aparecem também **Perto** e **Longe**. No Menu ficam **Salvar** e **Carregar**, o som, os ajustes, a
@@ -96,7 +96,10 @@ São cerca de 160 peças, em oito grupos: Casa, Bichos, Plantio, Comida, Ofício
 - **Pintar.** Clique na casa e depois em **Pintar**, para escolher a cor das paredes e das portas, e palha ou telha.
 - **Errou?** **Desfazer** volta atrás. A primeira casa não se desmonta, porque tem gente morando.
 
-Algumas oficinas só aparecem quando chega alguém que conhece o ofício.
+**Construções que vão se abrindo.** No começo dá para montar a casa, a horta, a roça, o galinheiro e muitas coisas pequenas. O resto se abre
+conforme a vila cresce: a roça traz o paiol, o pasto e um tanto de leite trazem a queijaria, a chegada do ferreiro traz a ferraria. A peça que
+ainda não dá aparece apagada, com o que falta; clique nela para saber mais. **Pedidos** mostra o que está quase liberando. O que se abriu não
+fecha mais, e nada é gasto.
 
 ## Por dentro da casa
 
@@ -154,6 +157,9 @@ transforma sobras em adubo, e o adubo volta para a roça cansada.
 O **arroz** é colhido com foicinha e guardado em casca. Alguns dias por mês, uma das casas seca o arroz no terreiro e soca no pilão, sem tirar
 ninguém da roça. O monjolo também tira a casca. Com feijão na despensa, a mesa tem arroz com feijão. Em dezembro, janeiro, junho, no mês do
 padroeiro e em casamento, havendo leite, sai arroz-doce.
+
+Uma roça perto do rio é terra de brejo: o arroz rende mais ali, cresce com água entre as fileiras e pode repetir todo ano. Longe da água,
+ele cresce como sempre.
 
 ![A horta, com canteiros de alface, berinjela, tomate e pimenta](screenshots/garden.jpg)
 
@@ -220,6 +226,9 @@ Cada família tem os seus pedidos: uma horta perto de casa, um banco na sombra d
 plaquinha em cima da casa e em **Pedidos**, e nunca vencem. Com o tempo, a mesa boa e os pedidos atendidos, a família deixa a casa arrumada e
 depois prospera, e isso aparece na casa e na roupa.
 
+**Cada casa, o seu jeito.** Quem mora no largo pede coisas de cidade; quem mora na clareira pede terra e criação. E cada família pede o que
+combina com o seu ofício.
+
 ## Vizinhos, ofícios e clareiras
 
 Quando a mesa vai bem por alguns meses, outras famílias querem morar perto, até onze. O aviso chega nas **Notícias**: escolha
@@ -252,6 +261,11 @@ janeiro são férias. A escola não custa nada e não atrapalha o trabalho da ca
 Na época da colheita, os vizinhos vêm ajudar: é o **mutirão**. Com mais vizinhos, aparece **A mata pode abrir**, e uma
 clareira nova vira sítio, com espaço para casa, roça e pasto. São três ao todo.
 
+## A colcha da vila
+
+O botão **Colcha** mostra a colcha da vila. Cada feito vira um retalho: a primeira colheita, o primeiro pão, um casamento, a igreja pronta. Os
+que faltam aparecem apagados, e um clique conta como conseguir. O do meio vem por último.
+
 ## Tropeiro e venda
 
 O tropeiro chega ao largo em abril, agosto e novembro, e fica até o fim da tarde. Ele compra o que sobra na despensa e traz tachos de
@@ -261,8 +275,17 @@ ferro, pano, sal, couro, coco e sapatos. A venda, quando existe, troca o ano tod
 
 ![A vila reunida na frente da igreja enfeitada para a quermesse](screenshots/quermesse.jpg)
 
-O **largo** fica depois da porteira. A igreja sobe em seis partes, com a ajuda da vila: paredes, telhado e altar, torres, sinos, piso e
+O **largo** fica depois da ponte, do rio até o mato. Cabem nele a vila, a igreja, a escola e as festas. A igreja sobe em seis partes, com a ajuda da vila: paredes, telhado e altar, torres, sinos, piso e
 pintura. Você escolhe o padroeiro, e o mês dele é o da quermesse.
+
+![A vila vista de cima, com o rio fazendo curvas e as pontes](screenshots/river.jpg)
+
+O **rio** passa em frente à porteira, e a ponte leva ao largo. Em alguns dias do mês, as mulheres lavam roupa nas pedras e as crianças
+brincam na beira.
+
+No rio nadam cardumes de **lambari**, e de vez em quando um pula na água. No fim do mês, quando a tarde cai, os mais velhos e as crianças
+de algumas casas sentam na beira com vara de bambu. O que pescam vai frito para a mesa. Na Quaresma, em fevereiro e março, tem peixe todo
+dia, como era o costume.
 
 | Festa | Quando |
 | --- | --- |

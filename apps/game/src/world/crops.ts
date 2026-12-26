@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { fieldLook } from '@paiol/ano';
+import { fieldLook, isPaddy } from '@paiol/ano';
 import type { Crop, Field } from '@paiol/ano';
 import type { Point } from '@paiol/sim';
 import { clamp, createRng, lerp } from '../core/random';
@@ -7,12 +7,16 @@ import { Builder } from './builder';
 import { crossings } from './garden';
 import { cornStalk } from './greenery';
 import { Plant } from './plants';
+import { waterMaterial } from './stream';
 import { outlineDistance } from './wear';
 import { plantMaterial } from './wind';
 
 const ROW = 0.9;
 const leaves = plantMaterial(0.07);
 const soil = new THREE.MeshLambertMaterial({ vertexColors: true });
+const paddy = waterMaterial('#a8c9ac', '#6fa39a');
+/** How high the water of a paddy stands, and the low bank of earth that holds it. */
+const FLOOD = 0.13;
 
 /** Metres between plants, how far to the sides of the row they stand, and which rows are planted. */
 const SOWN: Record<Crop, { gap: number; sides: readonly number[]; every?: number }> = {
@@ -211,6 +215,8 @@ export interface Growing {
   /** Already picked from the first row up to here. */
   picked: number;
   weeds: number;
+  /** Water standing between the rows, 0 to 1. */
+  flood: number;
 }
 
 /** What a field of the rules should look like. A resting field grows wild on purpose. */
@@ -218,11 +224,13 @@ export function growingOf(field: Field): Growing {
   const { height, gold, richness, dug, standing, weeds } = fieldLook(field);
   const picking = field.stage === 'harvest' || field.stage === 'waiting';
   const resting = field.stage === 'idle' && field.plan[field.turn] === 'rest';
-  return { crop: field.crop, height, fruit: field.crop ? clamp((field.growth - 0.55) / 0.45, 0, 1) : 0, gold, richness, dug, sown: picking ? field.sown : standing, picked: picking ? field.sown - standing : 0, weeds: resting ? 0.9 : weeds };
+  return { crop: field.crop, height, fruit: field.crop ? clamp((field.growth - 0.55) / 0.45, 0, 1) : 0, gold, richness, dug, sown: picking ? field.sown : standing, picked: picking ? field.sown - standing : 0, weeds: resting ? 0.9 : weeds,
+    // It drains as the grain turns gold, for the reapers to get in.
+    flood: isPaddy(field) && field.crop && !picking ? clamp(1.1 - gold * 2, 0, 1) : 0 };
 }
 
-const NOTHING: Growing = { crop: null, height: 0, fruit: 0, gold: 0, richness: 1, dug: 0, sown: 0, picked: 0, weeds: 0 };
-const SLOW = ['height', 'fruit', 'gold', 'richness', 'dug', 'sown', 'picked', 'weeds'] as const;
+const NOTHING: Growing = { crop: null, height: 0, fruit: 0, gold: 0, richness: 1, dug: 0, sown: 0, picked: 0, weeds: 0, flood: 0 };
+const SLOW = ['height', 'fruit', 'gold', 'richness', 'dug', 'sown', 'picked', 'weeds', 'flood'] as const;
 
 /** The plants and furrows of one field, growing and being picked row by row. */
 export class FieldView {
@@ -235,6 +243,8 @@ export class FieldView {
   private plants: THREE.InstancedMesh | null = null;
   /** What lies on the ground beside the plants: only pumpkins have it. */
   private lying: THREE.InstancedMesh | null = null;
+  /** Made when first needed: only fields by the stream have it. */
+  private water: THREE.Group | null = null;
   private goal: Growing = NOTHING;
   private shown: Growing = { ...NOTHING };
   private drawn: Growing | null = null;
@@ -287,6 +297,23 @@ export class FieldView {
     if (crop === 'pumpkin') this.lying = this.mesh(shape('pumpkins'), leaves, this.spots.length);
   }
 
+  /** Still water in the whole field, with a bank of earth around it. */
+  private flood(): THREE.Group {
+    const { outline } = this;
+    const sheet = new THREE.ShapeGeometry(new THREE.Shape(outline.map(({ x, z }) => new THREE.Vector2(x, -z)))).rotateX(-Math.PI / 2);
+    const at = sheet.getAttribute('position');
+    // Slow lights, all along: it hardly runs.
+    sheet.setAttribute('flow', new THREE.Float32BufferAttribute(Array.from({ length: at.count }, (_, i) => [at.getX(i) * 0.025, at.getZ(i) * 0.7]).flat(), 2));
+    const water = new THREE.Mesh(sheet, paddy);
+    water.receiveShadow = true;
+    const b = new Builder(createRng(29));
+    outline.forEach((p, i) => { const q = outline[(i + 1) % outline.length]!; b.beam([p.x, FLOOD - 0.09, p.z], [q.x, FLOOD - 0.09, q.z], 0.17, '#8a5c3c', 6); });
+    const group = new THREE.Group();
+    group.add(water, b.mesh());
+    this.group.add(group);
+    return group;
+  }
+
   aim(goal: Growing, atOnce = false): void {
     if (goal.crop !== this.goal.crop || atOnce) {
       if (goal.crop !== this.goal.crop) this.plant(goal.crop);
@@ -326,6 +353,12 @@ export class FieldView {
       this.mounds.setColorAt(i, C);
     });
     done(this.mounds, shown.dug > 0.01);
+    if (shown.flood > 0.02) this.water ??= this.flood();
+    if (this.water) {
+      this.water.visible = shown.flood > 0.02;
+      this.water.position.y = (shown.flood - 1) * FLOOD;
+      this.water.children[0]!.position.y = FLOOD;
+    }
 
     if (plants) {
       const size = 0.1 + 0.9 * shown.height;
@@ -360,6 +393,7 @@ export class FieldView {
     this.group.removeFromParent();
     this.plants?.dispose();
     this.lying?.dispose();
+    this.water?.traverse((part) => { if (part instanceof THREE.Mesh) part.geometry.dispose(); });
     this.mounds.dispose();
     this.weeds.dispose();
   }

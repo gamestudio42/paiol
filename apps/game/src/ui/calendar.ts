@@ -1,22 +1,23 @@
-import { CHURCH_PARTS, clearingsFor, coinsAfter, CRAFTS, CROPS, dateOf, GARDEN_PLANTS, gardenLook, pickedStock, pickingMonths, plantsOf, SECONDS_PER_MONTH, dealsOf, feastMonth, ideaOf, idleReason, isMan, isShod, LEATHER, leatherIdle, monthOf, NEWCOMERS, parishOf, partNow, PATRONS, raisedOf, seasonOf, stockOf, traderMonths, TRADER, TRADES, weatherOf } from '@paiol/ano';
-import type { Barter, ChurchPart, Crop, Farm, Field, Food, GardenPlant, Good, Jar, MadeFood, Month, Patron, Picked, Plan, Seller, Standing, Turn, Ware, WishId, Year, YearEvent } from '@paiol/ano';
+import { CHURCH_PARTS, clearingsFor, suitsTown, coinsAfter, CRAFTS, CROPS, dateOf, GARDEN_PLANTS, gardenLook, pickedStock, pickingMonths, plantsOf, SECONDS_PER_MONTH, dealsOf, DIAMOND, feastMonth, hasSaint, isLent, ideaOf, idleReason, isMan, isShod, LEATHER, leatherIdle, monthOf, NEWCOMERS, parishOf, partNow, PATRONS, raisedOf, seasonOf, stockOf, traderMonths, TRADER, TRADES, weatherOf } from '@paiol/ano';
+import type { Barter, ChurchPart, Crop, Farm, Field, Food, GardenPlant, GemChoice, Good, Jar, MadeFood, Month, Patron, Picked, Plan, Seller, Standing, Turn, Ware, WishId, Year, YearEvent } from '@paiol/ano';
 import { CLEARINGS } from '../world/clearings';
 import { NAMES } from '../build/words';
 import { aboutOf, coupleOf, TRADE_NAMES, tradeOf } from '../year/newcomers';
 import { SPEEDS } from '../year/almanac';
 import type { Hour, SkyChoice, Speed } from '../year/almanac';
 import { panel } from './panels';
+import { almostOpen } from './unlocks';
 import type { Panels } from './panels';
 
 const MONTHS: Record<Month, string> = { 1: 'Janeiro', 2: 'Fevereiro', 3: 'Março', 4: 'Abril', 5: 'Maio', 6: 'Junho', 7: 'Julho', 8: 'Agosto', 9: 'Setembro', 10: 'Outubro', 11: 'Novembro', 12: 'Dezembro' };
 const SPEED_NAMES: Record<Speed, [string, string]> = { 0: ['❚❚', 'Parar o tempo'], 1: ['▶', 'Tempo normal'], 4: ['▶▶', 'Tempo rápido'] };
 const HOUR_NAMES: Record<Hour, string> = { month: 'Do mês', dawn: 'Amanhecer', day: 'Dia', dusk: 'Entardecer', night: 'Noite' };
 const SKY_NAMES: Record<SkyChoice, string> = { month: 'Do mês', clear: 'Limpo', cloudy: 'Nublado', rain: 'Chuva' };
-const FOODS: Record<Food, string> = { corn: 'Milho', beans: 'Feijão', peanut: 'Amendoim', cane: 'Cana', pumpkin: 'Abóbora', cassava: 'Mandioca', greens: 'Verdura', chayote: 'Chuchu', mango: 'Manga', orange: 'Laranja', banana: 'Banana', guava: 'Goiaba', fig: 'Figo', pepper: 'Pimenta', milk: 'Leite', eggs: 'Ovos', flour: 'Farinha', sausage: 'Linguiça e toucinho', jerky: 'Carne de sol', cheese: 'Queijo', sweets: 'Doces', coffee: 'Café', meat: 'Carne fresca', butter: 'Manteiga', cocada: 'Cocada', preserves: 'Conservas', pamonha: 'Pamonha', bread: 'Pão e broa', cake: 'Bolo de fubá', pie: 'Torta de fruta', rice: 'Arroz em casca', 'white-rice': 'Arroz', 'rice-pudding': 'Arroz-doce' };
+const FOODS: Record<Food, string> = { corn: 'Milho', beans: 'Feijão', peanut: 'Amendoim', cane: 'Cana', pumpkin: 'Abóbora', cassava: 'Mandioca', greens: 'Verdura', chayote: 'Chuchu', mango: 'Manga', orange: 'Laranja', banana: 'Banana', guava: 'Goiaba', fig: 'Figo', pepper: 'Pimenta', milk: 'Leite', eggs: 'Ovos', flour: 'Farinha', sausage: 'Linguiça e toucinho', jerky: 'Carne de sol', cheese: 'Queijo', sweets: 'Doces', coffee: 'Café', meat: 'Carne fresca', butter: 'Manteiga', cocada: 'Cocada', preserves: 'Conservas', pamonha: 'Pamonha', bread: 'Pão e broa', cake: 'Bolo de fubá', pie: 'Torta de fruta', rice: 'Arroz em casca', 'white-rice': 'Arroz', 'rice-pudding': 'Arroz-doce', fish: 'Lambari frito' };
 /** The first batch, in the words of whoever made it. */
 export const GREENS: Record<GardenPlant, string> = { lettuce: 'Alface', kale: 'Couve', carrot: 'Cenoura', tomato: 'Tomate', eggplant: 'Berinjela', 'cherry-tomato': 'Tomate cereja', oregano: 'Orégano', coriander: 'Coentro', chili: 'Dedo-de-moça', 'goat-pepper': 'Pimenta-de-cheiro' };
 /** The stitched pictures of `foods.webp`, seven to a row. */
-const PICTURED: readonly (Food | Good | 'coins' | 'shoes' | GardenPlant | 'cumari')[] = ['corn', 'beans', 'peanut', 'cane', 'pumpkin', 'cassava', 'greens', 'chayote', 'mango', 'orange', 'banana', 'milk', 'eggs', 'flour', 'sausage', 'jerky', 'cheese', 'sweets', 'coffee', 'meat', 'coins', 'salt', 'leather', 'shoes', 'iron', 'cloth', 'lamp', 'lettuce', 'kale', 'carrot', 'tomato', 'eggplant', 'cherry-tomato', 'oregano', 'coriander', 'butter', 'guava', 'fig', 'pepper', 'cocada', 'preserves', 'coconut', 'chili', 'goat-pepper', 'cumari', 'pamonha', 'bread', 'cake', 'pie', 'rice', 'white-rice', 'rice-pudding'];
+const PICTURED: readonly (Food | Good | 'coins' | 'shoes' | GardenPlant | 'cumari' | 'diamond')[] = ['corn', 'beans', 'peanut', 'cane', 'pumpkin', 'cassava', 'greens', 'chayote', 'mango', 'orange', 'banana', 'milk', 'eggs', 'flour', 'sausage', 'jerky', 'cheese', 'sweets', 'coffee', 'meat', 'coins', 'salt', 'leather', 'shoes', 'iron', 'cloth', 'lamp', 'lettuce', 'kale', 'carrot', 'tomato', 'eggplant', 'cherry-tomato', 'oregano', 'coriander', 'butter', 'guava', 'fig', 'pepper', 'cocada', 'preserves', 'coconut', 'chili', 'goat-pepper', 'cumari', 'pamonha', 'bread', 'cake', 'pie', 'rice', 'white-rice', 'rice-pudding', 'diamond', 'fish'];
 function pictureOf(thing: (typeof PICTURED)[number]): HTMLElement {
   const picture = Object.assign(document.createElement('i'), { className: 'th' });
   const at = PICTURED.indexOf(thing);
@@ -30,7 +31,7 @@ function keptThing(thing: (typeof PICTURED)[number], name: string, amount: strin
   tile.append(pictureOf(thing), Object.assign(document.createElement('dt'), { textContent: name }), Object.assign(document.createElement('dd'), { textContent: amount }));
   return tile;
 }
-const FIRSTS: Record<MadeFood, string> = { flour: 'A primeira farinha do monjolo', sausage: 'A primeira linguiça no fumeiro', jerky: 'A primeira carne de sol', cheese: 'O primeiro queijo', sweets: 'O primeiro tacho de doce', coffee: 'O primeiro café torrado aqui', meat: 'Carne fresca no balcão do açougue', butter: 'A primeira manteiga batida em casa', cocada: 'A primeira cocada', preserves: 'A primeira conserva', pamonha: 'A primeira pamonha saiu do tacho', bread: 'O primeiro pão saiu do forno', cake: 'O primeiro bolo de fubá', pie: 'A primeira torta de fruta', 'white-rice': 'O primeiro arroz sem casca, pronto para a panela', 'rice-pudding': 'O primeiro arroz-doce, com canela, para a festa' };
+const FIRSTS: Record<MadeFood, string> = { flour: 'A primeira farinha do monjolo', sausage: 'A primeira linguiça no fumeiro', jerky: 'A primeira carne de sol', cheese: 'O primeiro queijo', sweets: 'O primeiro tacho de doce', coffee: 'O primeiro café torrado aqui', meat: 'Carne fresca no balcão do açougue', butter: 'A primeira manteiga batida em casa', cocada: 'A primeira cocada', preserves: 'A primeira conserva', pamonha: 'A primeira pamonha saiu do tacho', bread: 'O primeiro pão saiu do forno', cake: 'O primeiro bolo de fubá', pie: 'A primeira torta de fruta', 'white-rice': 'O primeiro arroz sem casca, pronto para a panela', 'rice-pudding': 'O primeiro arroz-doce, com canela, para a festa', fish: 'O primeiro lambari frito, pescado no rio' };
 /** What is inside a jar on the shelf. */
 const JARS: Record<Jar, string> = { pumpkin: 'doce de abóbora', fig: 'doce de figo', guava: 'goiabada', orange: 'doce de laranja', banana: 'bananada', mango: 'doce de manga', peanut: 'pé de moleque', cane: 'melado', pepper: 'pimenta curtida', chayote: 'chuchu em conserva', greens: 'legumes em conserva' };
 export const TURNS: Record<Turn, string> = { corn: 'Milho', beans: 'Feijão', peanut: 'Amendoim', cane: 'Cana roxa', pumpkin: 'Abóbora', cassava: 'Mandioca', rice: 'Arroz', rest: 'Descanso' };
@@ -38,6 +39,10 @@ const WISHES: Partial<Record<WishId, string>> = {
   garden: 'Uma horta perto de casa', coop: 'Galinhas no terreiro', field: 'Uma roça para plantar', porch: 'Uma varanda para o fim da tarde', paiol: 'Um paiol para guardar o milho', bonfire: 'Uma fogueira para São João',
   'shady-bench': 'Um banco na sombra da mangueira', 'mango-tree': 'Um pé de manga', 'orange-tree': 'Um pé de laranja', banana: 'Umas bananeiras', pigsty: 'Um chiqueiro', pasture: 'Um pasto com vaca', dovecote: 'Um pombal', shed: 'Um rancho para as ferramentas',
   well: 'Um poço', oven: 'Um forno de barro', clothesline: 'Um varal', flowers: 'Flores no terreiro', chapel: 'Uma capelinha', church: 'Uma igreja no largo', smokehouse: 'Um defumador para a linguiça', 'jerky-rack': 'Um varal de carne de sol', monjolo: 'Um monjolo para a farinha', 'sweet-kitchen': 'Uma casa do tacho', dairy: 'Uma queijaria', 'coffee-yard': 'Um terreiro de café', bakery: 'Uma padaria', carpentry: 'Uma carpintaria', pottery: 'Uma olaria', store: 'Uma venda no largo', smithy: 'Uma ferraria', butchery: 'Um açougue', tannery: 'Um curtume', 'shoe-shop': 'Uma sapataria', room: 'Um quarto a mais', 'outdoor-kitchen': 'Uma cozinha maior', 'tile-roof': 'Telha no lugar da palha', 'full-paiol': 'Ver o paiol cheio', 'plentiful-table': 'Uma mesa farta',
+  school: 'Uma escola para as crianças', playground: 'Um parquinho para as crianças', haberdashery: 'Uma loja de panos e aviamentos', 'notice-board': 'Um quadro de avisos no largo', 'street-lamp': 'Um lampião na porta', 'square-bench': 'Um banco na frente de casa', planter: 'Uma floreira', 'hand-pump': 'Uma bomba de água',
+  'milk-cart': 'Uma carrocinha de leite', buggy: 'Uma charrete', 'hitching-post': 'Um lugar para amarrar os cavalos', privy: 'Uma casinha no fundo', cart: 'Um carro de boi', woodpile: 'Uma pilha de lenha', kiln: 'Um forno de queimar barro', trough: 'Um cocho para a criação', 'salt-lick': 'Um cocho de sal', barrels: 'Uns barris',
+  'herb-bed': 'Um canteiro de ervas', guava: 'Um pé de goiaba', 'jar-table': 'Uma mesa para os potes de doce', grindstone: 'Uma pedra de amolar', 'tool-rack': 'Um lugar para as ferramentas', wheelbarrow: 'Um carrinho de mão', 'chopping-block': 'Um cepo', 'wash-trough': 'Um tanque', 'rain-barrel': 'Um barril para a água da chuva',
+  'coffee-row': 'Uns pés de café', 'drying-mat': 'Uma esteira para secar ao sol', mortar: 'Um pilão', 'yard-table': 'Uma mesa no quintal', sacks: 'Uns sacos para guardar', 'bread-table': 'Uma mesa para o pão', roses: 'Umas roseiras', 'flower-tins': 'Umas latinhas de flor', doghouse: 'Uma casinha de cachorro',
 };
 /** For the middle of a sentence. The saints keep their capitals. */
 export const inText = (words: string): string => words.charAt(0).toLowerCase() + words.slice(1);
@@ -106,6 +111,8 @@ export function newsOf(event: YearEvent): string | null {
     case 'paiol-full': return 'O paiol está cheio';
     case 'wish': return null;
     case 'granted': return `${event.family ? `A família ${event.family}` : 'A família'} gostou: ${inText(wishName(event.wish))}`;
+    // Said over the button to build.
+    case 'unlocked': return null;
     case 'feast': return { mass: MASS, folia: 'A folia de Reis chegou cantando', reis: 'Janta de Reis', 'sao-joao': 'Noite de São João', quermesse: 'Quermesse no largo', wedding: null }[event.feast];
     case 'portrait': return null;
     case 'trader': return 'O tropeiro chegou ao largo';
@@ -127,6 +134,9 @@ export function newsOf(event: YearEvent): string | null {
     case 'raised': return PARTS[event.part][2];
     case 'church-day': return 'Mutirão na igreja';
     case 'pamonhada': return 'Pamonhada: os vizinhos se juntaram para descascar e ralar milho verde';
+    case 'diamond': return `${event.person.name ?? 'Uma criança'}, da família ${event.family}, achou um diamante no rio`;
+    // The quilt tells it by itself.
+    case 'patch': return null;
     case 'mutirao': return 'Mutirão: os vizinhos vieram ajudar na colheita';
   }
 }
@@ -177,6 +187,9 @@ export interface CalendarActions {
   /** Closes a deal with the muleteer or in the store. */
   trade(barter: Barter): void;
   lookAtSeller(seller: Seller): void;
+  /** Shows where the diamond was found, and does with it what the village decided. */
+  lookAtStream(): void;
+  settleGem(choice: GemChoice): void;
   /** Chooses the patron saint. */
   christen(patron: Patron): void;
   lookAtChurch(): void;
@@ -221,12 +234,13 @@ export function createCalendar(root: HTMLElement, panels: Panels, actions: Calen
       <div class="hours" aria-hidden="true"><i id="hour"></i></div>
       <div class="sp" role="group" aria-label="Tempo">${SPEEDS.map((s) => `<button data-speed="${s}" aria-label="${SPEED_NAMES[s][1]}" title="${SPEED_NAMES[s][1]}">${SPEED_NAMES[s][0]}</button>`).join('')}</div>`)}
     ${panel('news', 'k-ped', 'Notícias', `
-      ${row('guests', '', '')}${row('trader', 'O tropeiro chegou', 'Fica no largo até o fim da tarde')}${row('store', 'A venda está aberta', 'Ver o que tem no balcão')}${row('church', '', '')}
+      ${row('gem', 'Acharam um diamante', 'Estava no cascalho do rio')}${row('guests', '', '')}${row('trader', 'O tropeiro chegou', 'Fica no largo até o fim da tarde')}${row('store', 'A venda está aberta', 'Ver o que tem no balcão')}${row('church', '', '')}
       <ul id="told"></ul>`, ' id="news-title"')}
     ${panel('woods', 'k-des wide', 'Clareiras na mata', `<div class="map" role="img" aria-label="Mapa costurado da vila e das clareiras">${CLEARINGS.map((c) => `<i class="open ${c.id}" data-open="${c.id}" hidden></i>`).join('')}${[...CLEARINGS.map((c) => c.id), 'largo'].map((id) => `<button class="pk ${id}" data-ground="${id}" aria-pressed="false"></button>`).join('')}</div>
       <div class="lin tall"><span><b id="ground-name"></b><br><span id="ground-text"></span></span><button class="pi" id="ground-go"></button></div>`)}
-    ${panel('wishes', 'k-ped', 'A família queria', '<ul id="wishes"></ul>')}
+    ${panel('wishes', 'k-ped', 'A família queria', '<ul id="wishes"></ul><div id="almost-box"><h3>Quase liberando</h3><div id="almost"></div></div>')}
     ${panel('stock', 'k-des', 'Despensa', '<dl class="kept" id="stock-list"></dl><div id="garden-box"><h3>Da horta e do mato</h3><dl class="kept" id="picked"></dl></div><p class="soft" id="stock-unit"></p><div id="kept-box"><h3>No baú da vila</h3><dl class="kept" id="kept"></dl></div><div id="crafts-box"><h3>Quem está produzindo</h3><dl id="crafts"></dl></div>')}
+    ${panel('gem', 'k-ped', 'O diamante', '<p>Pequeno e claro como água. O que a vila faz com ele?</p><div id="gem-list"></div>')}
     ${panel('village', 'k-viz', 'Vizinhos', '<div id="village-list"></div><div id="offers"></div>')}
     ${panel('plan', 'k-des', 'O que plantar', `<p id="plan-now"></p>
       ${[0, 1, 2].map((i) => `<p class="year"><b>${i + 1}º ano</b> <span data-this="${i}">este ano</span></p><div class="crops" data-turn="${i}">${Object.entries(TURNS).map(([id, name], k) => `<button class="pl" data-crop="${id}" aria-pressed="false"><i style="--at:${k}"></i>${name}</button>`).join('')}</div>`).join('')}
@@ -469,6 +483,24 @@ export function createCalendar(root: HTMLElement, panels: Panels, actions: Calen
     }
     return at;
   };
+  get('gem-go').addEventListener('click', () => { panels.open('gem'); actions.lookAtStream(); });
+  let gemmed = '';
+  /** Keep it, sell it or give it to the saint. */
+  const showGem = (year: Year, farm: Farm): void => {
+    const { kept, fresh } = year.gems;
+    get('gem').hidden = !fresh;
+    if (!kept) panels.close('gem');
+    const saint = hasSaint(year, farm);
+    const key = `${kept} ${fresh} ${saint} ${year.church.founded}`;
+    if (key === gemmed) return;
+    gemmed = key;
+    const does = (choice: GemChoice) => (): void => { panels.close(); actions.settleGem(choice); };
+    get('gem-list').replaceChildren(
+      ...(fresh ? [line('Guardar no baú', 'Fica na despensa, e dá para mudar de ideia', ['Guardar', does('keep')])] : []),
+      line('Vender', `Um comprador de pedras paga ${coinsOf(DIAMOND.coins)}`, ['Vender', does('sell')]),
+      ...(saint ? [line('Dar ao santo', year.church.founded ? 'Fica no altar, e a obra da igreja anda' : 'Fica no altar', ['Dar', does('give')])] : []),
+    );
+  };
   get('guests-go').addEventListener('click', () => {
     if (now?.families.some((f) => !f.house)) { panels.close(); actions.placeHouse(); } else panels.open('village');
   });
@@ -479,14 +511,15 @@ export function createCalendar(root: HTMLElement, panels: Panels, actions: Calen
     if (key === asked) return;
     asked = key;
     get('guests').hidden = !waiting && !year.offers.length;
+    const likes = (trade: (typeof year.families)[number]['trade']): string => (suitsTown(trade) ? 'Combina com o largo.' : 'Combina com a roça.');
     const where = opened.length ? 'No largo, perto de vocês ou numa clareira' : 'No largo ou perto de vocês';
     put('guests-title', waiting ? (waiting.couple ? `${coupleOf(waiting.couple)} se casaram` : `A família ${waiting.name} está a caminho`) : year.offers.length > 1 ? 'Duas famílias querem vir' : 'Mais uma família quer vir');
     put('guests-text', waiting ? (waiting.couple ? 'Escolha o lugar da casa nova' : 'Escolha o lugar da casa') : 'Querem morar na vila');
     put('guests-go', waiting ? 'Escolher' : 'Ver');
     const names = year.offers.flatMap((name) => NEWCOMERS.filter((n) => n.name === name));
     get('offers').replaceChildren(...(waiting
-      ? [make('h3', waiting.couple ? 'Recém-casados' : 'A caminho'), line(`Família ${waiting.name}`, where, ['Escolher o lugar', () => { panels.close(); actions.placeHouse(); }])]
-      : names.length ? [make('h3', names.length > 1 ? 'Quem vem morar aqui?' : 'Mais uma família quer vir'), ...names.map((n) => line(`Família ${n.name}`, `${aboutOf(n) ?? ''} ${tradeOf(n)}: ${TRADE_NAMES[n.trade][1].toLowerCase()}.`, ['Chamar', () => { panels.close(); actions.welcome(n.name); }]))] : []));
+      ? [make('h3', waiting.couple ? 'Recém-casados' : 'A caminho'), line(`Família ${waiting.name}`, waiting.couple ? where : `${where}. ${likes(waiting.trade)}`, ['Escolher o lugar', () => { panels.close(); actions.placeHouse(); }])]
+      : names.length ? [make('h3', names.length > 1 ? 'Quem vem morar aqui?' : 'Mais uma família quer vir'), ...names.map((n) => line(`Família ${n.name}`, `${aboutOf(n) ?? ''} ${tradeOf(n)}: ${TRADE_NAMES[n.trade][1].toLowerCase()}. ${likes(n.trade)}`, ['Chamar', () => { panels.close(); actions.welcome(n.name); }]))] : []));
   };
   let latest = '';
   /** What the pill said before the bells: mass is news only while it lasts. */
@@ -495,7 +528,7 @@ export function createCalendar(root: HTMLElement, panels: Panels, actions: Calen
   let toldIn = -1;
   /** The pill says the last news; without any, what waits for the player. */
   const showPill = (): void => {
-    const waiting = ['guests', 'trader', 'church'].filter((id) => !get(id).hidden);
+    const waiting = ['gem', 'guests', 'trader', 'church'].filter((id) => !get(id).hidden);
     const text = latest || (waiting.length ? get(`${waiting[0]}-title`).textContent! : '');
     put('news', text);
     get('news-pill').hidden = !text;
@@ -542,6 +575,7 @@ export function createCalendar(root: HTMLElement, panels: Panels, actions: Calen
       now = year;
       lands = farm;
       if (beforeMass !== null && year.feast !== 'mass') { latest = beforeMass; beforeMass = null; }
+      showGem(year, farm);
       showGuests(year);
       showWoods(year);
       showDeals(year);
@@ -550,7 +584,7 @@ export function createCalendar(root: HTMLElement, panels: Panels, actions: Calen
       const date = dateOf(year);
       showHoop(year, state);
       get('hour').style.left = `${(date.through * 100).toFixed(1)}%`;
-      const key = JSON.stringify([year.months, year.days, state, field, year.wishes, year.families, year.goods, year.shoes, farm.pieces.length, field && year.fields[field], garden, garden && year.beds[garden]]);
+      const key = JSON.stringify([year.months, year.days, state, field, year.wishes, year.families, year.goods, year.gems.kept, year.shoes, farm.pieces.length, field && year.fields[field], garden, garden && year.beds[garden]]);
       if (key === drawn) return;
       drawn = key;
       put('month', MONTHS[date.month]);
@@ -567,6 +601,9 @@ export function createCalendar(root: HTMLElement, panels: Panels, actions: Calen
       const starting = settled.filter((f) => !f.couple && f.wishes.includes(TRADES[f.trade] as WishId));
       const wanted = [...year.wishes.slice(0, starting.length ? 3 : 4).map(wishName), ...starting.slice(0, 2).map((f) => `${wishName(f.wishes[0]!)} para os ${f.name}`)];
       get('wishes').replaceChildren(...(wanted.length ? wanted : [nextIdea(year, farm)]).map((text) => make('li', text, 'li')));
+      const almost = almostOpen(year, farm, 3);
+      get('almost-box').hidden = !almost.length;
+      get('almost').replaceChildren(...almost.map(({ type, line: text }) => line(NAMES[type], text)));
       get('village-list').replaceChildren(...(settled.length ? settled.map((f) => line(f.name, `${f.couple ? tradeOf(f) : TRADE_NAMES[f.trade][0]}${STANDINGS[f.standing]}${isShod(year, f.name) ? ', calçados' : ''}${f.wishes.length ? `. Queria ${inText(wishName(f.wishes[0]!))}` : ''}`)) : [make('p', 'Ainda não há vizinhos. Com três meses de mesa boa, alguém pede para vir.')]));
       // Greens and peppers show one by one. Only what was kept before they were told apart is still together.
       const picked = pickedStock(year);
@@ -585,7 +622,12 @@ export function createCalendar(root: HTMLElement, panels: Panels, actions: Calen
       get('picked').replaceChildren(...fresh.map((plant) => keptThing(plant, plant === 'cumari' ? 'Cumari' : GREENS[plant], amountText(picked[plant]))));
       const { coins, salt, leather, coconut } = year.goods;
       const { pairs } = year.shoes;
+      const gem = keptThing('diamond', year.gems.kept < 2 ? 'diamante' : 'diamantes', String(year.gems.kept));
+      const open = Object.assign(document.createElement('button'), { className: 'pi lt', textContent: 'Ver' });
+      open.addEventListener('click', () => { open.blur(); panels.open('gem'); });
+      gem.append(open);
       const inBox = [
+        ...(year.gems.kept ? [gem] : []),
         ...(coins ? [keptThing('coins', coins === 1 ? 'moeda' : 'moedas', String(coins))] : []),
         ...(salt ? [keptThing('salt', `${salt === 1 ? 'mês' : 'meses'} de sal`, String(salt))] : []),
         ...(coconut >= 1 ? [keptThing('coconut', coconut < 2 ? 'coco' : 'cocos', String(Math.floor(coconut)))] : []),
@@ -593,7 +635,7 @@ export function createCalendar(root: HTMLElement, panels: Panels, actions: Calen
         ...(pairs >= 1 ? [keptThing('shoes', `${pairs < 2 ? 'par' : 'pares'} de sapatos`, String(Math.floor(pairs)))] : []),
       ];
       get('kept-box').hidden = !inBox.length;
-      put('stock-unit', stock.length || fresh.length ? `${eaten.includes('white-rice') && eaten.includes('beans') ? 'Tem arroz com feijão na mesa. ' : ''}Em porções. “Na mesa” é o que vai fresco para a panela.` : 'Ainda vazia. A primeira comida vem da horta e da roça.');
+      put('stock-unit', stock.length || fresh.length ? `${eaten.includes('white-rice') && eaten.includes('beans') ? 'Tem arroz com feijão na mesa. ' : ''}${isLent(year) ? 'É Quaresma, e tem peixe todo dia. ' : ''}Em porções. “Na mesa” é o que vai fresco para a panela.` : 'Ainda vazia. A primeira comida vem da horta e da roça.');
       get('kept').replaceChildren(...inBox);
       const crafts = [...new Set(farm.pieces.map((p) => p.type))].filter((type) => type in CRAFTS || type === 'tannery' || type === 'shoe-shop');
       get('crafts-box').hidden = !crafts.length;
@@ -620,7 +662,7 @@ export function createCalendar(root: HTMLElement, panels: Panels, actions: Calen
         const reaps = turn !== 'rest' && CROPS[turn].harvest.includes(m);
         at.className = `${plants ? 'p' : ''}${reaps ? 'c' : ''}${m === date.month ? ' now' : ''}`.trim();
       }
-      put('plan-hint', turn === 'rest' ? 'O descanso devolve a força da terra.' : `${TURNS[turn]}: planta em ${list(CROPS[turn].plant)}. ${CROPS[turn].soil > 0 ? 'Ajuda a terra a se recuperar.' : 'Repetir todo ano cansa a terra.'}`);
+      put('plan-hint', land.wet && turn === 'rice' ? `Terra de brejo: aqui o arroz rende mais e pode repetir todo ano. Planta em ${list(CROPS.rice.plant)}.` : turn === 'rest' ? 'O descanso devolve a força da terra.' : `${TURNS[turn]}: planta em ${list(CROPS[turn].plant)}. ${CROPS[turn].soil > 0 ? 'Ajuda a terra a se recuperar.' : 'Repetir todo ano cansa a terra.'}${land.wet && turn !== 'rice' ? ' Esta terra de brejo é boa para arroz.' : ''}`);
     },
     showStore: () => { if (now?.store) showTrade('store'); },
     showChurch: () => panels.open('works'),

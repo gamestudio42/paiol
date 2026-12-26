@@ -107,6 +107,8 @@ export function takeOut(lots: LotDraft[], food: Food, amount: number): void {
 
 /** Goes into the pot, but nobody makes a meal of it. */
 const SPICES: readonly Food[] = ['pepper'];
+/** Goes beside what fills the plate, and is served apart. */
+const ASIDE: readonly Food[] = ['fish'];
 /** Not food yet. */
 const IN_HUSK: readonly Food[] = ['rice'];
 
@@ -115,7 +117,7 @@ export function eat(lots: LotDraft[], wanted: number): { eaten: number; kinds: F
   const kinds = new Set<Food>();
   let left = wanted;
   for (;;) {
-    const foods = [...new Set(lots.map((lot) => lot.food))].filter((food) => !SPICES.includes(food) && !IN_HUSK.includes(food));
+    const foods = [...new Set(lots.map((lot) => lot.food))].filter((food) => !SPICES.includes(food) && !IN_HUSK.includes(food) && !ASIDE.includes(food));
     if (left <= CRUMB || !foods.length) break;
     const share = left / foods.length;
     for (const food of foods) {

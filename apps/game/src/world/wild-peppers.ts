@@ -7,6 +7,7 @@ import { createRng } from '../core/random';
 import { pepperBush } from './garden-plants';
 import { bare, height, LARGO, woodsEdge } from './land';
 import { Plant } from './plants';
+import { streamAway } from './stream';
 import { outlineDistance } from './wear';
 import { plantMaterial } from './wind';
 
@@ -22,13 +23,14 @@ function bushes(): Bush[] {
   const R = createRng(604);
   const out: Bush[] = [];
   for (let tries = 0; out.length < COUNT && tries < 6000; tries++) {
-    const [x, z] = [(R() - 0.5) * 92, R() * 118 - 40];
+    const [x, z] = [(R() - 0.5) * 92, R() * 160 - 40];
     const edge = woodsEdge(x, z);
     const inLargo = Math.abs(x - LARGO.x) < LARGO.width / 2 - 3 && Math.abs(z - LARGO.z) < LARGO.depth / 2 - 3;
     if (edge > -0.7 || edge < -8 || inLargo || bare(x, z) > 0 || out.some((b) => Math.hypot(b.x - x, b.z - z) < APART)) continue;
     out.push({ x, z, turn: R() * 6.28, size: 1.35 + R() * 0.5 });
   }
-  return out;
+  // The ones that would stand in the stream never grew. The others keep their places.
+  return out.filter((b) => streamAway(b.x, b.z) > 2.6);
 }
 
 /** Cumari: tiny round peppers, green, then orange, then red. */

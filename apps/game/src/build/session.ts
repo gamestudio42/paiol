@@ -2,13 +2,16 @@ import { createHistory, execute, poseOf, redo, squareUp, undo } from '@paiol/sim
 import type { Command, History, Problem, World } from '@paiol/sim';
 import type { Year } from '@paiol/ano';
 import { forget, read, write } from '../core/keep';
-import { loadYear, yearFrom, newYear, yearOn } from '../year/almanac';
+import { loadYear, YEAR, yearFrom, newYear, yearOn } from '../year/almanac';
 import { clearingsOf, groundOf } from '../world/clearings';
 import { LARGO, YARD } from '../world/land';
+import { MOVES_OLD_VILLAGES, moveVillage } from './moving';
 import { emptySite, withCommons } from './sites';
 
 /** The game that goes on by itself. Its year is kept by the almanac. */
 const NOW = 'paiol.property.1';
+/** The last game that these rules could not open, untouched. */
+const OUTGROWN = 'paiol.outgrown.1';
 /** Places that already got what the largo starts with, so what the player removes stays removed. */
 const COMMONS = 'paiol.commons.1';
 
@@ -38,10 +41,17 @@ export class Session {
   year: Year;
   /** Whole games set aside by a new one, so that can be undone too. */
   private readonly shelf: { history: History; year: Year }[] = [];
+  /** A game was here, and these rules could not open it. */
+  readonly outgrown: boolean;
   onChange: (world: World, how: 'step' | 'swap') => void = () => {};
 
   constructor() {
-    let kept = check(read(NOW));
+    if (MOVES_OLD_VILLAGES) restoreOutgrown();
+    const found = read(NOW);
+    let kept = check(found);
+    // A game that no longer opens is set aside as it was, before the new one takes its place.
+    this.outgrown = !!found && !kept;
+    if (this.outgrown && read(OUTGROWN) === null) write(OUTGROWN, { world: found, year: read(YEAR) });
     const given = (read(COMMONS) as string[] | null) ?? [];
     if (!given.includes('mine')) {
       const world = kept;
@@ -139,6 +149,15 @@ export class Session {
   }
 }
 
+/** The game that an earlier version set aside goes among the saves, moved, where there is a free place. */
+function restoreOutgrown(): void {
+  const aside = read(OUTGROWN) as { world?: unknown; year?: unknown } | null;
+  const world = check(aside?.world);
+  const slot = SLOTS.find((s) => read(keyOf(s)) === null);
+  if (!world || !slot) return;
+  if (write(keyOf(slot), { world, year: yearFrom(aside!.year, world) ?? yearOn(world), at: Date.now() } satisfies Saved)) forget(OUTGROWN);
+}
+
 const freshSite = (): World => withCommons(emptySite());
 
 function open(slot: Slot): Saved | null {
@@ -152,12 +171,18 @@ function check(kept: unknown): World | null {
   try {
     const world = kept as World | null | undefined;
     if (!world || world.width !== YARD.width || world.depth !== YARD.depth) return null;
+    // The largo moved to make room for the stream: a place from before that would have it under water.
+    // Since then it only grew, away from the water, and what was in it stays where it is.
+    const largo = world.more?.[0];
+    if (!largo || largo.z - largo.depth / 2 !== LARGO.z - LARGO.depth / 2) {
+      const moved = MOVES_OLD_VILLAGES && largo ? moveVillage(world) : null;
+      return moved && check(moved);
+    }
     const ids = Object.keys(world.pieces);
     // Throws when a piece leans on something that is not there.
     for (const id of ids) if (!Number.isFinite(poseOf(world, id).x)) return null;
     // Plots drawn askew used to have their rows across. The ground they take is the same.
     const pieces = Object.fromEntries(ids.map((id) => [id, squareUp(world.pieces[id]!)]));
-    // Places from before the largo gain it.
     return ids.length && Number.isInteger(world.nextId) ? { ...world, pieces, more: [LARGO, ...clearingsOf(world).map(groundOf)] } : null;
   } catch {
     return null;

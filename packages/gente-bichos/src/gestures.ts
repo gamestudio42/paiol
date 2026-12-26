@@ -1,3 +1,5 @@
+import { fishingGestures } from './fishing';
+import type { FishingGesture } from './fishing';
 import { pamonhaGestures } from './pamonhada';
 import type { PamonhaGesture } from './pamonhada';
 import { riceGestures } from './rice';
@@ -11,8 +13,8 @@ export type Chore = 'feed' | 'hoe' | 'sit' | 'swing' | 'reach' | 'rest' | 'walk'
 /** What people do at the feasts, by the names of `pecas-festa`. */
 export type FeastGesture = 'stand' | 'play' | 'squeeze' | 'beat' | 'shake' | 'flag' | 'call' | 'clap' | 'sing' | 'bless' | 'serve' | 'candle' | 'carry' | 'caper';
 /** New ones, for the scenes to come. */
-export type ExtraGesture = 'sweep' | 'sift' | 'reap' | 'sew' | 'drink' | 'kneel' | 'wave' | 'talk' | 'squat' | 'gather' | 'milk';
-export type Gesture = Chore | FeastGesture | ExtraGesture | PamonhaGesture | RiceGesture;
+export type ExtraGesture = 'sweep' | 'sift' | 'reap' | 'sew' | 'drink' | 'kneel' | 'wave' | 'talk' | 'squat' | 'gather' | 'milk' | 'wash';
+export type Gesture = Chore | FeastGesture | ExtraGesture | PamonhaGesture | RiceGesture | FishingGesture;
 
 export interface Moment {
   readonly t: number;
@@ -267,10 +269,23 @@ export const GESTURES: Readonly<Record<Gesture, (s: Stance, m: Moment) => void>>
     s.near(-1, 0.08, 0.02 + sin(m.t * 2) * 0.03, 0.42, 0.6).near(1, 0.1, 0.02 - sin(m.t * 2) * 0.03, 0.42, 0.6).inHand(-1, 0.4);
   },
 
+  wash: (s, m) => {
+    // On the knees behind the stone: rubs away from the body and back, and now and then wrings the cloth.
+    const beat = m.t * 1.35;
+    const wring = through((m.t * 0.09) % 1, [0, 0], [0.7, 0], [0.76, 1], [0.94, 1], [1, 0]);
+    const rub = sin(beat * PI) * (1 - wring);
+    s.stand().sink(0.4 * s.low, 0.02).step(-1, 0.12, -0.33 * s.low, 0.03, 1.35).step(1, 0.12, -0.33 * s.low, 0.03, 1.35);
+    s.lean([0.2 - wring * 0.12], [0.36 + rub * 0.12 - wring * 0.24, 0, 0], [0.12 + wring * 0.1, sin(m.t * 0.37) * 0.16, 0]);
+    s.holdNear(0, -0.02 + wring * 0.18, 0.4 + rub * 0.09 - wring * 0.06, 0.25);
+    for (const side of [-1, 1] as const) s.near(side, 0.07 + wring * 0.05, 0.01 + wring * (0.18 + side * sin(m.t * 5) * 0.03), 0.38 + rub * 0.09 - wring * 0.05, 0.7);
+  },
+
   // Green corn.
   ...pamonhaGestures({ seated, idle, stir: (s, m) => GESTURES.reach(s, m) }),
 
   ...riceGestures,
+
+  ...fishingGestures({ seated }),
 
   // Rest and talk.
   sit: (s, m) => {

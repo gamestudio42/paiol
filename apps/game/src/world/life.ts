@@ -14,13 +14,15 @@ import { behind, beside, chimneys, choppingSpot, dutiesOf, isSame, postsOf, wayI
 import type { Chore, Errand as Reason, Post, Who } from './household';
 import { figureOf } from './kin';
 import type { Figure } from './kin';
-import { height } from './land';
+import { ENTRANCE, height } from './land';
 import { isFeastPiece } from '../year/stores';
 import { DARK_WOOD, WOOD } from './palette';
+import { dryWay } from './stream';
 import { haltOf } from './troop';
 import type { Halt } from './troop';
 import { RiceYard } from './rice';
 import { WalkMap } from './walk';
+import { atTheStream, onTheBank } from './washing';
 import { COFFEE_SEATS, grownBy, STORE_FRONT, WORKSHOPS } from './workshops';
 
 /** Metres per second, and a different moment for each one. */
@@ -207,7 +209,7 @@ class Villager {
       this.way = [...a.slice(Math.max(0, shared - 1)).reverse(), ...b.slice(shared), post.at];
       return;
     }
-    this.way = [...out, ...(walk.path(start, post.access) ?? [post.access]), ...(post.inside ?? []), post.inside ? post.at : { x: post.at.x, z: post.at.z }];
+    this.way = [...out, ...(walk.path(start, post.access) ?? dryWay(start, post.access)), ...(post.inside ?? []), post.inside ? post.at : { x: post.at.x, z: post.at.z }];
   }
 
   update(t: number, dt: number, walk: WalkMap, haste: number): void {
@@ -250,9 +252,9 @@ class Villager {
     person.root.position.set(this.x, this.y, this.z);
     person.root.rotation.set(lying ? -Math.PI / 2 : ride?.tilt ?? 0, this.turn, 0, 'YXZ');
     if (lying) person.root.position.set(this.x + Math.sin(this.turn) * 0.72, this.y + 0.58, this.z + Math.cos(this.turn) * 0.72);
-    // The mug is already on the table.
+    // The mug is already on the table, clothes to wash go in a bundle, and the line of a rod is wound up.
     const tool = post.tool ?? (this.cane && (!there || STANDING.includes(post.chore)) ? 'cane' : null);
-    person.hold(tool === 'mug' && !there ? null : tool);
+    person.hold(tool === 'mug' && !there ? null : tool === 'washing' && !there ? 'bundle' : (tool === 'rod' || tool === 'small-rod') && !there ? 'bamboo' : tool);
     // Feet keep up with the ground, but never run like in an old film.
     person.pose(there ? ride?.gesture ?? post.chore : 'walk', ride?.t ?? t + this.offset, { pace: Math.min(3.2, ride?.pace ?? this.pace * haste * this.hurry) });
     if (there && (this.stay -= dt * haste) <= 0) this.go(this.next(), walk);
@@ -384,8 +386,6 @@ function visitsOf(homes: readonly Household[], crews: readonly Crew[], year: Yea
   return calls;
 }
 
-/** Where the road comes into the largo: new families walk in from there. */
-const ARRIVAL: Point = { x: 24, z: 43.3 };
 
 /** One family on the ground: who they are, what they look after and what there is to do with it. */
 interface Crew {
@@ -423,6 +423,8 @@ export interface Life {
   /** What each one of a family is up to; the first family has no name here. */
   doings(name: string): readonly Doing[];
   group: THREE.Group;
+  /** Someone is washing clothes at the stream. */
+  readonly washing: boolean;
   /** The house has no roof now, so no smoke comes out of it. */
   open: boolean;
   /** Tells everyone what the place is like now. */
@@ -558,7 +560,7 @@ export function createLife(): Life {
       if (!known) {
         group.add(...crew.people.map((v) => v.group), crew.woodpile);
         // Who married comes on foot from the house where they grew up.
-        if (k) crew.people.forEach((v, i) => { const from = home.family.people[v.one]!.from; if (from?.one === undefined || !villagerOf(from.family, from.one)) v.appear({ x: ARRIVAL.x - (i % 2) * 0.9, z: ARRIVAL.z + i * 0.8 }); });
+        if (k) crew.people.forEach((v, i) => { const from = home.family.people[v.one]!.from; if (from?.one === undefined || !villagerOf(from.family, from.one)) v.appear({ x: ENTRANCE.x - (i % 2) * 0.9, z: ENTRANCE.z + i * 0.8 }); });
         crews.set(name, crew);
       }
       for (const villager of crew.people) villager.settle(posts, walk!, fresh, atOnceNext);
@@ -571,6 +573,7 @@ export function createLife(): Life {
 
   return {
     group,
+    get washing() { return [...crews.values()].some((crew) => crew.people.some((v) => v.arrived?.chore === 'wash')); },
     open: false,
     doings: (name) => crews.get(name)?.people.map((v) => v.now) ?? [],
     busy: () => [...crews].flatMap(([name, crew]) => crew.people.map((v) => `${name} ${v.doing}`.trim())),
@@ -628,7 +631,11 @@ export function createLife(): Life {
         const mine = care[i] ?? [];
         return [...mine, ...(visits[i]?.length ? visits[i] : outings[i] ?? []).filter((p) => !mine.some((c) => c.one === p.one))];
       });
-      const pounding = riceYard.follow(year, homes, [...crews.values()].map((c) => c.world), light === 'day' && !called.length && !year.feast, (i, one) => [...calls[i]!, ...(lessons[i] ?? [])].some((p) => p.one === one));
+      const free = light === 'day' && !called.length && !year.feast;
+      const isBusy = (i: number, one: number): boolean => [...calls[i]!, ...(lessons[i] ?? [])].some((p) => p.one === one);
+      atTheStream(year, homes, free, isBusy).forEach((posts, i) => { if (posts.length) calls[i] = [...calls[i]!, ...posts]; });
+      if (!called.length) onTheBank(year, homes, isBusy).forEach((posts, i) => { if (posts.length) calls[i] = [...calls[i]!, ...posts]; });
+      const pounding = riceYard.follow(year, homes, [...crews.values()].map((c) => c.world), free, isBusy);
       pounding.forEach((posts, i) => { if (posts.length) calls[i] = [...calls[i]!, ...posts]; });
       const before = new Map([...crews].flatMap(([name, crew]) => crew.people.map((v) => [`${name} ${v.one}`, v] as const)));
       const couple = year.wedding?.at === year.months && year.days >= WEDDING_DAY ? [year.wedding.bride, year.wedding.groom] : [];

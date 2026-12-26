@@ -5,6 +5,7 @@ import type { Voice } from '@paiol/musica';
 import { poseOf, toWorld } from '@paiol/sim';
 import type { PieceId, PlacedPiece, World } from '@paiol/sim';
 import { height } from './land';
+import { isWater } from './stream';
 import { outlineOf } from './looks';
 import type { Property } from './property';
 
@@ -74,7 +75,7 @@ export class Songbirds {
         const about = near ?? poseOf(world, places[Math.floor(Math.random() * places.length)]!.id);
         const [a, r] = [Math.random() * 6.28, near ? 0.5 + Math.random() * 1.4 : 4 + Math.random() * 3];
         const [x, z] = [about.x + Math.cos(a) * r, about.z + Math.sin(a) * r];
-        if (!places.some((p) => this.property.topOf(p.id, x, z) !== null)) return { perch: { x, y: height(x, z), z, onGround: true }, at: null };
+        if (!isWater(x, z) && !places.some((p) => this.property.topOf(p.id, x, z) !== null)) return { perch: { x, y: height(x, z), z, onGround: true }, at: null };
         continue;
       }
       const from = close.length ? close : places;

@@ -1,5 +1,5 @@
 import { nextMonth } from './calendar';
-import { CROPS, SOIL, WEEDS } from './numbers';
+import { CROPS, SOIL, STREAM, WEEDS } from './numbers';
 import type { Crop, Field, Month, Mutable, PieceId, Plan, Turn } from './types';
 
 export const DEFAULT_PLAN: Plan = ['corn', 'beans', 'cassava'];
@@ -12,14 +12,16 @@ export type FieldDraft = Mutable<Field>;
 export const clamp = (v: number, min = 0, max = 1): number => Math.min(max, Math.max(min, v));
 
 /** Each new field starts one crop ahead, so there is always corn somewhere for the paiol. */
-export function newField(id: PieceId, area: number, others = 0): Field {
+export function newField(id: PieceId, area: number, others = 0, wet = false): Field {
   const [a, b, c] = DEFAULT_PLAN;
   // The first three share the staples; the next ones bring what else a farm grows.
   const plans: readonly Plan[] = [DEFAULT_PLAN, [b, c, a], [c, a, b], ['rice', 'beans', 'rest'], ['cane', 'peanut', 'rest'], ['pumpkin', 'corn', 'beans'], ['peanut', 'cane', 'rest']];
   return {
     id,
     area,
-    plan: plans[others % plans.length]!,
+    // The low ground is for rice, once there is corn somewhere else.
+    plan: wet && others ? ['rice', 'rice', 'rice'] : plans[others % plans.length]!,
+    ...(wet ? { wet } : {}),
     turn: 0,
     stage: 'idle',
     done: 0,
@@ -73,11 +75,14 @@ function clear(field: FieldDraft): void {
   field.yield = 0;
 }
 
+/** Rice with its feet in the water, by the stream: it gives more and never tires the land. */
+export const isPaddy = (field: Pick<Field, 'wet' | 'crop'>): boolean => field.wet === true && field.crop === 'rice';
+
 /** Portions the field would give if it were harvested now. */
 export function yieldOf(field: Field): number {
   if (!field.crop) return 0;
   const soil = SOIL.floor + (1 - SOIL.floor) * field.soil;
-  const repeated = field.before === field.crop ? SOIL.repeated : 1;
+  const repeated = isPaddy(field) ? STREAM.rice : field.before === field.crop ? SOIL.repeated : 1;
   const weeds = 1 - WEEDS.cost * field.weeds;
   return field.area * field.sown * CROPS[field.crop].gives * soil * repeated * weeds * field.growth;
 }
@@ -160,7 +165,7 @@ function finish(field: FieldDraft): void {
       return grow(field);
     case 'waiting':
     case 'harvest': {
-      const change = CROPS[field.crop!].soil;
+      const change = isPaddy(field) ? 0 : CROPS[field.crop!].soil;
       // The same crop again brings nothing new to the soil.
       const gain = change > 0 && field.before === field.crop ? 0 : change;
       field.soil = clamp(field.soil + gain, SOIL.poorest);

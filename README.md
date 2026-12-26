@@ -24,7 +24,7 @@
   <a href="https://gamestudio42.github.io/paiol/"><img src="docs/screenshots/cover.jpg" alt="A farmstead seen from above: the house with a blue porch, the paiol under straw, the well, the mango tree and the family in the yard" width="800"></a>
 </p>
 
-> **Alpha 0.5.0.** The whole year, the village and the feasts are in. The balance is still being tested, and things may
+> **Alpha 0.6.0.** The whole year, the village and the feasts are in. The balance is still being tested, and things may
 > change or break.
 
 ## Manual
@@ -94,6 +94,16 @@ In late February, the neighbours make pamonha together.
 The church has its feast, with flags and the whole village.
 </td>
 </tr>
+<tr>
+<td align="center" width="50%" valign="top">
+<img src="docs/screenshots/river.jpg" alt="The village from above, with a river winding between the farmstead and the square, and small bridges over it" width="460"><br>
+A river winds through the land, with a bridge to the village.
+</td>
+<td align="center" width="50%" valign="top">
+<img src="docs/screenshots/fishing.jpg" alt="Grandparents and children fishing with bamboo rods on the bank, with small fish in the water" width="460"><br>
+Late in the day, grandparents and children fish together.
+</td>
+</tr>
 </table>
 
 ## Why Paiol
@@ -104,9 +114,11 @@ The church has its feast, with flags and the whole village.
   easel, embroidery and clay.
 - **A year with a rhythm.** Each month passes as one typical day, with rain, drought, mist, planting and harvest.
 - **Food with a story.** Flour from the monjolo, bread and cakes from the oven, cheese, sweets, coffee and sausage, each in its season.
+- **A living river.** Women wash clothes on the stones, small fish leap, and rice grows well on the low ground beside it.
 - **Company.** The dog barks and the cat naps in a new place every time. Kiskadees and finches sing around the yard, and marmosets or a pair of seriemas drop by.
 - **Neighbours with a trade.** Up to eleven families may come: carpenter, potter, blacksmith, shoemaker. Each one changes
   the village.
+- **A village that opens up.** New buildings unlock as the farmstead grows, and each deed becomes a patch in the village quilt.
 - **A village that lives.** A midwife for the births, weddings in the church, and a school with its library, ball field and
   playground. People grow older, and nobody dies.
 - **Feasts.** The Folia de Reis goes from door to door, Saint John has his bonfire, and the church has its quermesse.

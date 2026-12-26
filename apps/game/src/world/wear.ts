@@ -3,9 +3,9 @@ import type { Point } from '@paiol/sim';
 import { clamp, noise, smoothstep } from '../core/random';
 
 /** The stretch of ground that changes as the player builds: the yard, the largo and the clearings. */
-export const WEAR = { x: -2, z: 21, width: 148, depth: 88 } as const;
+export const WEAR = { x: -2, z: 45.5, width: 148, depth: 137 } as const;
 const COLS = 1064;
-const ROWS = 632;
+const ROWS = 984;
 
 const data = new Uint8Array(COLS * ROWS * 4);
 const texture = new THREE.DataTexture(data, COLS, ROWS);

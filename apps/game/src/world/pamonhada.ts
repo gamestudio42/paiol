@@ -8,7 +8,7 @@ import { createRng } from '../core/random';
 import { Builder } from './builder';
 import { rowsOf } from './crops';
 import type { Chore, Post, Who } from './household';
-import { height } from './land';
+import { ENTRANCE, height } from './land';
 import { kit, outlineOf } from './looks';
 import { CLAY, CLOTH, DARK_WOOD, OLD_WOOD, STONE, STRAW, WOOD } from './palette';
 import type { WalkMap } from './walk';
@@ -281,7 +281,7 @@ function buildLanterns(): THREE.Mesh[] {
 }
 
 /** Where the road comes into the largo. */
-const ENTRY: Point = { x: 24, z: 43.3 };
+const ENTRY: Point = ENTRANCE;
 const PACE = 1.5;
 
 /** Someone from the farms around, while few families live here. They come on foot and go home at night. */

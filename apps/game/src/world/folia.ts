@@ -6,7 +6,8 @@ import { DOOR_X, poseOf, sizeOf, toWorld } from '@paiol/sim';
 import type { PieceId, Point, World } from '@paiol/sim';
 import { clearingAt, clearingsOf } from './clearings';
 import type { Clearing } from './clearings';
-import { height, PLACE, woodsEdge } from './land';
+import { ENTRANCE, height, PLACE, woodsEdge } from './land';
+import { isDry } from './stream';
 import { kit } from './looks';
 import type { WalkMap } from './walk';
 
@@ -17,7 +18,7 @@ const PER_METRE = 1 / PACE;
 /** The shortest way to see them coming, when there is no time for all of it. */
 const COMING = 9;
 /** The road at the edge of the largo, and on into the woods. */
-const ROAD_IN: readonly Point[] = [{ x: 24, z: 43.3 }, { x: 31, z: 45 }];
+const ROAD_IN: readonly Point[] = [ENTRANCE, { x: 39, z: 50.2 }];
 /** How far off a trail they are out of sight, to the last one. */
 const OFF_TRAIL = 12;
 
@@ -46,7 +47,8 @@ function edgesOf(open: readonly Clearing[]): Edge[] {
       const [[ax, az], [bx, bz], [cx, cz]] = clearing.trail as unknown as [[number, number], [number, number], [number, number]];
       const long = Math.hypot(cx - ax, cz - az);
       const aside = [1, -1].map((s) => ({ x: bx - (s * OFF_TRAIL * (cz - az)) / long, z: bz + (s * OFF_TRAIL * (cx - ax)) / long }));
-      const deep = (p: Point): number => woodsEdge(p.x, p.z, open);
+      // On this side of the stream, and as deep in the woods as may be.
+      const deep = (p: Point): number => woodsEdge(p.x, p.z, open) - (isDry({ x: bx, z: bz }, p) ? 0 : 100);
       return { clearing, from: { x: bx, z: bz }, into: [deep(aside[0]!) > deep(aside[1]!) ? aside[0]! : aside[1]!] };
     }),
   ];

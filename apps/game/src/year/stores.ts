@@ -33,7 +33,7 @@ export interface Stores {
 export const AT_ITS_BEST: Stores = { fill: 0.68, old: 0, tree: 'fruit', blooms: false, curtains: false, lamp: false, treats: [], dishes: [], raised: 6, month: null, beds: null };
 /** What may stand on a window sill. */
 export type Treat = Jar | 'cheese' | 'butter';
-export type Dish = 'rice-and-beans' | 'rice-pudding';
+export type Dish = 'rice-and-beans' | 'rice-pudding' | 'fish';
 export type StoresOf = (id: PieceId, type: PieceType) => Stores;
 
 export const isNewLine = (type: string): type is NewLineType => Object.hasOwn(NEW_LINES, type);
@@ -66,7 +66,8 @@ export function storesOf(year: Year, farm: Farm): StoresOf {
   const month = monthOf(year.months);
   const festive = month === 12 || month === 1 || month === 6 || month === feastMonth(year, farm);
   const { 'white-rice': rice = 0, beans = 0, 'rice-pudding': pudding = 0 } = stockOf(year);
-  const dishes: Dish[] = [...(rice >= 0.5 && beans >= 0.5 ? ['rice-and-beans' as const] : []), ...(pudding >= 0.5 ? ['rice-pudding' as const] : [])];
+  // Fish goes straight from the river to the plate: it is there from the first day someone fried it this month.
+  const dishes: Dish[] = [...(rice >= 0.5 && beans >= 0.5 ? ['rice-and-beans' as const] : []), ...(pudding >= 0.5 ? ['rice-pudding' as const] : []), ...(year.meals.kinds.includes('fish') ? ['fish' as const] : [])];
   const homes = new Map(farm.pieces.map((p) => [p.id, p.home]));
   return (id, type) => {
     if (type === 'paiol') {

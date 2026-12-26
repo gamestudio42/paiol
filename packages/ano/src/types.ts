@@ -20,8 +20,12 @@ export interface Placed {
   readonly straw?: boolean;
   /** A house on a clearing of its own, with room for a field and a pasture. */
   readonly wide?: boolean;
+  /** A house in the largo: town life, with the trade at the door and little room around. */
+  readonly town?: boolean;
   /** The house whose family looks after it. Without one, it is the first family's. */
   readonly home?: PieceId;
+  /** A field on the low ground by the stream, which rice likes. */
+  readonly wet?: boolean;
 }
 
 export interface Farm {
@@ -42,7 +46,7 @@ export type Turn = Crop | 'rest';
 export type Plan = readonly [Turn, Turn, Turn];
 
 /** Made by hand from what the farm gives, and kept for the lean months. */
-export type MadeFood = 'flour' | 'sausage' | 'jerky' | 'cheese' | 'butter' | 'sweets' | 'cocada' | 'preserves' | 'coffee' | 'meat' | 'pamonha' | 'bread' | 'cake' | 'pie' | 'white-rice' | 'rice-pudding';
+export type MadeFood = 'flour' | 'sausage' | 'jerky' | 'cheese' | 'butter' | 'sweets' | 'cocada' | 'preserves' | 'coffee' | 'meat' | 'pamonha' | 'bread' | 'cake' | 'pie' | 'white-rice' | 'rice-pudding' | 'fish';
 /** The crop `rice` is still in its husk, and nobody eats it before the pestle. */
 export type Food = Crop | 'greens' | 'chayote' | 'mango' | 'orange' | 'banana' | 'guava' | 'fig' | 'pepper' | 'milk' | 'eggs' | MadeFood;
 /** What a jar on the shelf has inside, named after what went in the pot. */
@@ -81,6 +85,8 @@ export interface Field {
   /** What grew this year and the year before. */
   readonly grew: Crop | null;
   readonly before: Crop | null;
+  /** On the low ground by the stream. */
+  readonly wet?: boolean;
   /** The field was taken down. It is kept in case it comes back. */
   readonly gone?: boolean;
 }
@@ -321,7 +327,13 @@ export type WishId =
   | 'room'
   | 'outdoor-kitchen'
   | 'full-paiol'
-  | 'plentiful-table';
+  | 'plentiful-table'
+  // What goes with a trade, or with a house in the largo.
+  | 'school' | 'playground' | 'haberdashery' | 'notice-board' | 'street-lamp' | 'square-bench' | 'planter' | 'hand-pump'
+  | 'milk-cart' | 'buggy' | 'hitching-post' | 'privy' | 'cart' | 'woodpile' | 'kiln' | 'trough' | 'salt-lick' | 'barrels'
+  | 'herb-bed' | 'guava' | 'jar-table' | 'grindstone' | 'tool-rack' | 'wheelbarrow' | 'chopping-block' | 'wash-trough'
+  | 'rain-barrel' | 'coffee-row' | 'drying-mat' | 'mortar' | 'yard-table' | 'sacks' | 'bread-table' | 'roses'
+  | 'flower-tins' | 'doghouse';
 
 /** What the church is made of, in the order it goes up. */
 export type ChurchPart = 'walls' | 'roof' | 'towers' | 'bells' | 'floor' | 'paint';
@@ -350,6 +362,31 @@ export interface Shoes {
   readonly famous: boolean;
 }
 
+/** What the stream gave, by great luck. */
+export interface Gems {
+  /** In the box of the village. */
+  readonly kept: number;
+  /** Given to the saint. */
+  readonly given: number;
+  /** Just found: the player has not said what to do with it. */
+  readonly fresh: boolean;
+  /** The month of the last one, counted as `Year.months`. */
+  readonly last: number | null;
+}
+/** What to do with a diamond. */
+export type GemChoice = 'keep' | 'sell' | 'give';
+
+/** What the village has done that becomes a patch on its quilt. */
+export type Deed = 'harvest' | 'bread' | 'fish' | 'neighbour' | 'sao-joao' | 'shoes' | 'cheese' | 'wedding' | 'full-paiol' | 'coffee' | 'folia' | 'school' | 'whole'
+  | 'church' | 'sweets' | 'pamonha' | 'trade' | 'baby' | 'plenty' | 'store' | 'secret' | 'five' | 'quermesse' | 'atelier' | 'thriving';
+export interface Patch {
+  readonly deed: Deed;
+  /** The month it was sewn, counted as `Year.months`. Null for what was done before there was a quilt. */
+  readonly at: number | null;
+  /** The player has not seen it yet. */
+  readonly fresh?: true;
+}
+
 /** Immutable plain data, safe for JSON. */
 export interface Year {
   /** Draws the weather. The same seed always gives the same skies. */
@@ -375,6 +412,10 @@ export interface Year {
   readonly lastMeals: Meals | null;
   /** What the family has already learned to make. */
   readonly made: readonly MadeFood[];
+  /** Portions of each food gathered or made since the start, eaten or not. It never goes down. Fruit counts together. */
+  readonly gathered: Readonly<Partial<Record<Food | 'fruit', number>>>;
+  /** Pieces that opened so far, of those in `UNLOCKS`. They never close again. */
+  readonly unlocked: readonly string[];
   /** Every kind of sweet and pickle already put in jars, the latest first. */
   readonly jars: readonly Jar[];
   /** Open wishes, oldest first. They never expire. */
@@ -399,6 +440,9 @@ export interface Year {
   readonly store: Counter | null;
   readonly church: Church;
   readonly shoes: Shoes;
+  readonly gems: Gems;
+  /** In the order they were sewn. They never come off. Null in a village from before the quilt, until someone looks at what it has done. */
+  readonly quilt: readonly Patch[] | null;
   /** Already announced, until the couple goes home. */
   readonly wedding: Wedding | null;
 }
@@ -412,11 +456,15 @@ export type YearCommand =
   /** Closes a deal with the muleteer or in the store. */
   | { readonly do: 'trade'; readonly trade: Barter }
   /** Chooses the patron saint, which sets the month of the feast. */
-  | { readonly do: 'patron'; readonly patron: Patron };
+  | { readonly do: 'patron'; readonly patron: Patron }
+  /** Keeps a diamond, sells it to the buyer of stones or gives it to the saint. */
+  | { readonly do: 'gem'; readonly choice: GemChoice }
+  /** Looks at the new patches of the quilt. */
+  | { readonly do: 'admire' };
 
 export type YearResult =
   | { readonly ok: true; readonly year: Year }
-  | { readonly ok: false; readonly problem: { readonly code: 'unknown' | 'bad-plan' | 'bad-trade' } };
+  | { readonly ok: false; readonly problem: { readonly code: 'unknown' | 'bad-plan' | 'bad-trade' | 'no-gem' } };
 
 /** Something worth showing. None of them asks for a hurry. */
 export type YearEvent =
@@ -439,6 +487,8 @@ export type YearEvent =
   /** `family` is the neighbour's name; without it, it is the first family. */
   | { readonly kind: 'wish'; readonly wish: WishId; readonly family?: string }
   | { readonly kind: 'granted'; readonly wish: WishId; readonly family?: string }
+  /** From now on these can be built, the most important first. */
+  | { readonly kind: 'unlocked'; readonly pieces: readonly string[] }
   | { readonly kind: 'feast'; readonly feast: Feast }
   | { readonly kind: 'portrait'; readonly year: number }
   | { readonly kind: 'neighbours' }
@@ -469,7 +519,11 @@ export type YearEvent =
   | { readonly kind: 'church-day' }
   /** A family goes to the shoemaker's, and comes out with shoes on. */
   | { readonly kind: 'fitting'; readonly family: string }
-  | { readonly kind: 'shod'; readonly family: string };
+  | { readonly kind: 'shod'; readonly family: string }
+  /** A deed became a patch of the quilt. */
+  | { readonly kind: 'patch'; readonly deed: Deed }
+  /** Someone found a diamond in the stream. */
+  | { readonly kind: 'diamond'; readonly family: string; readonly person: Person };
 
 export type Feast = 'mass' | 'folia' | 'reis' | 'sao-joao' | 'quermesse' | 'wedding';
 

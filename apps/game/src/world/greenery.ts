@@ -6,9 +6,10 @@ import { clearingEdge, CLEARINGS } from './clearings';
 import type { Clearing } from './clearings';
 import { BowingTrees } from './bowing';
 import type { Sight } from './bowing';
-import { bare, groundColor, height, LARGO, WORLD, woodsEdge } from './land';
+import { bare, groundColor, height, LARGO, largoAway, WORLD, woodsEdge } from './land';
 import { Plant } from './plants';
 import type { Lobe } from './plants';
+import { deckAt, streamAway } from './stream';
 import { plantMaterial } from './wind';
 import type { Month } from '@paiol/ano';
 
@@ -130,9 +131,13 @@ export function createGreenery(): Greenery {
           const a = turn + k * 2.6;
           const bx = x + Math.cos(a) * 2.4;
           const bz = z + Math.sin(a) * 2.4;
-          if (woodsEdge(bx, bz) > -3) (clearingEdge(CLEARINGS[nearest]!, bx, bz) < 0 ? mine.bushes : bushes).push({ x: bx, y: height(bx, bz) - 0.1, z: bz, r: 1 + rng() * 0.8, h: 1 + rng() * 0.9, turn: a, color: color.clone().multiplyScalar(1.12) });
+          if (woodsEdge(bx, bz) <= -3) continue;
+          // Drawn before looking at the stream, so that every other plant stays where it always was.
+          const low: Spot = { x: bx, y: height(bx, bz) - 0.1, z: bz, r: 1 + rng() * 0.8, h: 1 + rng() * 0.9, turn: a, color: color.clone().multiplyScalar(1.12) };
+          if (streamAway(bx, bz) > 2.6) (clearingEdge(CLEARINGS[nearest]!, bx, bz) < 0 ? mine.bushes : bushes).push(low);
         }
       }
+      if (streamAway(x, z) < 3.1) continue;
       if (pick > (border ? 0.93 : 0.965)) {
         (away < 0.5 ? mine.palms : palms).push({ x, y, z, r: 1, h: 0.9 + size * 0.5, turn, color: new THREE.Color('#ffffff') });
         continue;
@@ -401,7 +406,7 @@ function grassTuft(count: number, w: number): THREE.BufferGeometry {
   return g;
 }
 
-const HOME = { x0: -46, x1: 46, z0: -46, z1: 78 } as const;
+const HOME = { x0: -46, x1: 46, z0: -46, get z1() { return LARGO.z + LARGO.depth / 2 + 10; } } as const;
 /** The square that a clearing changes: itself, its trail and the edge of the woods. */
 function reachOf({ x, z, width, depth, trail }: Clearing, margin: number): { x0: number; x1: number; z0: number; z1: number } {
   const xs = trail.map((p) => p[0]);
@@ -425,10 +430,10 @@ function meadow(clearing?: Clearing): Spot[] {
       const keep = R();
       if (clearing ? clearingEdge(clearing, px, pz) > 2.5 || isHome(px, pz) : woodsEdge(px, pz) > 2.5) continue;
       const earth = bare(px, pz);
-      if (earth > 0.45 + keep * 0.25) continue;
-      const wild = smoothstep(0.35, 0.8, noise(px / 5 + 15, pz / 5)) * 0.55 + smoothstep(16, 28, Math.min(...[{ x: 0, z: 0 }, LARGO, ...open].map((c) => Math.hypot(px - c.x, pz - c.z)))) * 0.55;
+      if (earth > 0.45 + keep * 0.25 || streamAway(px, pz) < 1.62 + keep * 0.4 || deckAt(px, pz) !== null) continue;
+      const wild = smoothstep(0.35, 0.8, noise(px / 5 + 15, pz / 5)) * 0.55 + smoothstep(16, 28, Math.min(...[{ x: 0, z: 0 }, ...open].map((c) => Math.hypot(px - c.x, pz - c.z)), 26 + largoAway(px, pz))) * 0.55;
       const s = (0.62 + wild + R() * 0.3) * (1 - earth * 0.7);
-      spots.push({ x: px, y: height(px, pz), z: pz, r: 0.9 + R() * 0.4, h: s, turn: R() * 6.28, color: groundColor(px, pz, undefined, open).multiplyScalar(0.96 + R() * 0.14) });
+      spots.push({ x: px, y: height(px, pz), z: pz, r: 0.9 + R() * 0.4, h: s, turn: R() * 6.28, color: groundColor(px, pz, undefined, clearing ? open : CLEARINGS).multiplyScalar(0.96 + R() * 0.14) });
     }
   }
   // Shuffled, so drawing only a share of them thins the meadow evenly.
@@ -449,7 +454,7 @@ function undergrowth(clearing: Clearing): Spot[] {
       const [px, pz] = [x + (R() - 0.5) * 2, z + (R() - 0.5) * 2];
       const [size, shade, turn] = [R(), R(), R() * 6.28];
       const edge = clearingEdge(clearing, px, pz);
-      if (edge < -0.6 || edge > 3 || woodsEdge(px, pz) < 0) continue;
+      if (edge < -0.6 || edge > 3 || woodsEdge(px, pz) < 0 || streamAway(px, pz) < 2.8 || deckAt(px, pz) !== null) continue;
       spots.push({ x: px, y: height(px, pz) - 0.1, z: pz, r: 0.9 + size * 0.8, h: 0.9 + shade * 0.9, turn, color: GREENS[Math.floor(shade * 5.99)]!.clone().multiplyScalar(1 + size * 0.2) });
     }
   }
@@ -473,12 +478,13 @@ function blossomsOf(clearing?: Clearing): Spot[] {
   const R = createRng(61);
   const colors = ['#fff6e6', '#f6c234', '#e9698c', '#fff6e6', '#b98ad6'].map((c) => new THREE.Color(c));
   const spots: Spot[] = [];
-  for (let i = 0; i < (clearing ? 1300 : 4600); i++) {
+  for (let i = 0; i < (clearing ? 1300 : 7000); i++) {
     const a = R() * 6.28;
     const r = Math.sqrt(R()) * (clearing ? 24 : 34);
-    const x = Math.cos(a) * r + (clearing?.x ?? 0);
-    const z = Math.sin(a) * r + (clearing?.z ?? (i < 2600 ? 0 : LARGO.z));
-    if (noise(x / 3.2 + 80, z / 3.2) < 0.6 || (clearing ? clearingEdge(clearing, x, z) > -1 || isHome(x, z) : woodsEdge(x, z) > -1) || bare(x, z) > 0.12) continue;
+    const inLargo = !clearing && i >= 2600;
+    const x = Math.cos(a) * r * (inLargo ? 1.2 : 1) + (clearing?.x ?? 0);
+    const z = Math.sin(a) * r * (inLargo ? 1.5 : 1) + (clearing?.z ?? (inLargo ? LARGO.z : 0));
+    if (noise(x / 3.2 + 80, z / 3.2) < 0.6 || (clearing ? clearingEdge(clearing, x, z) > -1 || isHome(x, z) : woodsEdge(x, z) > -1) || bare(x, z) > 0.12 || streamAway(x, z) < 2 || deckAt(x, z) !== null) continue;
     const s = 0.8 + R() * 0.6;
     spots.push({ x, y: height(x, z), z, r: s, h: s, turn: a, color: colors[Math.floor(noise(x / 6 + 5, z / 6 + 33) * 4.99)]! });
   }

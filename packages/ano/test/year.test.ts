@@ -42,6 +42,7 @@ import {
   type Patron,
   type Placed,
   type Plan,
+  type WishId,
   type Year,
   type YearEvent,
 } from '../src/index';
@@ -291,8 +292,8 @@ test('a field that comes back after an undo keeps its crop', () => {
 
 test('with nothing on the farm the table is simple and life goes on', () => {
   const { year, events } = live(createYear(), farmWith(), 24);
-  // Only the coconuts of the muleteer and the peppers of the woods.
-  assert.ok(Object.keys(stockOf(year)).every((food) => food === 'cocada' || food === 'pepper'));
+  // Only the coconuts of the muleteer, the peppers of the woods and the fish of the river.
+  assert.ok(Object.keys(stockOf(year)).every((food) => food === 'cocada' || food === 'pepper' || food === 'fish'));
   assert.equal(only(events, 'month').at(-1)?.table, 'simple');
   assert.equal(year.family.people.length, 4);
 });
@@ -301,7 +302,7 @@ test('wishes wait forever, and are granted as soon as the piece is there', () =>
   const { year } = live(createYear(), farmWith(), 12);
   assert.ok(year.wishes.includes('garden'));
   const { year: after, events } = pass(year, farmWith(piece('p4', 'garden', 20)), 0);
-  assert.deepEqual(events, [{ kind: 'granted', wish: 'garden' }]);
+  assert.deepEqual(events.filter((e) => e.kind !== 'unlocked'), [{ kind: 'granted', wish: 'garden' }]);
   assert.ok(!after.wishes.includes('garden'));
 });
 
@@ -551,8 +552,8 @@ test('with every building, a year on the farm is plentiful and nothing piles up 
   const { year, events } = live(createYear(), farm, 24);
   const stock = stockOf(year);
   console.log(JSON.stringify(stock), JSON.stringify(year.made), events.filter((e) => e.kind === 'harvested').length);
-  // The six buildings, their butter, cocada and preserves, and the pamonha of February.
-  assert.equal(year.made.length, 10);
+  // The six buildings, their butter, cocada and preserves, the pamonha of February, and the fish of the river.
+  assert.equal(year.made.length, 11);
   for (const amount of Object.values(stock)) assert.ok(amount < 900);
   assert.equal(events.filter((e) => e.kind === 'month').at(-1)?.kind, 'month');
 });
@@ -595,7 +596,7 @@ test('each family works on what is its own, and helps with the harvest', () => {
   const shop = piece('p21', 'carpentry', 25);
   const farm = villageOf(second, shop, piece('p22', 'coop', 9, { home: 'p20' }));
   let { year } = pass(welcome('Nogueira'), farm, 0);
-  assert.deepEqual(year.families[0]!.wishes, ['garden'], 'what stands already is not asked for');
+  assert.deepEqual(year.families[0]!.wishes, ['shed'], 'what stands already is not asked for');
   const tasks = (y: Year): string[] => {
     const home = householdsOf(y, farm)[1]!;
     return routineOf(yearFor(y, home), home.farm).map((a) => `${a.who} ${a.task} ${a.at}`);
@@ -696,7 +697,7 @@ test('iron, cloth and salt each do their part and are not sold without end', () 
   assert.deepEqual(offered(start), ['iron', 'cloth', 'salt', 'shoes']);
   assert.deepEqual(offered({ ...rich({ iron: 1, cloth: 1, salt: 7 }), shoes: { ...start.shoes, shod: ['Silva'] } }), []);
   const pantry: Lot[] = [{ food: 'cheese', amount: 500, used: 0, at: 'house' }];
-  const used = (salt: number): number => Math.max(...live({ ...rich({ salt }), lots: pantry }, farmWith(), 2).year.lots.map((l) => l.used));
+  const used = (salt: number): number => Math.max(...live({ ...rich({ salt }), lots: pantry }, farmWith(), 2).year.lots.filter((l) => l.food === 'cheese').map((l) => l.used));
   assert.ok(used(6) < used(0) * 0.6);
   assert.equal(live(rich({ salt: 2 }), farmWith(), 5).year.goods.salt, 0);
   const kitchen = farmWith(piece('k', 'sweet-kitchen'), piece('m', 'mango-tree'), piece('b', 'banana'), piece('b2', 'banana'), piece('b3', 'banana'));
@@ -826,8 +827,11 @@ test('the woods open as families come, and whoever lives there wants a field and
   assert.equal(clearingsFor(many), 2);
   const asking = { ...year, families: year.families.map((f) => ({ ...f, wishes: [] })) };
   const wide: Farm = { pieces: farm.pieces.map((p) => (p.id === second.id ? { ...p, wide: true } : p)) };
-  assert.deepEqual(live(asking, wide, 1).year.families[0]!.wishes, ['field']);
-  assert.deepEqual(live(asking, farm, 1).year.families[0]!.wishes, ['garden']);
+  const wishesOn = (land: Farm, granted: readonly WishId[]): readonly WishId[] =>
+    live({ ...asking, families: asking.families.map((f) => ({ ...f, granted })) }, land, 1).year.families[0]!.wishes;
+  assert.deepEqual(wishesOn(wide, []), ['grindstone'], 'first what goes with the trade');
+  assert.deepEqual(wishesOn(wide, ['grindstone']), ['field']);
+  assert.deepEqual(wishesOn(farm, ['grindstone']), ['garden']);
 });
 
 test('a house with a cow makes a cheese and some butter now and then, without a dairy', () => {

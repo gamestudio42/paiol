@@ -16,10 +16,14 @@ import type { Volume } from '../audio/sounds';
 import type { CalendarActions, CalendarCard } from './calendar';
 import { createFamilyCard, createWishSigns } from './family';
 import type { FamilyCard, WishSigns } from './family';
+import { createQuilt } from './quilt';
+import type { QuiltActions, QuiltCard } from './quilt';
 import { QUALITY_NAMES } from '../render/quality';
 import type { Quality } from '../render/quality';
+import { closedNow, namesOf } from './unlocks';
+import type { Farm, Year } from '@paiol/ano';
 
-export interface HudActions extends CalendarActions, OpeningActions {
+export interface HudActions extends CalendarActions, OpeningActions, QuiltActions {
   /** Back to the first screen. */
   open(): void;
   /** Chooses a house already on the ground. */
@@ -67,6 +71,7 @@ export interface Hud {
   calendar: CalendarCard;
   /** The card of whoever lives in the chosen house. */
   family: FamilyCard;
+  quilt: QuiltCard;
   /** The small signs over the houses that wish for something. */
   signs: WishSigns;
   /** The signs give way while a piece is in the hand. */
@@ -89,8 +94,10 @@ export interface Hud {
   moveMenu(at: { x: number; y: number } | null): void;
   setSpeed(framesPerSecond: number): void;
   setNote(text: string): void;
-  /** Pieces that wait for someone who knows the trade. */
-  setTrades(known: readonly PieceType[]): void;
+  /** Which pieces can be built now, and what the others wait for. */
+  showUnlocks(year: Year, farm: Farm): void;
+  /** These have just opened. Null forgets the ones before, as when another game is opened. */
+  tellUnlocked(types: readonly PieceType[] | null): void;
   /** The game is being played in another window. */
   showElsewhere(): void;
   toggle(): void;
@@ -111,7 +118,7 @@ const choice = (name: string, id: string, options: Record<string, string>): stri
 const EARS = `<div class="ears">${choice('Música', 'music', VOLUME_NAMES)}${choice('Sons', 'sound', { ...VOLUME_NAMES, low: 'Baixo', mid: 'Médio', high: 'Alto' })}</div>`;
 
 /** Panels wide enough to lie over the chosen piece. */
-const OVER: readonly string[] = ['build', 'rooms', 'trade', 'woods', 'help'];
+const OVER: readonly string[] = ['build', 'rooms', 'trade', 'woods', 'help', 'quilt'];
 
 export function createHud(root: HTMLElement, actions: HudActions): Hud {
   root.innerHTML = `
@@ -120,8 +127,9 @@ export function createHud(root: HTMLElement, actions: HudActions): Hud {
     <div class="fbs foot left">${round(0, 'Pedidos', 'data-opens="wishes" aria-expanded="false"')}${round(1, 'Despensa', 'data-opens="stock" aria-expanded="false"')}${round(2, 'Vizinhos', 'data-opens="village" aria-expanded="false"')}</div>
     <div class="fbs foot right">${round(3, 'Desfazer', 'id="undo" title="Ctrl+Z"')}${round(4, 'Refazer', 'id="redo" title="Ctrl+Y"')}</div>
     <div class="middle">
+      <button class="hd opened" id="opened" hidden><span class="ims"></span><span role="status"><small>Agora dá para construir</small><b></b></span></button>
       <p class="hint" id="hint" role="status"></p>
-      <button class="fb main" id="main" aria-expanded="false"><span class="fx"></span><span id="main-name">Construir</span></button>
+      <button class="fb main" id="main" aria-expanded="false"><span class="fx"></span><span id="main-name">Construir</span><i class="count" id="fresh-count" hidden></i></button>
       <p class="hd note" id="note-origin" hidden></p>
       <div class="hd note" id="note-styles" role="group" aria-label="Variações" hidden><span class="choices" id="styles"></span></div>
       ${GESTURE}
@@ -146,6 +154,7 @@ export function createHud(root: HTMLElement, actions: HudActions): Hud {
   const panels = new Panels(root);
   const calendar = createCalendar(root, panels, actions);
   const family = createFamilyCard(root, panels, { choose: actions.choose });
+  const quilt = createQuilt(root, panels, actions);
   const signs = createWishSigns(root, actions.chooseHouse);
   const opening = createOpening(root, actions);
   let pictures: ReadonlyMap<string, HTMLCanvasElement> = new Map();
@@ -158,8 +167,26 @@ export function createHud(root: HTMLElement, actions: HudActions): Hud {
   };
   // Choosing again what is already in the hand only goes back to it.
   const pick = (button: HTMLButtonElement, choose: () => void): void => { panels.close(); if (button.getAttribute('aria-pressed') !== 'true') choose(); };
-  const yard = createCatalogue(root, 'build', 'Construir', YARD, panels, (button) => pick(button, () => actions.choose(button.dataset.type as PieceType)));
+  const yard = createCatalogue(root, 'build', 'Construir', YARD, panels, (button) => pick(button, () => actions.choose(button.dataset.type as PieceType)), (button) => button.dataset.type!);
   const rooms = createCatalogue(root, 'rooms', 'Mobiliar', ROOMS, panels, (button) => pick(button, () => actions.chooseIndoors(toolOf(button))));
+  /** Opened since the player last looked at the tray, the latest batch first. */
+  let fresh: readonly PieceType[] = [];
+  let batch: readonly PieceType[] = [];
+  let until = 0;
+  let locks = '';
+  const showCount = (): void => { get('fresh-count').hidden = inside || !fresh.length; get('fresh-count').textContent = String(fresh.length); };
+  const dropBatch = (): void => { batch = []; until = 0; get('opened').hidden = true; };
+  /** It waits for free hands, stays a few seconds and goes away by itself. */
+  const showBatch = (): void => {
+    const free = batch.length > 0 && !holding && !inside && panels.now === null;
+    if (free && !until) {
+      until = performance.now() + 9000;
+      get('opened').querySelector('b')!.textContent = namesOf(batch);
+      get('opened').querySelector('.ims')!.replaceChildren(...batch.slice(0, 3).flatMap((type) => copyOf(pictures.get(type)) ?? []));
+    }
+    if (until && performance.now() > until) dropBatch();
+    get('opened').hidden = !free || !until;
+  };
   const openTray = (): void => panels.toggle(inside ? 'rooms' : 'build');
   const on = (id: string, act: () => void): void => {
     get(id).addEventListener('click', (e) => {
@@ -168,6 +195,7 @@ export function createHud(root: HTMLElement, actions: HudActions): Hud {
     });
   };
   on('main', openTray);
+  on('opened', () => { const [first] = batch; dropBatch(); panels.open('build'); if (first) yard.reveal(first); });
   on('measure', actions.measure);
   on('to-films', () => { panels.close(); actions.watch(); });
   on('hold-change', openTray);
@@ -276,14 +304,17 @@ export function createHud(root: HTMLElement, actions: HudActions): Hud {
     root.classList.toggle('bargain', now === 'trade');
     get('main').setAttribute('aria-expanded', String(tray));
     root.dataset.open = now ?? '';
+    // Once seen, what is new is no longer new; the marks stay while the tray is open.
+    if (now === 'build') { fresh = []; showCount(); dropBatch(); } else if (!fresh.length) yard.mark(new Set());
   };
   return {
     get busy() { return panels.now !== null; },
     calendar,
     family,
+    quilt,
     signs,
     opening,
-    setHolding: (busy) => { root.classList.toggle('holding', busy); },
+    setHolding: (busy) => { root.classList.toggle('holding', busy); showBatch(); },
     show(state) {
       press('sound', state.sound);
       press('music', state.music);
@@ -342,6 +373,7 @@ export function createHud(root: HTMLElement, actions: HudActions): Hud {
       chosen = false;
       get('main-name').textContent = value ? 'Mobiliar' : 'Construir';
       root.classList.toggle('inside', value);
+      showCount();
     },
     showPaints({ wall, trim, roof }) {
       press('wall', wall);
@@ -370,9 +402,21 @@ export function createHud(root: HTMLElement, actions: HudActions): Hud {
     },
     setSpeed: (fps) => { get('speed').textContent = `${Math.round(fps)} quadros/s`; },
     setNote: (text) => { get('note').textContent = text; },
-    setTrades(known) {
-      const trades: readonly PieceType[] = SHELVES.find((s) => s.name === 'Ofícios')!.rows.flatMap((r) => r.items);
-      yard.allow(({ dataset }) => !trades.includes(dataset.type as PieceType) || known.includes(dataset.type as PieceType));
+    showUnlocks(year, farm) {
+      const now = `${year.unlocked.length} ${farm.pieces.length} ${year.families.filter((f) => f.house).length} ${year.months} ${year.days}`;
+      if (now === locks) return;
+      locks = now;
+      yard.close(closedNow(year, farm));
+    },
+    tellUnlocked(types) {
+      if (!types) { fresh = []; locks = ''; dropBatch(); } else {
+        fresh = [...types, ...fresh];
+        // What opens while the last notice waits, or is still up, joins it.
+        batch = [...types, ...batch];
+        until = 0;
+      }
+      yard.mark(new Set(fresh));
+      showCount();
     },
     showElsewhere() {
       const box = Object.assign(document.createElement('section'), { className: 'pop elsewhere', innerHTML: '<div class="in"><h2>O Paiol abriu em outra janela</h2><p>O jogo parou aqui para não apagar o que você faz lá.</p><button class="pi">Jogar aqui</button></div>' });

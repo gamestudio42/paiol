@@ -9,6 +9,7 @@ import type { PlacedPiece, Point, World } from '@paiol/sim';
 import { isFeastPiece } from '../year/stores';
 import { Folia, FoliaWays } from './folia';
 import { height } from './land';
+import { isDry } from './stream';
 import { kit } from './looks';
 import type { WalkMap } from './walk';
 
@@ -199,8 +200,10 @@ export class Festival {
     const door = toWorld(pose, { x: 0, z: entry.z + 0.6 });
     const round = [[0, 0.6], [-4.5, 3], [-6, 8], [-2, 12.5], [4, 12], [6.5, 7], [4, 2.6], [0.6, 1.4]].map(([x, z]) => toWorld(pose, { x: x!, z: entry.z + z! }));
     const road: Point[] = [door];
-    for (let i = 0; i + 1 < round.length; i++) {
-      const leg = walk.path(round[i]!, round[i + 1]!);
+    // A church by the stream has less ground in front of it.
+    const dry = round.filter((p) => isDry(door, p));
+    for (let i = 0; i + 1 < dry.length; i++) {
+      const leg = walk.path(dry[i]!, dry[i + 1]!);
       if (!leg) return;
       road.push(...leg.slice(1));
     }

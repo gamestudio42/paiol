@@ -14,18 +14,19 @@ export interface OpeningActions extends SavesActions {
   startOver(): void;
   install(): void;
 }
-export interface Opening { show(game: { date: string; started: boolean } | null): void; openSaves(what: 'save' | 'load'): void; showInstall(view: InstallView): void; /** In writing only when the film did not say it. */ showGift(on: boolean): void }
+export interface Opening { show(game: { date: string; started: boolean; /** The one from before could not be opened. */ outgrown: boolean } | null): void; openSaves(what: 'save' | 'load'): void; showInstall(view: InstallView): void; /** In writing only when the film did not say it. */ showGift(on: boolean): void }
 
 /** The first screen. Time waits while it is up. */
 export function createOpening(root: HTMLElement, actions: OpeningActions): Opening {
   root.insertAdjacentHTML('beforeend', `<section id="opening" aria-label="Abertura" hidden>
     <h1><img src="${logo}" alt="Paiol"></h1><p class="ribbon">${SUBTITLE}</p>
-    <div class="newer" id="newer" role="status" hidden><span><b>Chegou uma versão nova!</b> Seu terreno continua como está.</span><button class="pi big" id="newer-go">Usar a versão nova</button></div>
+    <p class="outgrown" id="outgrown" hidden><b>O terreno mudou: agora passa um rio.</b> Os jogos de antes não abrem mais, e a vila começa de novo.</p>
+    <div class="newer" id="newer" role="status" hidden><span><b>Chegou uma versão nova!</b> Ela abre num instante.</span><button class="pi big" id="newer-go">Usar a versão nova</button></div>
     <div class="p9"><button class="pi big" id="go-on"></button><button class="pi lt" id="over">Novo jogo</button><button class="pi lt" id="to-save">Salvar</button><button class="pi lt" id="to-load">Carregar</button><button class="pi lt" data-opens="image">Ajustes</button><button class="pi lt" id="install" hidden></button><p class="soft" id="offline" role="status"></p></div>
     <section class="pop elsewhere" id="sure" role="alertdialog" aria-labelledby="sure-title" hidden><div class="in"><h2 id="sure-title">Começar um jogo novo?</h2><p>O jogo de agora fica guardado sozinho em <b>Carregar</b>. Só o último fica ali, então salve os que quiser manter.</p><button class="pi" id="sure-yes">Novo jogo</button> <button class="pi lt" id="sure-no">Voltar</button></div></section>
     <p class="gift" id="gift">${DEDICATION}</p>
-  </section><button class="hd newer-pill" id="newer-pill" title="O terreno fica guardado como está" hidden><i class="bo"></i>Usar a versão nova</button>
-  <section class="pop elsewhere newer-card" id="newer-card" role="alertdialog" aria-labelledby="newer-title" aria-describedby="newer-text" hidden><div class="in"><h2 id="newer-title">Chegou uma versão nova!</h2><p id="newer-text">O jogo fecha e abre de novo sozinho. Seu terreno continua como está.</p><button class="pi big" id="newer-now">Usar a versão nova</button> <button class="pi big lt" id="newer-later">Depois</button></div></section>`);
+  </section><button class="hd newer-pill" id="newer-pill" title="O jogo fecha e abre de novo" hidden><i class="bo"></i>Usar a versão nova</button>
+  <section class="pop elsewhere newer-card" id="newer-card" role="alertdialog" aria-labelledby="newer-title" aria-describedby="newer-text" hidden><div class="in"><h2 id="newer-title">Chegou uma versão nova!</h2><p id="newer-text">O jogo fecha e abre de novo sozinho.</p><button class="pi big" id="newer-now">Usar a versão nova</button> <button class="pi big lt" id="newer-later">Depois</button></div></section>`);
   const get = (id: string): HTMLElement => root.querySelector<HTMLElement>(`#${id}`)!;
   const saves = createSaves(root, actions);
   let started = false;
@@ -63,6 +64,7 @@ export function createOpening(root: HTMLElement, actions: OpeningActions): Openi
       ({ started } = game);
       // With nothing done yet there is nothing to go on with, and the new game is the big button.
       get('go-on').hidden = get('to-save').hidden = !started;
+      get('outgrown').hidden = started || !game.outgrown;
       get('go-on').textContent = `Continuar em ${game.date}`;
       get('over').classList.toggle('big', !started);
       get('over').classList.toggle('lt', started);
